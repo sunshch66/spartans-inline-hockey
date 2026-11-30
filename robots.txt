@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sunshch66.github.io/spartans-inline-hockey/sitemap.xml
