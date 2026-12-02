@@ -71,8 +71,8 @@
       <button id="btnSpeed" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[#22D3EE]/60 transition font-mono">
         1.0x
       </button>
-      <button id="btnSound" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[#22D3EE]/60 transition">
-        🔇 音效：關
+      <button id="btnSound" class="text-xs px-3 py-1.5 rounded-lg border border-[#22D3EE]/50 bg-[#22D3EE]/15 text-[#67E8F9] font-medium hover:bg-[#22D3EE]/25 transition">
+        🔊 音效配樂：點一下開啟
       </button>
     </div>
   </header>
@@ -167,68 +167,180 @@
   const TOUR_DURATION = 12.0;
 
   // =========================================================================
-  // Web Audio Synth (Kickoff, Clack, Skate, Goal Horn + Cheer)
+  // Cinema-Grade Stadium Web Audio Engine + Spartans BGM
   // =========================================================================
   let audioCtx = null;
+  let masterGain = null;
+  let audioDest = null;
+  let noiseBuf = null;
+  let bgmEl = null;
+  let bgmSource = null;
+  let bgmGain = null;
+  const sfxLog = [];
+  window.__sfxLog = sfxLog;
+
   function ensureAudio() {
-    if (!soundEnabled) return null;
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
+      if (!AC) return null;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.92;
+      masterGain.connect(audioCtx.destination);
+      if (audioCtx.createMediaStreamDestination) {
+        audioDest = audioCtx.createMediaStreamDestination();
+        masterGain.connect(audioDest);
+      }
+      // Stereo white noise buffer (2.5s) for crisp stick snaps, crowd cheers, whooshes & fireworks
+      const len = Math.floor(audioCtx.sampleRate * 2.5);
+      noiseBuf = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = noiseBuf.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      }
+      // Spartans Official BGM
+      bgmEl = new Audio('assets/bgm-spartans.mp3');
+      bgmEl.loop = true;
+      bgmEl.crossOrigin = 'anonymous';
+      bgmEl.preload = 'auto';
+      try {
+        bgmSource = audioCtx.createMediaElementSource(bgmEl);
+        bgmGain = audioCtx.createGain();
+        bgmGain.gain.value = 0.28;
+        bgmSource.connect(bgmGain).connect(masterGain);
+      } catch (_) {
+        bgmEl.volume = 0.26;
+      }
     }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
   }
 
+  function setSoundState(on) {
+    soundEnabled = on;
+    const btn = document.getElementById('btnSound');
+    if (btn) btn.textContent = soundEnabled ? '🔊 音效配樂：開' : '🔇 音效配樂：關';
+    if (soundEnabled) {
+      ensureAudio();
+      if (bgmEl && bgmEl.paused) bgmEl.play().catch(() => {});
+    } else if (bgmEl && !bgmEl.paused) {
+      bgmEl.pause();
+    }
+  }
+
   function playSFX(type) {
+    sfxLog.push({ t: Number(t.toFixed(3)), scene: currentScene, type });
+    if (!soundEnabled) return;
     const ac = ensureAudio();
-    if (!ac) return;
+    if (!ac || !masterGain) return;
     const now = ac.currentTime;
+
     if (type === 'clack') {
+      // Crisp hockey stick-on-puck woody crack + subtle body resonance
+      const n = ac.createBufferSource();
+      n.buffer = noiseBuf;
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.setValueAtTime(2400, now); bp.Q.value = 2.4;
+      const ng = ac.createGain();
+      ng.gain.setValueAtTime(0.45, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      n.connect(bp).connect(ng).connect(masterGain);
+      n.start(now); n.stop(now + 0.05);
+
       const osc = ac.createOscillator();
-      const gain = ac.createGain();
+      const og = ac.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(620, now);
-      osc.frequency.exponentialRampToValueAtTime(120, now + 0.06);
-      gain.gain.setValueAtTime(0.25, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-      osc.connect(gain).connect(ac.destination);
-      osc.start(now);
-      osc.stop(now + 0.07);
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(115, now + 0.055);
+      og.gain.setValueAtTime(0.32, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      osc.connect(og).connect(masterGain);
+      osc.start(now); osc.stop(now + 0.07);
     } else if (type === 'slapshot') {
-      const osc = ac.createOscillator();
-      const gain = ac.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(280, now);
-      osc.frequency.exponentialRampToValueAtTime(55, now + 0.14);
-      gain.gain.setValueAtTime(0.3, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      osc.connect(gain).connect(ac.destination);
-      osc.start(now);
-      osc.stop(now + 0.15);
+      // Explosive hockey slapshot: whip noise + deep sub-bass punch
+      const n = ac.createBufferSource();
+      n.buffer = noiseBuf;
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1900, now);
+      bp.frequency.exponentialRampToValueAtTime(420, now + 0.16);
+      bp.Q.value = 1.3;
+      const ng = ac.createGain();
+      ng.gain.setValueAtTime(0.55, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      n.connect(bp).connect(ng).connect(masterGain);
+      n.start(now); n.stop(now + 0.19);
+
+      const sub = ac.createOscillator();
+      const sg = ac.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(180, now);
+      sub.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+      sg.gain.setValueAtTime(0.55, now);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      sub.connect(sg).connect(masterGain);
+      sub.start(now); sub.stop(now + 0.2);
     } else if (type === 'goal') {
-      [130.81, 164.81, 196.0, 261.63].forEach((freq, i) => {
+      // Authentic multi-harmonic NHL-style Arena Brass Goal Horn + Crowd Roar + Fireworks
+      const hornFilter = ac.createBiquadFilter();
+      hornFilter.type = 'lowpass';
+      hornFilter.frequency.setValueAtTime(980, now);
+      hornFilter.frequency.linearRampToValueAtTime(720, now + 1.45);
+      const hornGain = ac.createGain();
+      hornGain.gain.setValueAtTime(0.001, now);
+      hornGain.gain.linearRampToValueAtTime(0.24, now + 0.05);
+      hornGain.gain.setValueAtTime(0.22, now + 1.05);
+      hornGain.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
+      hornFilter.connect(hornGain).connect(masterGain);
+
+      [87.31, 88.1, 130.81, 174.61, 220.0].forEach((freq) => {
         const osc = ac.createOscillator();
-        const gain = ac.createGain();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
-        osc.connect(gain).connect(ac.destination);
-        osc.start(now + i * 0.02);
-        osc.stop(now + 0.85);
+        osc.connect(hornFilter);
+        osc.start(now);
+        osc.stop(now + 1.6);
       });
+
+      // Swelling stadium crowd cheer roar
+      const crowd = ac.createBufferSource();
+      crowd.buffer = noiseBuf;
+      const cf = ac.createBiquadFilter();
+      cf.type = 'bandpass'; cf.frequency.setValueAtTime(950, now); cf.Q.value = 0.7;
+      const cg = ac.createGain();
+      cg.gain.setValueAtTime(0.001, now + 0.08);
+      cg.gain.linearRampToValueAtTime(0.26, now + 0.45);
+      cg.gain.exponentialRampToValueAtTime(0.001, now + 2.1);
+      crowd.connect(cf).connect(cg).connect(masterGain);
+      crowd.start(now + 0.08); crowd.stop(now + 2.2);
+    } else if (type === 'whoosh') {
+      const n = ac.createBufferSource();
+      n.buffer = noiseBuf;
+      const f = ac.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(220, now);
+      f.frequency.exponentialRampToValueAtTime(1800, now + 0.22);
+      f.frequency.exponentialRampToValueAtTime(280, now + 0.45);
+      f.Q.value = 1.8;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.24, now + 0.18);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+      n.connect(f).connect(g).connect(masterGain);
+      n.start(now); n.stop(now + 0.5);
     } else if (type === 'chime') {
-      [523.25, 659.25, 783.99].forEach((freq, i) => {
+      // Shimmering crystalline Spartans energy chord
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
         const osc = ac.createOscillator();
         const gain = ac.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + i * 0.04);
-        gain.gain.setValueAtTime(0.11, now + i * 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.25);
-        osc.connect(gain).connect(ac.destination);
-        osc.start(now + i * 0.04);
-        osc.stop(now + i * 0.04 + 0.25);
+        osc.frequency.setValueAtTime(freq, now + i * 0.045);
+        gain.gain.setValueAtTime(0.001, now + i * 0.045);
+        gain.gain.linearRampToValueAtTime(0.11, now + i * 0.045 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.55);
+        osc.connect(gain).connect(masterGain);
+        osc.start(now + i * 0.045);
+        osc.stop(now + i * 0.045 + 0.58);
       });
     }
   }
@@ -1487,6 +1599,7 @@
     document.getElementById('sceneHint').lastElementChild.textContent = sceneHints[idx];
     document.getElementById('btnActionPrimary').textContent = actionLabels[idx];
     spawnShockwave(W * 0.5, H * 0.5, C.tealBright, 240);
+    playSFX('whoosh');
   }
 
   document.querySelectorAll('.scene-tab').forEach((btn) => {
@@ -1512,13 +1625,20 @@
     e.target.textContent = `${speedMult.toFixed(1)}x`;
   });
 
-  document.getElementById('btnSound').addEventListener('click', (e) => {
-    soundEnabled = !soundEnabled;
-    e.target.textContent = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
+  document.getElementById('btnSound').addEventListener('click', () => {
+    setSoundState(!soundEnabled);
     if (soundEnabled) playSFX('chime');
   });
 
-  // One-click 36s Auto-Highlight 60fps Canvas Video Recorder for Facebook
+  // Unlock BGM + stadium SFX on first user interaction anywhere on the page
+  const unlockOnce = (ev) => {
+    if (ev.target && ev.target.closest && ev.target.closest('#btnSound')) return;
+    setSoundState(true);
+    ['click', 'touchstart', 'keydown'].forEach((eName) => document.removeEventListener(eName, unlockOnce));
+  };
+  ['click', 'touchstart', 'keydown'].forEach((eName) => document.addEventListener(eName, unlockOnce, { passive: true }));
+
+  // One-click 36s Auto-Highlight 60fps Canvas + Audio Video Recorder for Facebook
   let mediaRecorder = null;
   let recordedChunks = [];
   let recTimerId = null;
@@ -1533,6 +1653,7 @@
       alert('目前瀏覽器不支援直接錄製畫布，請改用 Windows Win+G 或 OBS 錄影。');
       return;
     }
+    setSoundState(true);
     isPlaying = true;
     autoTour = true;
     document.getElementById('btnPlayPause').textContent = '⏸ 暫停';
@@ -1541,8 +1662,15 @@
     setScene(0);
 
     recordedChunks = [];
-    const stream = canvas.captureStream(60);
-    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+    const videoStream = canvas.captureStream(60);
+    const tracks = [...videoStream.getVideoTracks()];
+    if (audioDest && audioDest.stream) {
+      tracks.push(...audioDest.stream.getAudioTracks());
+    }
+    const stream = new MediaStream(tracks);
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+      ? 'video/webm;codecs=vp9,opus'
+      : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm');
     mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
     mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) recordedChunks.push(ev.data); };
     mediaRecorder.onstop = () => {
