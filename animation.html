@@ -37,92 +37,94 @@
     }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col p-3 md:p-5 gap-3">
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col items-center p-3 md:p-6">
+  <div class="w-full max-w-6xl flex-1 flex flex-col gap-3.5">
 
   <!-- Top Header & Controls -->
-  <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0F1F3D] to-[#060A13] border border-[#F5B82E]/60 flex items-center justify-center shrink-0 shadow-lg overflow-hidden">
-        <img id="headerLogo" alt="斯巴達曲棍球隊隊徽" class="w-8 h-8 object-contain" />
+  <header class="bg-[var(--card)]/95 backdrop-blur border border-[var(--border)] rounded-2xl px-4 md:px-5 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shadow-lg">
+    <div class="flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0F1F3D] to-[#060A13] border border-[#F5B82E]/70 flex items-center justify-center shrink-0 shadow-lg overflow-hidden">
+        <img id="headerLogo" alt="斯巴達曲棍球隊隊徽" class="w-9 h-9 object-contain" />
       </div>
       <div>
         <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="text-sm md:text-base font-bold tracking-wide">SPARTANS INLINE HOCKEY</h1>
-          <span class="text-xs px-2 py-0.5 rounded-full bg-gradient-to-r from-[#22D3EE]/20 to-[#F5B82E]/20 text-[#FFD54F] border border-[#F5B82E]/40 font-medium">3D 實戰轉播版</span>
+          <h1 class="text-base md:text-lg font-extrabold tracking-wide text-white">SPARTANS INLINE HOCKEY</h1>
+          <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#22D3EE]/20 to-[#F5B82E]/20 text-[#FFD54F] border border-[#F5B82E]/45 font-semibold tracking-wide">3D 互動榮耀動畫</span>
         </div>
-        <p class="text-xs text-[var(--muted-foreground)]">高雄｜大坪頂滑輪曲棍球場 · PLAY HARD, FIGHT TOGETHER!</p>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">高雄｜大坪頂滑輪曲棍球場 · PLAY HARD, FIGHT TOGETHER!</p>
       </div>
     </div>
 
-    <!-- Playback, Audio & Video Export Controls -->
-    <div class="flex items-center gap-2 flex-wrap">
-      <a href="index.html" class="text-xs px-3 py-1.5 rounded-lg border border-[#22D3EE]/50 bg-[#22D3EE]/10 text-[#67E8F9] font-medium hover:bg-[#22D3EE]/25 transition">
+    <!-- Clean Grouped Playback & Audio Toolbar -->
+    <div class="flex items-center justify-between lg:justify-end gap-2 flex-wrap">
+      <div class="inline-flex items-center gap-1.5 p-1 rounded-xl bg-[#060A13]/85 border border-white/10 flex-wrap">
+        <button id="btnSound" class="text-xs px-3 py-1.5 rounded-lg border border-[#22D3EE]/45 bg-[#22D3EE]/15 text-[#67E8F9] font-semibold hover:bg-[#22D3EE]/25 transition">
+          🔊 音效配樂：點一下開啟
+        </button>
+        <button id="btnAutoTour" class="text-xs px-3 py-1.5 rounded-lg border border-[#F5B82E]/45 bg-[#F5B82E]/15 text-[#FFD54F] font-medium hover:bg-[#F5B82E]/25 transition">
+          ✨ 自動巡迴：開
+        </button>
+        <button id="btnPlayPause" class="text-xs px-2.5 py-1.5 rounded-lg border border-white/10 bg-[var(--content)] text-slate-100 hover:border-[#22D3EE]/60 transition">
+          ⏸ 暫停
+        </button>
+        <button id="btnSpeed" class="text-xs px-2.5 py-1.5 rounded-lg border border-white/10 bg-[var(--content)] text-slate-200 hover:border-[#22D3EE]/60 transition font-mono">
+          1.0x
+        </button>
+      </div>
+      <a href="index.html" class="text-xs px-3.5 py-2 rounded-xl border border-[#F5B82E]/55 bg-gradient-to-r from-[#F5B82E]/20 to-[#22D3EE]/15 text-[#FFD54F] font-bold hover:brightness-125 transition whitespace-nowrap">
         ← 回到官網
       </a>
-      <button id="btnRecord" class="text-xs px-3 py-1.5 rounded-lg border border-[#E11D48]/60 bg-[#E11D48]/20 text-[#FDA4AF] font-bold hover:bg-[#E11D48]/35 transition">
-        🎬 錄製影片 (FB用)
-      </button>
-      <button id="btnAutoTour" class="text-xs px-3 py-1.5 rounded-lg border border-[#F5B82E]/50 bg-[#F5B82E]/15 text-[#F5B82E] font-medium hover:bg-[#F5B82E]/25 transition">
-        ✨ 自動巡迴：開
-      </button>
-      <button id="btnPlayPause" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[#22D3EE]/60 transition">
-        ⏸ 暫停
-      </button>
-      <button id="btnSpeed" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[#22D3EE]/60 transition font-mono">
-        1.0x
-      </button>
-      <button id="btnSound" class="text-xs px-3 py-1.5 rounded-lg border border-[#22D3EE]/50 bg-[#22D3EE]/15 text-[#67E8F9] font-medium hover:bg-[#22D3EE]/25 transition">
-        🔊 音效配樂：點一下開啟
-      </button>
     </div>
   </header>
 
   <!-- Scene Tabs -->
-  <nav class="grid grid-cols-2 md:grid-cols-4 gap-2">
-    <button data-scene="0" class="scene-tab text-left px-3.5 py-2.5 rounded-xl border transition bg-[var(--card)] border-[#22D3EE] shadow-sm">
-      <div class="text-xs font-bold text-[#22D3EE]">01 · 3D 戰魂覺醒</div>
-      <div class="text-xs text-[var(--muted-foreground)] truncate">金屬隊徽 × 全彩粒子星環</div>
+  <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+    <button data-scene="0" class="scene-tab text-left px-4 py-3 rounded-xl border transition bg-[var(--card)] border-[#22D3EE] shadow-md">
+      <div class="text-xs md:text-sm font-bold text-[#22D3EE]">01 · 3D 戰魂覺醒</div>
+      <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">金屬隊徽 × 全彩粒子星環</div>
     </button>
-    <button data-scene="1" class="scene-tab text-left px-3.5 py-2.5 rounded-xl border border-[var(--border)] transition bg-[var(--card)] hover:border-[#22D3EE]/50">
-      <div class="text-xs font-bold">02 · 3D 實戰轉播</div>
-      <div class="text-xs text-[var(--muted-foreground)] truncate">動態球員傳導 × 爆射破門</div>
+    <button data-scene="1" class="scene-tab text-left px-4 py-3 rounded-xl border border-[var(--border)] transition bg-[var(--card)] hover:border-[#22D3EE]/60">
+      <div class="text-xs md:text-sm font-bold text-slate-100">02 · 3D 實戰轉播</div>
+      <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">動態球員傳導 × 爆射破門</div>
     </button>
-    <button data-scene="2" class="scene-tab text-left px-3.5 py-2.5 rounded-xl border border-[var(--border)] transition bg-[var(--card)] hover:border-[#F5B82E]/50">
-      <div class="text-xs font-bold">03 · 冠軍獎盃殿堂</div>
-      <div class="text-xs text-[var(--muted-foreground)] truncate">立體金盃 × 煙火彩帶慶典</div>
+    <button data-scene="2" class="scene-tab text-left px-4 py-3 rounded-xl border border-[var(--border)] transition bg-[var(--card)] hover:border-[#F5B82E]/60">
+      <div class="text-xs md:text-sm font-bold text-slate-100">03 · 冠軍獎盃殿堂</div>
+      <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">立體金盃 × 煙火彩帶慶典</div>
     </button>
-    <button data-scene="3" class="scene-tab text-left px-3.5 py-2.5 rounded-xl border border-[var(--border)] transition bg-[var(--card)] hover:border-[#F5B82E]/50">
-      <div class="text-xs font-bold">04 · 門將正面對決</div>
-      <div class="text-xs text-[var(--muted-foreground)] truncate">立體球門瞄準 × 震動破網</div>
+    <button data-scene="3" class="scene-tab text-left px-4 py-3 rounded-xl border border-[var(--border)] transition bg-[var(--card)] hover:border-[#F5B82E]/60">
+      <div class="text-xs md:text-sm font-bold text-slate-100">04 · 門將正面對決</div>
+      <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">立體球門瞄準 × 震動破網</div>
     </button>
   </nav>
 
   <!-- Main Canvas Stage -->
-  <main class="relative flex-1 min-h-[480px] bg-[#04070E] rounded-2xl border border-[#22D3EE]/35 overflow-hidden arena-glow flex flex-col">
+  <main class="relative flex-1 min-h-[480px] md:min-h-[540px] bg-[#04070E] rounded-2xl border border-[#22D3EE]/40 overflow-hidden arena-glow flex flex-col shadow-2xl">
     <canvas id="arenaCanvas" class="w-full h-full flex-1 block cursor-crosshair"></canvas>
 
     <!-- Floating Bottom Action Bar -->
-    <div class="px-4 py-2.5 bg-[#080F1E]/95 backdrop-blur border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-200">
-      <div id="sceneHint" class="flex items-center gap-2">
-        <span class="inline-block w-2 h-2 rounded-full bg-[#22D3EE] animate-pulse"></span>
-        <span>點擊星環上的字母節點，釋放 SPARTANS 八大精神能量！</span>
+    <div class="px-4 md:px-5 py-3 bg-[#080F1E]/95 backdrop-blur border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5 text-xs text-slate-200">
+      <div id="sceneHint" class="flex items-center gap-2.5">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#22D3EE] animate-pulse shrink-0"></span>
+        <span class="leading-relaxed">點擊星環上的字母節點，釋放 SPARTANS 八大精神能量！</span>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="btnActionPrimary" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-[#F5B82E] to-[#FB923C] text-[#060A13] font-bold hover:brightness-110 transition shadow">
+      <div class="flex items-center gap-2 ml-auto">
+        <button id="btnActionPrimary" class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FFD54F] via-[#F5B82E] to-[#FB923C] text-[#060A13] font-extrabold hover:brightness-110 transition shadow-md">
           ⚡ 釋放全彩能量風暴
         </button>
       </div>
     </div>
   </main>
 
-  <footer class="bg-[var(--card)] border border-[var(--border)] rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+  <footer class="bg-[var(--card)]/90 border border-[var(--border)] rounded-2xl px-4 md:px-5 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2 text-xs text-[var(--muted-foreground)]">
     <div>
       🏆 <strong class="text-[var(--foreground)]">2026 榮耀：</strong>115 全民運 3 冠制霸 · 第 48 屆中正盃雙冠＋季軍 · 旅法 Ligue Élite TOP 6
     </div>
-    <div>
-      📍 高雄市小港區高坪七路 1366 號（週六日開放免費體驗）
+    <div class="flex items-center gap-3 flex-wrap">
+      <span>📍 高雄｜大坪頂滑輪曲棍球場（小港區高坪七路 1366 號）</span>
+      <a href="index.html#recruit" class="text-[#FFD54F] font-bold hover:underline whitespace-nowrap">預約免費體驗 →</a>
     </div>
   </footer>
+  </div>
 
 <script>
 (() => {
@@ -1637,69 +1639,6 @@
     ['click', 'touchstart', 'keydown'].forEach((eName) => document.removeEventListener(eName, unlockOnce));
   };
   ['click', 'touchstart', 'keydown'].forEach((eName) => document.addEventListener(eName, unlockOnce, { passive: true }));
-
-  // One-click 36s Auto-Highlight 60fps Canvas + Audio Video Recorder for Facebook
-  let mediaRecorder = null;
-  let recordedChunks = [];
-  let recTimerId = null;
-  const btnRec = document.getElementById('btnRecord');
-  btnRec.addEventListener('click', () => {
-    if (mediaRecorder && mediaRecorder.state === 'recording') {
-      if (recTimerId) { clearInterval(recTimerId); recTimerId = null; }
-      mediaRecorder.stop();
-      return;
-    }
-    if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
-      alert('目前瀏覽器不支援直接錄製畫布，請改用 Windows Win+G 或 OBS 錄影。');
-      return;
-    }
-    setSoundState(true);
-    isPlaying = true;
-    autoTour = true;
-    document.getElementById('btnPlayPause').textContent = '⏸ 暫停';
-    document.getElementById('btnAutoTour').textContent = '✨ 自動巡迴：開';
-    document.getElementById('btnAutoTour').classList.remove('opacity-60');
-    setScene(0);
-
-    recordedChunks = [];
-    const videoStream = canvas.captureStream(60);
-    const tracks = [...videoStream.getVideoTracks()];
-    if (audioDest && audioDest.stream) {
-      tracks.push(...audioDest.stream.getAudioTracks());
-    }
-    const stream = new MediaStream(tracks);
-    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-      ? 'video/webm;codecs=vp9,opus'
-      : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm');
-    mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
-    mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) recordedChunks.push(ev.data); };
-    mediaRecorder.onstop = () => {
-      if (recTimerId) { clearInterval(recTimerId); recTimerId = null; }
-      const blob = new Blob(recordedChunks, { type: 'video/webm' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `spartans-inline-hockey-${Date.now()}.webm`;
-      a.click();
-      URL.revokeObjectURL(url);
-      btnRec.textContent = '🎬 錄製影片 (FB用)';
-      btnRec.classList.remove('animate-pulse');
-    };
-    mediaRecorder.start();
-    let rem = 36;
-    btnRec.textContent = `⏹ 錄製精華中 (${rem}s)`;
-    btnRec.classList.add('animate-pulse');
-    recTimerId = setInterval(() => {
-      rem--;
-      if (rem <= 0) {
-        clearInterval(recTimerId);
-        recTimerId = null;
-        if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
-      } else {
-        btnRec.textContent = `⏹ 錄製精華中 (${rem}s)`;
-      }
-    }, 1000);
-  });
 
   document.getElementById('btnActionPrimary').addEventListener('click', () => {
     if (currentScene === 0) {
