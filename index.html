@@ -289,6 +289,85 @@
         gap: 16px;
       }
     }
+
+    /* ===== 修正教練卡手機版斷行與文字顏色 ===== */
+    .coach-creds li {
+      display: block !important;
+      color: #cbd5e1 !important;
+      line-height: 1.6;
+    }
+    .coach-creds li strong {
+      color: #ffd56b;
+    }
+
+    /* ===== 組別小標籤 ===== */
+    .role-badge.group {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* ===== 純隊徽＋背號黑金名牌卡 ===== */
+    .jersey-placeholder {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(245, 197, 66, 0.22) 0%, rgba(45, 212, 191, 0.08) 42%, rgba(7, 10, 16, 0.98) 78%),
+        repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 2px, transparent 2px, transparent 10px),
+        #070a10;
+    }
+    .jersey-placeholder::after {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(245, 197, 66, 0.22);
+      pointer-events: none;
+    }
+    .ph-logo {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 18px rgba(245, 197, 66, 0.35));
+      margin-bottom: 6px;
+      opacity: 0.92;
+    }
+    .ph-number {
+      font-family: 'Oswald', sans-serif;
+      font-size: 3.4rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 2px;
+      background: linear-gradient(180deg, #fff3c4 0%, #f5c542 55%, #b47b09 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 12px rgba(245, 197, 66, 0.3));
+    }
+    .ph-sub {
+      margin-top: 6px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #5eead4;
+      text-transform: uppercase;
+    }
+    .ph-note {
+      margin-top: 10px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
   </style>
 </head>
 <body>
@@ -688,8 +767,9 @@
 
             <ul class="coach-creds">
               <li>2022 阿根廷｜<strong>U19 世界冠軍</strong></li>
-              <li>2023 北戴河｜<strong>亞洲盃冠軍</strong>・2025 韓國｜<strong>亞洲盃冠軍</strong></li>
-              <li>2021、2023、2025 全民運｜<strong>三連霸</strong></li>
+              <li>2023 北戴河｜<strong>亞洲盃冠軍</strong></li>
+              <li>2025 韓國｜<strong>亞洲盃冠軍</strong></li>
+              <li>2020–2026 全民運｜<strong>四連霸</strong></li>
               <li>2025 成都｜世界運動會國手（第六名）</li>
               <li>2024–2025 賽季｜法國 Elite League 職業聯賽選手</li>
             </ul>
@@ -743,19 +823,22 @@
           <span class="section-eyebrow">SPARTANS ROSTER</span>
           <h2 class="section-title">斯巴達<span class="gold">球員陣容</span>介紹</h2>
           <p class="section-desc">
-            每一件戰袍背後，都是汗水與榮耀的累積。點擊球員卡片可放大欣賞形象照與完整經歷！
+            每一件戰袍背後，都是汗水與榮耀的累積。可依組別篩選，點擊球員照片可放大瀏覽！
           </p>
         </div>
 
         <div class="roster-filters reveal" id="rosterFilters">
-          <button class="filter-btn active" data-roster-filter="all">全部陣容 (15)</button>
-          <button class="filter-btn" data-roster-filter="coach">教練團・現役選手 (2)</button>
-          <button class="filter-btn" data-roster-filter="bio">已收錄完整履歷 (5)</button>
+          <button class="filter-btn active" data-roster-filter="all">全部陣容 (21)</button>
+          <button class="filter-btn" data-roster-filter="coach">教練團 (2)</button>
+          <button class="filter-btn" data-roster-filter="open">公開組 (9)</button>
+          <button class="filter-btn" data-roster-filter="high">高中組 (4)</button>
+          <button class="filter-btn" data-roster-filter="junior">國中組 (5)</button>
+          <button class="filter-btn" data-roster-filter="elem">國小組 (3)</button>
         </div>
 
         <div class="roster-grid" id="rosterGrid">
           <!-- #18 郭政佑 -->
-          <article class="player-card reveal" data-roster-tags="all coach bio" data-lightbox-src="https://drive.google.com/thumbnail?id=1iuzjg3nZA1r4CqT60nF5yXelle2aeP2k&sz=w1200" data-lightbox-caption="#18 郭政佑（COACH 教練＋PLAYER 現役選手）｜2022 阿根廷 U19 世界冠軍｜法國 Elite League 職業聯賽選手">
+          <article class="player-card reveal" data-roster-tags="all open coach" data-lightbox-src="https://drive.google.com/thumbnail?id=1iuzjg3nZA1r4CqT60nF5yXelle2aeP2k&sz=w1200" data-lightbox-caption="#18 郭政佑｜公開組｜SPARTANS INLINE HOCKEY">
             <div class="player-photo-wrap">
               <img src="https://drive.google.com/thumbnail?id=1iuzjg3nZA1r4CqT60nF5yXelle2aeP2k&sz=w800" alt="#18 郭政佑 形象照" loading="lazy" />
               <span class="player-num-pill">#18</span>
@@ -764,25 +847,26 @@
             <div class="player-body">
               <div class="player-head">
                 <h3 class="player-name">郭政佑</h3>
+
               </div>
               <div class="dual-badges">
                 <span class="role-badge coach">COACH 教練</span>
                 <span class="role-badge player">PLAYER 現役選手</span>
+                <span class="role-badge group">公開組</span>
               </div>
               <ul class="player-bio-list">
                 <li>2022 阿根廷｜U19 世界冠軍</li>
                 <li>2023 北戴河｜亞洲盃冠軍</li>
                 <li>2025 韓國｜亞洲盃冠軍</li>
-                <li>2021、2023、2025 全民運｜三連霸</li>
+                <li>2020–2026 全民運｜四連霸</li>
                 <li>2025 成都｜世界運動會國手（第六名）</li>
                 <li>2024–2025 賽季｜法國 Elite League 職業聯賽選手</li>
                 <li>多項全國賽冠軍</li>
               </ul>
             </div>
           </article>
-
           <!-- #29 吳柏瑋 -->
-          <article class="player-card reveal" data-roster-tags="all coach bio" data-lightbox-src="https://drive.google.com/thumbnail?id=1Dv79xWaSInoyRd9DN8EtMG9lVNAVt789&sz=w1200" data-lightbox-caption="#29 吳柏瑋（COACH 教練＋PLAYER 現役選手）｜2022 阿根廷 U19 世界冠軍｜法國 Elite League 職業聯賽選手">
+          <article class="player-card reveal" data-roster-tags="all open coach" data-lightbox-src="https://drive.google.com/thumbnail?id=1Dv79xWaSInoyRd9DN8EtMG9lVNAVt789&sz=w1200" data-lightbox-caption="#29 吳柏瑋｜公開組｜SPARTANS INLINE HOCKEY">
             <div class="player-photo-wrap">
               <img src="https://drive.google.com/thumbnail?id=1Dv79xWaSInoyRd9DN8EtMG9lVNAVt789&sz=w800" alt="#29 吳柏瑋 形象照" loading="lazy" />
               <span class="player-num-pill">#29</span>
@@ -791,25 +875,79 @@
             <div class="player-body">
               <div class="player-head">
                 <h3 class="player-name">吳柏瑋</h3>
+
               </div>
               <div class="dual-badges">
                 <span class="role-badge coach">COACH 教練</span>
                 <span class="role-badge player">PLAYER 現役選手</span>
+                <span class="role-badge group">公開組</span>
               </div>
               <ul class="player-bio-list">
                 <li>2022 阿根廷｜U19 世界冠軍</li>
                 <li>2023 北戴河｜亞洲盃冠軍</li>
                 <li>2025 韓國｜亞洲盃冠軍</li>
-                <li>2021、2023、2025 全民運｜三連霸</li>
+                <li>2020–2026 全民運｜四連霸</li>
                 <li>2025 成都｜世界運動會國手（第六名）</li>
                 <li>2024–2025 賽季｜法國 Elite League 職業聯賽選手</li>
                 <li>多項全國賽冠軍</li>
               </ul>
             </div>
           </article>
+          <!-- #3 楊賀丞 -->
+          <article class="player-card reveal" data-roster-tags="all open">
+            <div class="player-photo-wrap">
+              <span class="player-num-pill">#3</span>
+              <div class="jersey-placeholder">
+                <img class="ph-logo" src="assets/spartans-logo.png" alt="SPARTANS 隊徽" loading="lazy" />
+                <div class="ph-number">#3</div>
+                <div class="ph-sub">SPARTANS INLINE HOCKEY</div>
+                <div class="ph-note">球員照片建置中</div>
+              </div>
+            </div>
+            <div class="player-body">
+              <div class="player-head">
+                <h3 class="player-name">楊賀丞</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">公開組</span>
+                </div>
+              </div>
 
+              <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
+            </div>
+          </article>
+          <!-- #14 賴品儒 -->
+          <article class="player-card reveal" data-roster-tags="all open">
+            <div class="player-photo-wrap">
+              <span class="player-num-pill">#14</span>
+              <div class="jersey-placeholder">
+                <img class="ph-logo" src="assets/spartans-logo.png" alt="SPARTANS 隊徽" loading="lazy" />
+                <div class="ph-number">#14</div>
+                <div class="ph-sub">SPARTANS INLINE HOCKEY</div>
+                <div class="ph-note">球員照片建置中</div>
+              </div>
+            </div>
+            <div class="player-body">
+              <div class="player-head">
+                <h3 class="player-name">賴品儒</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">公開組</span>
+                </div>
+              </div>
+
+              <ul class="player-bio-list">
+                <li>2022 阿根廷｜U19 世界冠軍</li>
+                <li>2023 北戴河｜亞洲盃冠軍</li>
+                <li>2025 韓國｜亞洲盃冠軍</li>
+                <li>2020–2026 全民運｜四連霸</li>
+                <li>2025 成都｜世界運動會國手（第六名）</li>
+                <li>多項全國賽冠軍</li>
+              </ul>
+            </div>
+          </article>
           <!-- #71 孫暐凱 -->
-          <article class="player-card reveal" data-roster-tags="all bio" data-lightbox-src="https://drive.google.com/thumbnail?id=10kjUTbxFPxNfen_xnNiRMBKFfN9DqOko&sz=w1200" data-lightbox-caption="#71 孫暐凱｜2022 阿根廷 U19 世界冠軍｜2023 北戴河・2025 韓國亞洲盃冠軍｜全民運三連霸">
+          <article class="player-card reveal" data-roster-tags="all open" data-lightbox-src="https://drive.google.com/thumbnail?id=10kjUTbxFPxNfen_xnNiRMBKFfN9DqOko&sz=w1200" data-lightbox-caption="#71 孫暐凱｜公開組｜SPARTANS INLINE HOCKEY">
             <div class="player-photo-wrap">
               <img src="https://drive.google.com/thumbnail?id=10kjUTbxFPxNfen_xnNiRMBKFfN9DqOko&sz=w800" alt="#71 孫暐凱 形象照" loading="lazy" />
               <span class="player-num-pill">#71</span>
@@ -818,93 +956,23 @@
             <div class="player-body">
               <div class="player-head">
                 <h3 class="player-name">孫暐凱</h3>
-                <span class="role-badge player">PLAYER</span>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">公開組</span>
+                </div>
               </div>
+
               <ul class="player-bio-list">
                 <li>2022 阿根廷｜U19 世界冠軍</li>
                 <li>2023 北戴河｜亞洲盃冠軍</li>
                 <li>2025 韓國｜亞洲盃冠軍</li>
-                <li>2021、2023、2025 全民運｜三連霸</li>
+                <li>2022–2026 全民運｜三連霸</li>
                 <li>多項全國賽冠軍</li>
               </ul>
             </div>
           </article>
-
-          <!-- #31 李兆宸 -->
-          <article class="player-card reveal" data-roster-tags="all bio" data-lightbox-src="https://drive.google.com/thumbnail?id=13QDSvfu1tAWUut4yw-zvKi8evBUP4EFI&sz=w1200" data-lightbox-caption="#31 李兆宸｜2025 韓國亞洲盃冠軍｜2026 全民運冠軍">
-            <div class="player-photo-wrap">
-              <img src="https://drive.google.com/thumbnail?id=13QDSvfu1tAWUut4yw-zvKi8evBUP4EFI&sz=w800" alt="#31 李兆宸 形象照" loading="lazy" />
-              <span class="player-num-pill">#31</span>
-              <span class="player-zoom-hint">🔍 點擊放大</span>
-            </div>
-            <div class="player-body">
-              <div class="player-head">
-                <h3 class="player-name">李兆宸</h3>
-                <span class="role-badge player">PLAYER</span>
-              </div>
-              <ul class="player-bio-list">
-                <li>2025 韓國｜亞洲盃冠軍</li>
-                <li>2026 全民運｜冠軍</li>
-                <li>多項全國盃賽冠軍</li>
-              </ul>
-            </div>
-          </article>
-
-          <!-- #14 孫嘉蔓 -->
-          <article class="player-card reveal" data-roster-tags="all bio" data-lightbox-src="https://drive.google.com/thumbnail?id=1JDOKxdBaLfJKeg8uNx7a-_5r3FK2d9PI&sz=w1200" data-lightbox-caption="#14 孫嘉蔓｜2025 韓國亞洲盃青女・成女雙料冠軍｜2023、2025 全民運二連霸">
-            <div class="player-photo-wrap">
-              <img src="https://drive.google.com/thumbnail?id=1JDOKxdBaLfJKeg8uNx7a-_5r3FK2d9PI&sz=w800" alt="#14 孫嘉蔓 形象照" loading="lazy" />
-              <span class="player-num-pill">#14</span>
-              <span class="player-zoom-hint">🔍 點擊放大</span>
-            </div>
-            <div class="player-body">
-              <div class="player-head">
-                <h3 class="player-name">孫嘉蔓</h3>
-                <span class="role-badge player">PLAYER</span>
-              </div>
-              <ul class="player-bio-list">
-                <li>2025 韓國｜亞洲盃青女冠軍</li>
-                <li>2025 韓國｜亞洲盃成女冠軍</li>
-                <li>2023、2025 全民運｜二連霸</li>
-                <li>多項全國賽冠軍</li>
-              </ul>
-            </div>
-          </article>
-
-          <!-- #7 謝欣錂 -->
-          <article class="player-card reveal" data-roster-tags="all" data-lightbox-src="https://drive.google.com/thumbnail?id=1LM5BHdXCQW1nr9cd_QcNUi2njH6Uq-o_&sz=w1200" data-lightbox-caption="#7 謝欣錂｜SPARTANS INLINE HOCKEY">
-            <div class="player-photo-wrap">
-              <img src="https://drive.google.com/thumbnail?id=1LM5BHdXCQW1nr9cd_QcNUi2njH6Uq-o_&sz=w800" alt="#7 謝欣錂 形象照" loading="lazy" />
-              <span class="player-num-pill">#7</span>
-              <span class="player-zoom-hint">🔍 點擊放大</span>
-            </div>
-            <div class="player-body">
-              <div class="player-head">
-                <h3 class="player-name">謝欣錂</h3>
-                <span class="role-badge player">PLAYER</span>
-              </div>
-              <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
-            </div>
-          </article>
-
-          <!-- #11 何孟翰 -->
-          <article class="player-card reveal" data-roster-tags="all" data-lightbox-src="https://drive.google.com/thumbnail?id=1vyFTTNRnBHBggKtCO-f5MHAqQGiCRb0E&sz=w1200" data-lightbox-caption="#11 何孟翰｜SPARTANS INLINE HOCKEY">
-            <div class="player-photo-wrap">
-              <img src="https://drive.google.com/thumbnail?id=1vyFTTNRnBHBggKtCO-f5MHAqQGiCRb0E&sz=w800" alt="#11 何孟翰 形象照" loading="lazy" />
-              <span class="player-num-pill">#11</span>
-              <span class="player-zoom-hint">🔍 點擊放大</span>
-            </div>
-            <div class="player-body">
-              <div class="player-head">
-                <h3 class="player-name">何孟翰</h3>
-                <span class="role-badge player">PLAYER</span>
-              </div>
-              <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
-            </div>
-          </article>
-
           <!-- #47 黃睿宇 -->
-          <article class="player-card reveal" data-roster-tags="all" data-lightbox-src="https://drive.google.com/thumbnail?id=1tX-w2pMC4dABWGJsGtURJRD_JUPLHEEk&sz=w1200" data-lightbox-caption="#47 黃睿宇｜SPARTANS INLINE HOCKEY">
+          <article class="player-card reveal" data-roster-tags="all open" data-lightbox-src="https://drive.google.com/thumbnail?id=1tX-w2pMC4dABWGJsGtURJRD_JUPLHEEk&sz=w1200" data-lightbox-caption="#47 黃睿宇｜公開組｜SPARTANS INLINE HOCKEY">
             <div class="player-photo-wrap">
               <img src="https://drive.google.com/thumbnail?id=1tX-w2pMC4dABWGJsGtURJRD_JUPLHEEk&sz=w800" alt="#47 黃睿宇 形象照" loading="lazy" />
               <span class="player-num-pill">#47</span>
@@ -913,46 +981,59 @@
             <div class="player-body">
               <div class="player-head">
                 <h3 class="player-name">黃睿宇</h3>
-                <span class="role-badge player">PLAYER</span>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">公開組</span>
+                </div>
               </div>
+
               <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
             </div>
           </article>
-
-          <!-- #29 張書睿 -->
-          <article class="player-card reveal" data-roster-tags="all" data-lightbox-src="https://drive.google.com/thumbnail?id=1dImm_wL-ud5OHM4uGHUY3BK9m0TeDtWV&sz=w1200" data-lightbox-caption="#29 張書睿｜SPARTANS INLINE HOCKEY">
+          <!-- #7 謝欣錂 -->
+          <article class="player-card reveal" data-roster-tags="all open" data-lightbox-src="https://drive.google.com/thumbnail?id=1LM5BHdXCQW1nr9cd_QcNUi2njH6Uq-o_&sz=w1200" data-lightbox-caption="#7 謝欣錂｜公開組｜SPARTANS INLINE HOCKEY">
             <div class="player-photo-wrap">
-              <img src="https://drive.google.com/thumbnail?id=1dImm_wL-ud5OHM4uGHUY3BK9m0TeDtWV&sz=w800" alt="#29 張書睿 形象照" loading="lazy" />
-              <span class="player-num-pill">#29</span>
+              <img src="https://drive.google.com/thumbnail?id=1LM5BHdXCQW1nr9cd_QcNUi2njH6Uq-o_&sz=w800" alt="#7 謝欣錂 形象照" loading="lazy" />
+              <span class="player-num-pill">#7</span>
               <span class="player-zoom-hint">🔍 點擊放大</span>
             </div>
             <div class="player-body">
               <div class="player-head">
-                <h3 class="player-name">張書睿</h3>
-                <span class="role-badge player">PLAYER</span>
+                <h3 class="player-name">謝欣錂</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">公開組</span>
+                </div>
               </div>
+
               <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
             </div>
           </article>
-
-          <!-- #50 黃靖宇 -->
-          <article class="player-card reveal" data-roster-tags="all" data-lightbox-src="https://drive.google.com/thumbnail?id=1RLUawP9mpeNUQx7dl2Xsz8rgEagi0Le5&sz=w1200" data-lightbox-caption="#50 黃靖宇｜SPARTANS INLINE HOCKEY">
+          <!-- #16 謝純萍 -->
+          <article class="player-card reveal" data-roster-tags="all open">
             <div class="player-photo-wrap">
-              <img src="https://drive.google.com/thumbnail?id=1RLUawP9mpeNUQx7dl2Xsz8rgEagi0Le5&sz=w800" alt="#50 黃靖宇 形象照" loading="lazy" />
-              <span class="player-num-pill">#50</span>
-              <span class="player-zoom-hint">🔍 點擊放大</span>
+              <span class="player-num-pill">#16</span>
+              <div class="jersey-placeholder">
+                <img class="ph-logo" src="assets/spartans-logo.png" alt="SPARTANS 隊徽" loading="lazy" />
+                <div class="ph-number">#16</div>
+                <div class="ph-sub">SPARTANS INLINE HOCKEY</div>
+                <div class="ph-note">球員照片建置中</div>
+              </div>
             </div>
             <div class="player-body">
               <div class="player-head">
-                <h3 class="player-name">黃靖宇</h3>
-                <span class="role-badge player">PLAYER</span>
+                <h3 class="player-name">謝純萍</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">公開組</span>
+                </div>
               </div>
+
               <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
             </div>
           </article>
-
           <!-- #51 苗儷馨 -->
-          <article class="player-card reveal" data-roster-tags="all" data-lightbox-src="https://drive.google.com/thumbnail?id=1zaTlPd1L35lMrMNxNIFHnm-sngGyeJyV&sz=w1200" data-lightbox-caption="#51 苗儷馨｜SPARTANS INLINE HOCKEY">
+          <article class="player-card reveal" data-roster-tags="all open" data-lightbox-src="https://drive.google.com/thumbnail?id=1zaTlPd1L35lMrMNxNIFHnm-sngGyeJyV&sz=w1200" data-lightbox-caption="#51 苗儷馨｜公開組｜SPARTANS INLINE HOCKEY">
             <div class="player-photo-wrap">
               <img src="https://drive.google.com/thumbnail?id=1zaTlPd1L35lMrMNxNIFHnm-sngGyeJyV&sz=w800" alt="#51 苗儷馨 形象照" loading="lazy" />
               <span class="player-num-pill">#51</span>
@@ -961,30 +1042,196 @@
             <div class="player-body">
               <div class="player-head">
                 <h3 class="player-name">苗儷馨</h3>
-                <span class="role-badge player">PLAYER</span>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">公開組</span>
+                </div>
               </div>
+
               <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
             </div>
           </article>
-
-          <!-- #97 張書毓 -->
-          <article class="player-card reveal" data-roster-tags="all" data-lightbox-src="https://drive.google.com/thumbnail?id=1j55iJ3r-1KWq-z7qF66KDHIxUKRZ_F_4&sz=w1200" data-lightbox-caption="#97 張書毓｜SPARTANS INLINE HOCKEY">
+          <!-- #14 孫嘉蔓 -->
+          <article class="player-card reveal" data-roster-tags="all high" data-lightbox-src="https://drive.google.com/thumbnail?id=1JDOKxdBaLfJKeg8uNx7a-_5r3FK2d9PI&sz=w1200" data-lightbox-caption="#14 孫嘉蔓｜高中組｜SPARTANS INLINE HOCKEY">
             <div class="player-photo-wrap">
-              <img src="https://drive.google.com/thumbnail?id=1j55iJ3r-1KWq-z7qF66KDHIxUKRZ_F_4&sz=w800" alt="#97 張書毓 形象照" loading="lazy" />
-              <span class="player-num-pill">#97</span>
+              <img src="https://drive.google.com/thumbnail?id=1JDOKxdBaLfJKeg8uNx7a-_5r3FK2d9PI&sz=w800" alt="#14 孫嘉蔓 形象照" loading="lazy" />
+              <span class="player-num-pill">#14</span>
               <span class="player-zoom-hint">🔍 點擊放大</span>
             </div>
             <div class="player-body">
               <div class="player-head">
-                <h3 class="player-name">張書毓</h3>
-                <span class="role-badge player">PLAYER</span>
+                <h3 class="player-name">孫嘉蔓</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">高中組</span>
+                </div>
               </div>
+
+              <ul class="player-bio-list">
+                <li>2025 韓國｜亞洲盃青女冠軍</li>
+                <li>2025 韓國｜亞洲盃成女冠軍</li>
+                <li>2024–2026 全民運｜二連霸</li>
+                <li>多項全國賽冠軍</li>
+              </ul>
+            </div>
+          </article>
+          <!-- #31 李兆宸 -->
+          <article class="player-card reveal" data-roster-tags="all high" data-lightbox-src="https://drive.google.com/thumbnail?id=13QDSvfu1tAWUut4yw-zvKi8evBUP4EFI&sz=w1200" data-lightbox-caption="#31 李兆宸｜高中組｜SPARTANS INLINE HOCKEY">
+            <div class="player-photo-wrap">
+              <img src="https://drive.google.com/thumbnail?id=13QDSvfu1tAWUut4yw-zvKi8evBUP4EFI&sz=w800" alt="#31 李兆宸 形象照" loading="lazy" />
+              <span class="player-num-pill">#31</span>
+              <span class="player-zoom-hint">🔍 點擊放大</span>
+            </div>
+            <div class="player-body">
+              <div class="player-head">
+                <h3 class="player-name">李兆宸</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">高中組</span>
+                </div>
+              </div>
+
+              <ul class="player-bio-list">
+                <li>2025 韓國｜亞洲盃冠軍</li>
+                <li>2026 全民運｜冠軍</li>
+                <li>多項全國盃賽冠軍</li>
+              </ul>
+            </div>
+          </article>
+          <!-- #11 何孟翰 -->
+          <article class="player-card reveal" data-roster-tags="all high" data-lightbox-src="https://drive.google.com/thumbnail?id=1vyFTTNRnBHBggKtCO-f5MHAqQGiCRb0E&sz=w1200" data-lightbox-caption="#11 何孟翰｜高中組｜SPARTANS INLINE HOCKEY">
+            <div class="player-photo-wrap">
+              <img src="https://drive.google.com/thumbnail?id=1vyFTTNRnBHBggKtCO-f5MHAqQGiCRb0E&sz=w800" alt="#11 何孟翰 形象照" loading="lazy" />
+              <span class="player-num-pill">#11</span>
+              <span class="player-zoom-hint">🔍 點擊放大</span>
+            </div>
+            <div class="player-body">
+              <div class="player-head">
+                <h3 class="player-name">何孟翰</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">高中組</span>
+                </div>
+              </div>
+
               <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
             </div>
           </article>
+          <!-- #57 李津澄 -->
+          <article class="player-card reveal" data-roster-tags="all high">
+            <div class="player-photo-wrap">
+              <span class="player-num-pill">#57</span>
+              <div class="jersey-placeholder">
+                <img class="ph-logo" src="assets/spartans-logo.png" alt="SPARTANS 隊徽" loading="lazy" />
+                <div class="ph-number">#57</div>
+                <div class="ph-sub">SPARTANS INLINE HOCKEY</div>
+                <div class="ph-note">球員照片建置中</div>
+              </div>
+            </div>
+            <div class="player-body">
+              <div class="player-head">
+                <h3 class="player-name">李津澄</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">高中組</span>
+                </div>
+              </div>
 
+              <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
+            </div>
+          </article>
+          <!-- #50 黃靖宇 -->
+          <article class="player-card reveal" data-roster-tags="all junior" data-lightbox-src="https://drive.google.com/thumbnail?id=1RLUawP9mpeNUQx7dl2Xsz8rgEagi0Le5&sz=w1200" data-lightbox-caption="#50 黃靖宇｜國中組｜SPARTANS INLINE HOCKEY">
+            <div class="player-photo-wrap">
+              <img src="https://drive.google.com/thumbnail?id=1RLUawP9mpeNUQx7dl2Xsz8rgEagi0Le5&sz=w800" alt="#50 黃靖宇 形象照" loading="lazy" />
+              <span class="player-num-pill">#50</span>
+              <span class="player-zoom-hint">🔍 點擊放大</span>
+            </div>
+            <div class="player-body">
+              <div class="player-head">
+                <h3 class="player-name">黃靖宇</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">國中組</span>
+                </div>
+              </div>
+
+              <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
+            </div>
+          </article>
+          <!-- #88 李科澄 -->
+          <article class="player-card reveal" data-roster-tags="all junior">
+            <div class="player-photo-wrap">
+              <span class="player-num-pill">#88</span>
+              <div class="jersey-placeholder">
+                <img class="ph-logo" src="assets/spartans-logo.png" alt="SPARTANS 隊徽" loading="lazy" />
+                <div class="ph-number">#88</div>
+                <div class="ph-sub">SPARTANS INLINE HOCKEY</div>
+                <div class="ph-note">球員照片建置中</div>
+              </div>
+            </div>
+            <div class="player-body">
+              <div class="player-head">
+                <h3 class="player-name">李科澄</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">國中組</span>
+                </div>
+              </div>
+
+              <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
+            </div>
+          </article>
+          <!-- #16 藍梓睿 -->
+          <article class="player-card reveal" data-roster-tags="all junior">
+            <div class="player-photo-wrap">
+              <span class="player-num-pill">#16</span>
+              <div class="jersey-placeholder">
+                <img class="ph-logo" src="assets/spartans-logo.png" alt="SPARTANS 隊徽" loading="lazy" />
+                <div class="ph-number">#16</div>
+                <div class="ph-sub">SPARTANS INLINE HOCKEY</div>
+                <div class="ph-note">球員照片建置中</div>
+              </div>
+            </div>
+            <div class="player-body">
+              <div class="player-head">
+                <h3 class="player-name">藍梓睿</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">國中組</span>
+                </div>
+              </div>
+
+              <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
+            </div>
+          </article>
+          <!-- #29 張書睿 -->
+          <article class="player-card reveal" data-roster-tags="all junior" data-lightbox-src="https://drive.google.com/thumbnail?id=1dImm_wL-ud5OHM4uGHUY3BK9m0TeDtWV&sz=w1200" data-lightbox-caption="#29 張書睿｜國中組｜SPARTANS INLINE HOCKEY">
+            <div class="player-photo-wrap">
+              <img src="https://drive.google.com/thumbnail?id=1dImm_wL-ud5OHM4uGHUY3BK9m0TeDtWV&sz=w800" alt="#29 張書睿 形象照" loading="lazy" />
+              <span class="player-num-pill">#29</span>
+              <span class="player-zoom-hint">🔍 點擊放大</span>
+            </div>
+            <div class="player-body">
+              <div class="player-head">
+                <h3 class="player-name">張書睿</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">國中組</span>
+                </div>
+              </div>
+
+              <ul class="player-bio-list">
+                <li>2025 中正盃｜第一名</li>
+                <li>2023 有氧盃｜第一名</li>
+                <li>2022 會長盃｜第一名</li>
+                <li>2022 中正盃｜第一名</li>
+                <li>2022 總統盃｜第二名</li>
+              </ul>
+            </div>
+          </article>
           <!-- #98 何孟哲 -->
-          <article class="player-card reveal" data-roster-tags="all" data-lightbox-src="https://drive.google.com/thumbnail?id=1bW4G9-zBwWxHRSVpKM_I43fPdrYnlSKM&sz=w1200" data-lightbox-caption="#98 何孟哲｜SPARTANS INLINE HOCKEY">
+          <article class="player-card reveal" data-roster-tags="all junior" data-lightbox-src="https://drive.google.com/thumbnail?id=1bW4G9-zBwWxHRSVpKM_I43fPdrYnlSKM&sz=w1200" data-lightbox-caption="#98 何孟哲｜國中組｜SPARTANS INLINE HOCKEY">
             <div class="player-photo-wrap">
               <img src="https://drive.google.com/thumbnail?id=1bW4G9-zBwWxHRSVpKM_I43fPdrYnlSKM&sz=w800" alt="#98 何孟哲 形象照" loading="lazy" />
               <span class="player-num-pill">#98</span>
@@ -993,14 +1240,17 @@
             <div class="player-body">
               <div class="player-head">
                 <h3 class="player-name">何孟哲</h3>
-                <span class="role-badge player">PLAYER</span>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">國中組</span>
+                </div>
               </div>
+
               <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
             </div>
           </article>
-
           <!-- #32 黃星睿 -->
-          <article class="player-card reveal" data-roster-tags="all" data-lightbox-src="https://drive.google.com/thumbnail?id=1aySDmDOgcPUROBE7Yzulv3fCVtoOOPjN&sz=w1200" data-lightbox-caption="#32 黃星睿｜SPARTANS INLINE HOCKEY">
+          <article class="player-card reveal" data-roster-tags="all elem" data-lightbox-src="https://drive.google.com/thumbnail?id=1aySDmDOgcPUROBE7Yzulv3fCVtoOOPjN&sz=w1200" data-lightbox-caption="#32 黃星睿｜國小組｜SPARTANS INLINE HOCKEY">
             <div class="player-photo-wrap">
               <img src="https://drive.google.com/thumbnail?id=1aySDmDOgcPUROBE7Yzulv3fCVtoOOPjN&sz=w800" alt="#32 黃星睿 形象照" loading="lazy" />
               <span class="player-num-pill">#32</span>
@@ -1009,14 +1259,42 @@
             <div class="player-body">
               <div class="player-head">
                 <h3 class="player-name">黃星睿</h3>
-                <span class="role-badge player">PLAYER</span>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">國小組</span>
+                </div>
               </div>
+
               <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
             </div>
           </article>
+          <!-- #97 張書毓 -->
+          <article class="player-card reveal" data-roster-tags="all elem" data-lightbox-src="https://drive.google.com/thumbnail?id=1j55iJ3r-1KWq-z7qF66KDHIxUKRZ_F_4&sz=w1200" data-lightbox-caption="#97 張書毓｜國小組｜SPARTANS INLINE HOCKEY">
+            <div class="player-photo-wrap">
+              <img src="https://drive.google.com/thumbnail?id=1j55iJ3r-1KWq-z7qF66KDHIxUKRZ_F_4&sz=w800" alt="#97 張書毓 形象照" loading="lazy" />
+              <span class="player-num-pill">#97</span>
+              <span class="player-zoom-hint">🔍 點擊放大</span>
+            </div>
+            <div class="player-body">
+              <div class="player-head">
+                <h3 class="player-name">張書毓</h3>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">國小組</span>
+                </div>
+              </div>
 
+              <ul class="player-bio-list">
+                <li>2026 中正盃｜第二名</li>
+                <li>2026 總統盃｜第二名</li>
+                <li>2025 中正盃｜第一名</li>
+                <li>2024 總統盃｜第二名</li>
+                <li>2022 會長盃｜第一名</li>
+              </ul>
+            </div>
+          </article>
           <!-- #7 彭竑森 -->
-          <article class="player-card reveal" data-roster-tags="all" data-lightbox-src="https://drive.google.com/thumbnail?id=1t0RNyXJfN2FNFV3iW-2YGoA688OTYpWB&sz=w1200" data-lightbox-caption="#7 彭竑森｜SPARTANS INLINE HOCKEY">
+          <article class="player-card reveal" data-roster-tags="all elem" data-lightbox-src="https://drive.google.com/thumbnail?id=1t0RNyXJfN2FNFV3iW-2YGoA688OTYpWB&sz=w1200" data-lightbox-caption="#7 彭竑森｜國小組｜SPARTANS INLINE HOCKEY">
             <div class="player-photo-wrap">
               <img src="https://drive.google.com/thumbnail?id=1t0RNyXJfN2FNFV3iW-2YGoA688OTYpWB&sz=w800" alt="#7 彭竑森 形象照" loading="lazy" />
               <span class="player-num-pill">#7</span>
@@ -1025,8 +1303,12 @@
             <div class="player-body">
               <div class="player-head">
                 <h3 class="player-name">彭竑森</h3>
-                <span class="role-badge player">PLAYER</span>
+                <div class="dual-badges">
+                  <span class="role-badge player">PLAYER</span>
+                  <span class="role-badge group">國小組</span>
+                </div>
               </div>
+
               <div class="player-bio-pending">個人簡介收集中・敬請期待</div>
             </div>
           </article>
