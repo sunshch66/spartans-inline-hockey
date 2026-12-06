@@ -75,56 +75,78 @@ main{width:100%;max-width:720px;margin-inline:auto}
 .date-legend{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0;font-size:11px}
 .date-legend .date-dot:not(:first-child){margin-inline-start:6px}
 
-.player-strip{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto}
-.player-strip button{flex:0 0 auto;min-height:36px;padding:5px 10px}
-.registration-screen section{margin:6px 0;padding:8px 10px}
-.registration-screen h2{font-size:15px;margin-bottom:5px}
-.registration-screen .training-dates,.registration-screen .training-slots{margin:5px 0}
-.registration-screen .hint{padding:4px 7px;font-size:11px}
-.registration-screen .training-slot{gap:2px;padding-block:5px}
-.registration-screen .training-slot strong{font-size:14px}
-.registration-screen .training-summary{margin:0 0 5px;font-size:13px}
-.registration-notes{margin:4px 0;font-size:12px}
-.registration-notes textarea{min-height:56px;margin-bottom:2px}
-.registration-screen .full{margin-top:4px}
-@media(max-width:480px){header{padding:6px 10px}header img{width:39px;height:39px}
-header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{min-height:37px}
-.registration-screen .training-slot .training-place{display:none}
-}
 #preview[hidden]{display:none}
-.registration-screen .player-strip{margin:3px 0 6px}
-.registration-screen .player-strip button{font-size:13px;min-height:36px}
 
-/* Fill the space available below the LINE chrome or the preview controls. */
-@media (max-width: 600px) {
- body.registration-page {
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
- }
- body.registration-page > header { flex: 0 0 auto; }
- body.registration-page > main {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
- }
- body.registration-page #app,
- .registration-screen {
-  display: flex;
-  flex: 1 0 auto;
-  flex-direction: column;
- }
- .registration-screen > section:first-child {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-evenly;
- }
- .registration-screen > section:last-child { margin-bottom: 0; }
- .registration-screen .training-slot { min-height: 86px; }
+body.registration-page{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.registration-page > header{flex:none;padding:6px clamp(10px,2vw,24px)}
+.registration-page > header img{width:38px;height:38px}
+.registration-page > header > div{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
+.registration-page > header h1{font-size:clamp(16px,4vw,20px)}
+.registration-page > header small:first-child{display:none}
+.registration-page #show-preview{min-height:32px;padding:3px 8px;font-size:12px}
+.registration-page > main{
+ flex:1 0 auto;display:flex;flex-direction:column;max-width:none;gap:8px;
+ padding:8px clamp(8px,2vw,24px) max(8px,env(safe-area-inset-bottom,0px));
 }
+.registration-page #nav{margin:0}
+.registration-page #nav button{min-height:36px;padding:4px;font-size:14px}
+.registration-page #app{display:flex;flex:1 0 auto}
+.registration-screen{
+ display:grid;width:100%;min-width:0;gap:8px;
+ grid-template-rows:minmax(min-content,1fr) auto;
+}
+.registration-screen > section{min-width:0;margin:0;padding:clamp(8px,2.4vw,16px)}
+.registration-screen h2{margin:0;font-size:16px;line-height:1.3}
+.registration-schedule{display:flex;flex-direction:column;gap:8px}
+.registration-schedule-heading,.registration-form-heading{
+ display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;
+}
+.registration-schedule-heading .hint{padding:2px 6px;font-size:12px}
+.player-strip{display:flex;gap:6px;overflow-x:auto}
+.player-strip button{flex:0 0 auto;min-height:36px;padding:4px 10px;font-size:13px}
+.registration-screen .training-dates,.registration-screen .training-slots{margin:0}
+.registration-screen .training-dates{gap:6px}
+.registration-screen .training-status-note{margin:0}
+.registration-screen .training-slots{flex:1 0 auto;gap:clamp(6px,1.2vw,14px)}
+.registration-screen .training-slot{
+ display:grid;grid-template-rows:auto minmax(min-content,1fr) auto;
+ gap:clamp(6px,1.5vh,13px);padding:clamp(7px,2vw,16px);background:#16251d;
+}
+.registration-screen .training-slot.is-current{background:#292412}
+.training-slot-heading,.training-slot-details,.training-slot-footer{display:grid;gap:3px;align-content:start}
+.training-slot-details{align-content:center;border-block:1px solid var(--line);padding-block:5px}
+.registration-screen .training-slot strong{font-size:clamp(16px,4vw,22px);color:#f5c542}
+.registration-screen .training-slot .training-time{font-size:clamp(12px,3.15vw,16px);font-weight:700}
+.registration-screen .training-slot .training-place{display:block;font-size:clamp(12px,3vw,15px);color:var(--muted)}
+.registration-screen .training-slot-count{font-size:12px}
+.registration-screen .training-slot .pill{margin:0}
+.registration-form{display:grid;align-content:start;gap:7px}
+.registration-form .training-summary{margin:0;color:var(--muted);font-size:13px}
+.registration-form .full{margin:0;min-height:44px}
+.registration-form .hint{padding:4px 7px;font-size:12px}
+.registration-notes{margin:0;font-size:13px}
+.registration-notes summary{width:fit-content;cursor:pointer;padding-block:2px}
+.registration-notes textarea{display:block;min-height:56px;margin-bottom:0}
+.registration-screen.registration-empty{grid-template-rows:auto}
+.registration-empty .registration-schedule{align-self:start}
+
+@media(max-height:650px) and (max-width:859px){
+ .registration-page > main,.registration-screen,.registration-schedule{gap:5px}
+ .registration-screen > section{padding-block:6px}
+ .registration-screen .training-slot{gap:4px;padding-block:5px}
+ .training-slot-details{padding-block:2px}
+ .registration-form{gap:4px}
+ .registration-form .grid button{padding-block:4px}
+}
+
+@media(min-width:860px){
+ .registration-page > main{gap:12px}
+ .registration-screen{grid-template-columns:minmax(0,2fr) minmax(280px,1fr);grid-template-rows:auto;gap:12px}
+ .registration-screen.registration-empty{grid-template-columns:1fr}
+ .registration-form{align-self:start}
+ .registration-screen .training-slot{min-height:clamp(170px,28vh,300px)}
+}
+
 </style></head><body><header><img src="../v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="show-preview" type="button" hidden>換測試身分</button></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><section id="preview"><h2>角色預覽</h2><p class="muted">使用示範資料，切換模式後會重設本頁的操作紀錄。</p><div id="role-buttons" class="grid"></div><p id="role-note" class="muted"></p></section><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const $=id=>document.getElementById(id);let data=null,admin=null,player='',day='',slot='',choice='',note='',view='register',busy=false;
@@ -225,22 +247,31 @@ function slotCards(sessions){
     type:'button',class:'training-slot'+(selected?' is-current':''),'aria-pressed':String(selected),
     click:()=>{slot=session.id;select()}
    },
-    el('strong',{text:session.slot||'訓練'}),
-    session.time?txt(session.time,'training-time'):null,
-    session.note?txt(session.note,'training-place'):null,
-    session.location?txt(session.location,'training-place'):null,
-    txt('出席 '+((counts?.attend||0)+(counts?.trial||0))+' 人'),
-    statePill(registrationState(session,record)),
-    session.closed&&session.status!=='取消'?txt('已截止','danger'):null
+    el('span',{class:'training-slot-heading'},
+     el('strong',{text:session.slot||'訓練'}),
+     session.time?txt(session.time,'training-time'):null),
+    el('span',{class:'training-slot-details'},...[...new Set([session.type,session.note,session.location].filter(Boolean))]
+     .map(detail=>txt(detail,'training-place'))),
+    el('span',{class:'training-slot-footer'},
+     txt('出席 '+((counts?.attend||0)+(counts?.trial||0))+' 人','training-slot-count'),
+     statePill(registrationState(session,record)),
+     session.closed&&session.status!=='取消'?txt('已截止','danger'):null)
    );
   })
  );
 }
 function reg(){
- const root=div('');
- root.className='registration-screen';
+ const session=current();
+ const root=div(session?'registration-screen':'registration-screen registration-empty');
  const sessions=sessionsForDay(day);
- const schedule=sec('近期訓練');
+ const deadline=sessions.length
+  ? new Date(new Date(day.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000)
+  : null;
+ const schedule=el('section',{class:'registration-schedule'},div('registration-schedule-heading',
+  h('近期訓練'),
+  deadline?txt('截止 '+deadline.toLocaleString('zh-TW',{
+   timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+  }),'hint'):null));
  if(data.bound.length>1){
   schedule.append(el('div',{class:'player-strip','aria-label':'切換登記對象'},...data.bound.map(p=>
    el('button',{type:'button',class:p.id===player?'selected':'','aria-pressed':String(p.id===player),
@@ -253,11 +284,8 @@ function reg(){
    el('span',{class:'date-dot attendance-pending'}),'未登記',
    el('span',{class:'date-dot attendance-yes'}),'出席',
    el('span',{class:'date-dot attendance-leave'}),'請假'),slotCards(sessions));
-  const deadline=new Date(new Date(day.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000);
-  schedule.append(div('hint','登記截止 '+deadline.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})));
  }else schedule.append(txt('目前沒有場次'));
  root.append(schedule);
- const session=current();
  if(!session)return root;
  const record=currentRecord();
  const saved=record?.status||'尚未登記';
@@ -272,8 +300,9 @@ function reg(){
  notes.value=note;
  const blockReason=session.status==='取消'?('訓練取消'+(session.reason?'：'+session.reason:'')):
   session.closed?'已截止，請聯絡管理員':!record?'此球員無法登記這個場次':'';
- root.append(sec('出席登記',
-  el('p',{class:'training-summary',text:day.slice(5)+' '+session.slot+'｜目前：'+registrationState(session,record)}),
+ root.append(el('section',{class:'registration-form'},
+  div('registration-form-heading',h('出席登記'),
+   el('p',{class:'training-summary',text:day.slice(5)+' '+session.slot+'｜目前：'+registrationState(session,record)})),
   grid(2,...['出席','請假'].map(option=>btn(option,()=>{choice=option;render()},
    status===option?(option==='出席'?'good':'bad'):'',blocked))),
   el('details',{class:'registration-notes'},el('summary',{text:'個人備註'+(note?'（已有）':'')}),notes),blockReason?div('hint',blockReason):null,save
