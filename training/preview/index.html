@@ -147,6 +147,14 @@ body.registration-page{min-height:100vh;min-height:100dvh;display:flex;flex-dire
  .registration-screen .training-slot{min-height:clamp(170px,28vh,300px)}
 }
 
+.training-slot-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px}
+.training-slot-title .training-item{font-weight:750;color:#f5c542}
+.training-icon-line{display:flex;align-items:baseline;gap:3px;min-width:0}
+.training-icon-line > span:first-child{flex:none}
+.training-icon-line > span:last-child{min-width:0}
+.training-slot .training-location,.training-slot .training-note{font-size:clamp(11px,3vw,15px)}
+.training-slot .training-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.training-item-field[hidden]{display:none}
 </style></head><body><header><img src="../v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="show-preview" type="button" hidden>換測試身分</button></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><section id="preview"><h2>角色預覽</h2><p class="muted">使用示範資料，切換模式後會重設本頁的操作紀錄。</p><div id="role-buttons" class="grid"></div><p id="role-note" class="muted"></p></section><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const $=id=>document.getElementById(id);let data=null,admin=null,player='',day='',slot='',choice='',note='',view='register',busy=false;
@@ -170,7 +178,9 @@ async function api(action,p={}){
  if(action==='saveSession'&&demo.admin){
   const date=String(p.date||'').replaceAll('-','/');
   if(!/^\d{4}\/\d{2}\/\d{2}$/.test(date)||!p.time||!p.location)throw Error('請填寫日期、時間及地點');
-  const session={id:p.id||'demo-added-'+Date.now(),date,slot:p.slot,type:p.type,time:p.time,location:p.location,note:p.note,status:p.status,reason:p.reason,closed:p.status!=='開放'};
+  const item=p.type==='球隊訓練'?p.item:'';
+  if(p.type==='球隊訓練'&&!Object.hasOwn(trainingIcons,item))throw Error('請選擇長桿訓練或短桿訓練');
+  const session={id:p.id||'demo-added-'+Date.now(),date,slot:p.slot,type:p.type,item,time:p.time,location:p.location,note:p.note,status:p.status,reason:p.reason,closed:p.status!=='開放'};
   demoManagement.sessions=demoManagement.sessions.filter(item=>item.id!==session.id).concat(session).sort((a,b)=>a.date.localeCompare(b.date));
   demo.sessions=demoManagement.sessions;
   if(!demo.roster[session.id])demo.roster[session.id]=makeRoster();
@@ -237,21 +247,38 @@ function registrationState(session,record){
  if(!record)return '不可登記';
  return record.status||'尚未登記';
 }
+const trainingIcons={'長桿訓練':'🏒','短桿訓練':'🏑'};
+function trainingContent(session){
+ const note=(session.note||'').trim();
+ if(Object.hasOwn(trainingIcons,session.item))return {item:session.item,note};
+ const [firstLine,...rest]=note.split(/\r?\n/);
+ if(Object.hasOwn(trainingIcons,firstLine.trim()))return {item:firstLine.trim(),note:rest.join('\n').trim()};
+ return {item:'',note};
+}
+function withTrainingIcon(icon,text,className){
+ return el('span',{class:'training-icon-line '+className},
+  el('span',{'aria-hidden':'true',text:icon}),txt(text));
+}
 function slotCards(sessions){
  return el('div',{class:'training-slots',style:'--slot-count:'+Math.min(3,sessions.length)},
   ...sessions.map(session=>{
    const record=currentRecord(session.id);
    const counts=data.roster[session.id]?.counts;
    const selected=session.id===slot;
+   const {item,note}=trainingContent(session);
    return el('button',{
     type:'button',class:'training-slot'+(selected?' is-current':''),'aria-pressed':String(selected),
     click:()=>{slot=session.id;select()}
    },
     el('span',{class:'training-slot-heading'},
-     el('strong',{text:session.slot||'訓練'}),
-     session.time?txt(session.time,'training-time'):null),
-    el('span',{class:'training-slot-details'},...[...new Set([session.type,session.note,session.location].filter(Boolean))]
-     .map(detail=>txt(detail,'training-place'))),
+     el('span',{class:'training-slot-title'},
+      el('strong',{text:session.slot||'訓練'}),
+      item?withTrainingIcon(trainingIcons[item],item,'training-item'):
+       session.type?txt(session.type,'training-item'):null),
+     session.time?withTrainingIcon('🕒',session.time,'training-time'):null),
+    el('span',{class:'training-slot-details'},
+     session.location?withTrainingIcon('📍',session.location,'training-location'):null,
+     note?txt(note,'training-note'):null),
     el('span',{class:'training-slot-footer'},
      txt('出席 '+((counts?.attend||0)+(counts?.trial||0))+' 人','training-slot-count'),
      statePill(registrationState(session,record)),
@@ -324,7 +351,27 @@ function eventsPage(){
 function publicPage(){const consent=el('input',{type:'checkbox',style:'width:auto'});return div('',sec('認識斯巴達',el('p',{text:'歡迎加入斯巴達曲棍球隊，了解球隊與試訓資訊。'}),el('a',{href:'https://sunshch66.github.io/spartans-inline-hockey/',target:'_blank',rel:'noopener',text:'前往球隊官網'}),el('p',{text:'隊員綁定：將以下代碼交給管理員'}),txt('預覽不提供正式綁定代碼','muted')),sec('球隊公告',...data.announcements.map(x=>div('card',el('h3',{text:x.title}),el('p',{text:x.body})))),form('線上試訓申請',{name:field('球員姓名'),age:field('年齡或年級'),contact:field('聯絡人'),phone:field('聯絡電話','','tel'),experience:dropdown('運動經驗',['無經驗','直排輪基礎','曲棍球經驗']),equipment:field('裝備需求'),date:field('希望試訓日期','','date'),consent:{node:el('label',{},consent,' 同意資料僅供試訓安排及聯絡'),get:()=>consent.checked}},'trial'),sec('我的試訓申請',...data.trials.map(x=>div('card',x.name+'｜'+x.status))))}
 function coach(){const f=dropdown('選擇場次',data.sessions.map(s=>[s.id,s.date+' '+s.slot]));const root=sec('教練點名',f.node);root.append(btn('載入點名',()=>run(async()=>{const sid=f.get();const list=await api('attendanceView',{sessionId:sid});const items=list.map(p=>({id:p.id,status:p.actual}));const panel=sec('實際點名');list.forEach((p,i)=>{const row=div('card',txt(p.name+'｜原登記：'+p.planned));const buttons=['實到','遲到','缺席','請假'].map(t=>btn(t,()=>{items[i].status=t;buttons.forEach((b,j)=>b.className=['實到','遲到','缺席','請假'][j]===t?'selected':'')},p.actual===t?'selected':''));row.append(grid(4,...buttons));panel.append(row)});panel.append(btn('確認完成點名',()=>run(async()=>{if(!items.every(p=>p.status))throw Error('請完成每位球員點名');await api('attendanceSave',{sessionId:sid,items});msg('點名已儲存')}),'primary full'));$('app').replaceChildren(root,panel)}),'primary full'));return root}
 let module='';function dashboard(){const root=div('');root.append(sec('球員總覽',grid(3,...['正式球員','外隊合訓','臨時試訓'].map(c=>div('card center',txt(admin.players.filter(p=>p.active&&p.category===c).length,'big'),el('div',{text:c})))),div('hint','待審核試訓 '+admin.trials.filter(x=>x.r[9]==='待審核').length+' 件')));root.append(sec('管理功能',grid(2,...['場次管理','出席管理'].map(t=>btn(t,()=>{module=t;render()},module===t?'selected':'')))));root.append(adminPanel());return root}
-function adminPanel(){const a=admin;const sessions=a.sessions.map(s=>[s.id,s.date+' '+s.slot]);const ps=a.players.map(p=>[p.id,p.name]);if(module==='場次管理'){const root=div('');const edit=s=>form(s?'修改場次':'新增場次',{date:field('日期',(s?.date||'').replaceAll('/','-'),'date'),slot:dropdown('時段',['早上','下午','晚上'],s?.slot),type:dropdown('類型',['球隊訓練','自主練習','比賽'],s?.type),time:field('時間',s?.time||'09:00 - 12:00'),location:field('地點',s?.location||'大坪頂曲棍球場'),note:field('訓練項目',s?.note||'長桿訓練'),status:dropdown('狀態',['開放','關閉','取消'],s?.status==='OPEN'?'開放':s?.status),reason:field('取消原因',s?.reason)},'saveSession',()=>({id:s?.id||''}));const area=div('',edit());root.append(area,sec('近期場次',...a.sessions.filter(s=>s.date>=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}).replaceAll('-','/')).slice(0,30).map(s=>btn(s.date+' '+s.slot+'｜'+s.status,()=>area.replaceChildren(edit(s)),'full'))));return root}
+function sessionEditor(session){
+ const content=session?trainingContent(session):{item:'長桿訓練',note:''};
+ const type=dropdown('類型',['球隊訓練','自主練習','比賽'],session?.type);
+ const item=dropdown('訓練項目',[['','請選擇'],...Object.keys(trainingIcons)],content.item);
+ item.node.classList.add('training-item-field');
+ const syncItem=()=>{item.node.hidden=type.get()!=='球隊訓練'};
+ type.node.addEventListener('change',syncItem);
+ syncItem();
+ return form(session?'修改場次':'新增場次',{
+  date:field('日期',(session?.date||'').replaceAll('/','-'),'date'),
+  slot:dropdown('時段',['早上','下午','晚上'],session?.slot),
+  type,
+  item,
+  time:field('時間',session?.time||'09:00 - 12:00'),
+  location:field('地點',session?.location||'大坪頂曲棍球場'),
+  note:field('補充說明',content.note,'textarea'),
+  status:dropdown('狀態',['開放','關閉','取消'],session?.status==='OPEN'?'開放':session?.status),
+  reason:field('取消原因',session?.reason)
+ },'saveSession',()=>({id:session?.id||''}));
+}
+function adminPanel(){const a=admin;const sessions=a.sessions.map(s=>[s.id,s.date+' '+s.slot]);const ps=a.players.map(p=>[p.id,p.name]);if(module==='場次管理'){const root=div('');const edit=sessionEditor;const area=div('',edit());root.append(area,sec('近期場次',...a.sessions.filter(s=>s.date>=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}).replaceAll('-','/')).slice(0,30).map(s=>btn(s.date+' '+s.slot+'｜'+s.status,()=>area.replaceChildren(edit(s)),'full'))));return root}
 if(module==='球員名冊'){const edit=p=>form(p?'編輯球員':'新增球員',{name:field('姓名',p?.name),number:field('背號',p?.number),group:field('主組別',p?.group),subGroup:field('兼任組別',p?.subGroup),position:field('位置',p?.position||'球員'),category:dropdown('身分',['正式球員','外隊合訓','臨時試訓'],p?.category),active:dropdown('資格',['有效','停用'],p&&!p.active?'停用':'有效')},'savePlayer',()=>({id:p?.id||''}));const area=div('',edit());return div('',area,sec('名冊',...a.players.map(p=>btn(p.name+'｜'+p.category,()=>area.replaceChildren(edit(p)),'full'))))}
 if(module==='家庭綁定')return div('',form('新增綁定',{uid:field('LINE 專屬代碼'),playerId:dropdown('球員',ps)},'bind'),sec('既有綁定',...a.families.filter(x=>x.r[4]).map(x=>div('card',txt(x.r[1]+'｜'+x.r[2]),btn('解除此綁定',()=>run(async()=>{if(!confirm('確定解除？'))return;await api('unbind',{id:x.r[0]});admin=await api('admin');render()}))))));
 if(module==='出席管理')return div('',form('管理員代登記',{sessionId:dropdown('場次',sessions),playerId:dropdown('球員',ps),status:dropdown('狀態',['出席','請假']),note:field('個人備註'),reason:field('代登記原因')},'register'),coach());
@@ -351,7 +398,13 @@ function setRole(role){
  const exampleDates=Array.from({length:21},(_,i)=>new Date(now.getTime()+(i+2)*86400000).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}).replaceAll('-','/')).filter(isTrainingHoliday).slice(0,4);
  const sessions=days.flatMap((slots,i)=>{
   const date=exampleDates[i];
-  return slots.map((slot,j)=>({id:'demo-session-'+i+'-'+j,date,slot,time:trainingTimes[slot],note:'球隊訓練',location:'大坪頂曲棍球場',closed:false,status:'開放'}));
+  return slots.map((slot,j)=>({
+   id:'demo-session-'+i+'-'+j,date,slot,type:'球隊訓練',
+   item:slot==='下午'?'短桿訓練':'長桿訓練',
+   time:trainingTimes[slot],location:'大坪頂曲棍球場',
+   note:i===0&&j===0?'請提早 15 分鐘集合，並攜帶白色球衣。':'',
+   closed:false,status:'開放'
+  }));
  });
  const roster=Object.fromEntries(sessions.map(s=>[s.id,makeRoster(athletes)]));
  const example=roster['demo-session-1-1'];
