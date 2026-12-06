@@ -27,6 +27,44 @@ input,select,textarea{background:#0f1613;border-color:#415749}
 #preview-dialog[open]{display:flex;flex-direction:column}
 .preview-bar{padding:8px 12px;background:#132b1f}
 #preview-frame{border:0;width:100%;flex:1;min-height:0}
+
+/* Keep date and session cards aligned in the LINE mobile webview. */
+html,body{max-width:100%;margin:0}
+body{overflow-wrap:anywhere}
+header>div,main,section,.nav>*{min-width:0}
+main{width:100%;max-width:720px;margin-inline:auto}
+#binding-code{overflow-wrap:anywhere}
+.grid{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
+.training-dates,.training-slots{display:grid;gap:8px;margin-block:10px}
+.training-dates{grid-template-columns:repeat(4,minmax(0,1fr))}
+.training-date,.training-slot{width:100%;min-width:0;white-space:normal}
+.training-date{padding:7px 2px;line-height:1.2;font-size:14px}
+.training-date span{display:block;white-space:nowrap}
+.training-date span+span{font-size:12px;margin-top:3px}
+.training-slots{grid-template-columns:repeat(var(--slot-count),minmax(0,1fr))}
+.training-slot{display:flex;flex-direction:column;gap:5px;align-items:stretch;justify-content:flex-start;text-align:left;padding:8px;line-height:1.35;font-size:13px}
+.training-slot strong{font-size:16px}
+.training-slot .pill{margin-top:auto;text-align:center}
+.training-slot .training-time{font-variant-numeric:tabular-nums;white-space:normal}
+.training-slot .training-place{font-size:12px}
+.training-slot.is-current{outline:2px solid #f5c542;outline-offset:-2px;background:#292412}
+.training-slot[aria-disabled="true"]{border-style:dashed}
+.pill.pending{color:#e0e7e2;background:#344038}
+.pill.att{color:#b9f6c8;background:#1b4932}
+.pill.leave{color:#ffd0cb;background:#542624}
+.pill.neutral{color:#d7ded9;background:#29332c}
+.training-status-note{margin:.65rem 0;color:#cbd9ce;font-size:13px}
+.training-summary{margin:0 0 12px}
+@media(max-width:420px){
+ main{padding-inline:10px}
+ section{padding-inline:12px}
+ .training-dates,.training-slots{gap:6px}
+ .training-slot{padding:7px 5px;font-size:12px}
+ .training-slot strong{font-size:15px}
+ .training-slot .pill{padding:4px 2px;font-size:11px}
+ .training-slot .training-place{font-size:11px}
+ .nav button{padding-inline:4px;font-size:14px}
+}
 </style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在驗證 LINE 身分…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
@@ -41,9 +79,86 @@ async function refresh(){data=await api('state');$('role-preview').hidden=!data.
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot){return data.roster[id]?.list.find(p=>p.id===player)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';render()}
 function nav(){const n=$('nav');n.replaceChildren();if(data.bound.length||data.coach){n.append(btn('訓練登記',()=>{view='register';render()},view==='register'?'selected':''),btn('出席名單',()=>{view='roster';render()},view==='roster'?'selected':''))}n.append(btn('球隊服務',()=>{view='public';render()},view==='public'?'selected':''));if(data.coach)n.append(btn('教練點名',()=>{view='coach';render()}));if(data.admin)n.append(btn('管理中心',()=>run(async()=>{admin=await api('admin');view='admin';render()}),view==='admin'?'selected':''))}
 function render(){nav();const a=$('app');a.replaceChildren();if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
-function statePill(s){return txt(s||'尚未登記','pill '+(s==='出席'?'att':s==='請假'?'leave':''))}
-function dateButtons(){return grid(4,...dates().map(d=>{const w=new Date(d.replaceAll('/','-')+'T00:00:00+08:00').toLocaleDateString('zh-TW',{weekday:'short',timeZone:'Asia/Taipei'});return btn(d.slice(5)+' '+w,()=>{day=d;slot=data.sessions.find(s=>s.date===day)?.id||'';select()},d===day?'selected':'')}))}
-function reg(){const root=div('');root.append(sec('登記球員',grid(Math.min(2,data.bound.length),...data.bound.map(p=>btn((p.number?'#'+p.number+' ':'')+p.name,()=>{player=p.id;select()},p.id===player?'selected':'')))));const ss=data.sessions.filter(s=>s.date===day);root.append(sec('近期訓練',dateButtons(),grid(Math.max(1,Math.min(3,ss.length)),...ss.map(s=>{const b=btn('',()=>{slot=s.id;select()},'slot '+(s.id===slot?'selected':''));b.append(el('strong',{text:s.slot}),txt(s.time),txt(s.note,'att'),txt(s.location,'muted'),txt('出席 '+((data.roster[s.id]?.counts.attend||0)+(data.roster[s.id]?.counts.trial||0))+' 人'),statePill(currentRecord(s.id)?.status),s.closed?txt(s.status==='取消'?'已取消':'已截止','danger'):null);return b})),ss.length?div('hint','截止：'+new Date(new Date(day.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})):'目前沒有場次'));const s=current();if(!s)return root;const record=currentRecord();const blocked=s.closed||!record;const save=btn(record?.status==='尚未登記'?'確認送出登記':'確認更新登記',()=>run(async()=>{await api('register',{sessionId:slot,playerId:player,status:choice||record?.status,note});await refresh();msg('登記成功')}),'primary full',blocked||!['出席','請假'].includes(choice||record?.status));const n=el('textarea',{placeholder:'個人備註（選填，僅本人及管理人員）',maxlength:'200',disabled:blocked,input:e=>note=e.target.value});n.value=note;root.append(sec('出席狀態',grid(2,...['出席','請假'].map(t=>btn(t,()=>{choice=t;render()},(choice||record?.status)===t?(t==='出席'?'good':'bad'):'',blocked))),n,s.closed?div('hint',s.status==='取消'?'訓練取消：'+s.reason:'已截止，請聯絡管理員'):null,save));return root}
+function statePill(status){
+ const tone={出席:'att',請假:'leave',尚未登記:'pending'};
+ return txt(status||'尚未登記','pill '+(tone[status||'尚未登記']||'neutral'));
+}
+function sessionsForDay(date){
+ const order={早上:0,下午:1,晚上:2};
+ return data.sessions.filter(s=>s.date===date).sort((a,b)=>(order[a.slot]??9)-(order[b.slot]??9));
+}
+function dateButtons(){
+ return div('training-dates',...dates().map(date=>{
+  const weekday=new Date(date.replaceAll('/','-')+'T00:00:00+08:00')
+   .toLocaleDateString('zh-TW',{weekday:'short',timeZone:'Asia/Taipei'});
+  return el('button',{
+   type:'button',class:'training-date'+(date===day?' selected':''),'aria-pressed':String(date===day),
+   click:()=>{day=date;slot=sessionsForDay(day)[0]?.id||'';select()}
+  },txt(date.slice(5)),txt(weekday));
+ }));
+}
+function registrationState(session,record){
+ if(session.status==='取消')return '已取消';
+ if(!record)return '不可登記';
+ return record.status||'尚未登記';
+}
+function slotCards(sessions){
+ return el('div',{class:'training-slots',style:'--slot-count:'+Math.min(3,sessions.length)},
+  ...sessions.map(session=>{
+   const record=currentRecord(session.id);
+   const counts=data.roster[session.id]?.counts;
+   const selected=session.id===slot;
+   return el('button',{
+    type:'button',class:'training-slot'+(selected?' is-current':''),'aria-pressed':String(selected),
+    click:()=>{slot=session.id;select()}
+   },
+    el('strong',{text:session.slot||'訓練'}),
+    session.time?txt(session.time,'training-time'):null,
+    session.note?txt(session.note,'training-place'):null,
+    session.location?txt(session.location,'training-place'):null,
+    txt('出席 '+((counts?.attend||0)+(counts?.trial||0))+' 人'),
+    statePill(registrationState(session,record)),
+    session.closed&&session.status!=='取消'?txt('已截止','danger'):null
+   );
+  })
+ );
+}
+function reg(){
+ const root=div('');
+ root.append(sec('登記球員',grid(Math.min(2,data.bound.length),...data.bound.map(p=>
+  btn((p.number?'#'+p.number+' ':'')+p.name,()=>{player=p.id;select()},p.id===player?'selected':'')
+ ))));
+ const sessions=sessionsForDay(day);
+ const schedule=sec('近期訓練',dateButtons());
+ if(sessions.length){
+  schedule.append(slotCards(sessions),el('p',{class:'training-status-note',text:'選擇場次後，可在下方登記。卡片標示的是已儲存狀態。'}));
+  const deadline=new Date(new Date(day.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000);
+  schedule.append(div('hint','登記截止 '+deadline.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})));
+ }else schedule.append(txt('目前沒有場次'));
+ root.append(schedule);
+ const session=current();
+ if(!session)return root;
+ const record=currentRecord();
+ const saved=record?.status||'尚未登記';
+ const blocked=session.closed||session.status==='取消'||!record;
+ const status=choice||saved;
+ const save=btn(saved==='尚未登記'?'確認送出登記':'確認更新登記',()=>run(async()=>{
+  await api('register',{sessionId:slot,playerId:player,status,note});
+  await refresh();
+  msg('登記成功');
+ }),'primary full',blocked||!['出席','請假'].includes(status));
+ const notes=el('textarea',{placeholder:'個人備註（選填，僅本人及管理人員）',maxlength:'200',disabled:blocked,input:e=>note=e.target.value});
+ notes.value=note;
+ const blockReason=session.status==='取消'?('訓練取消'+(session.reason?'：'+session.reason:'')):
+  session.closed?'已截止，請聯絡管理員':!record?'此球員無法登記這個場次':'';
+ root.append(sec('出席登記',
+  el('p',{class:'training-summary',text:day.slice(5)+' '+session.slot+'｜目前：'+registrationState(session,record)}),
+  grid(2,...['出席','請假'].map(option=>btn(option,()=>{choice=option;render()},
+   status===option?(option==='出席'?'good':'bad'):'',blocked))),
+  notes,blockReason?div('hint',blockReason):null,save
+ ));
+ return root;
+}
 function roster(){const s=current();const r=data.roster[slot];const root=sec('出席名單',dateButtons(),grid(3,...data.sessions.filter(x=>x.date===day).map(x=>btn(x.slot,()=>{slot=x.id;render()},x.id===slot?'selected':''))));if(!r)return root;root.append(div('hint',s.date+' '+s.slot+'｜'+s.note),grid(3,...[['出席',r.counts.attend],['請假',r.counts.leave],['尚未登記',r.counts.pending]].map(([k,v])=>div('card center',txt(v,'big'),el('div',{text:k})))),el('p',{text:'預計總人數 '+(r.counts.attend+r.counts.trial)+' 人（試訓 '+r.counts.trial+' 人）'}));['正式球員','外隊合訓','臨時試訓'].forEach(c=>{const list=r.list.filter(p=>p.category===c);if(!list.length)return;root.append(el('h3',{text:c}));list.forEach(p=>root.append(div('roster',txt(p.number||'—','number'),div('',txt(p.name),el('div',{class:'muted',text:p.group})),statePill(p.status))))});return root}
 function field(name,value='',type='text'){const n=el(type==='textarea'?'textarea':'input',type==='textarea'?{}:{type});n.value=value;return {node:el('label',{},name,n),get:()=>n.value}}
 function dropdown(name,items,value=''){const n=el('select',{},...items.map(x=>el('option',{value:Array.isArray(x)?x[0]:x,text:Array.isArray(x)?x[1]:x})));n.value=value||n.options[0]?.value||'';return{node:el('label',{},name,n),get:()=>n.value}}
