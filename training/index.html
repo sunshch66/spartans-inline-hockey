@@ -21,7 +21,13 @@ input,select,textarea{background:#0f1613;border-color:#415749}
 .leave,.warn{background:#421d1d;color:#ffc0bd}
 #status:empty{display:none}
 #trial-form,#binding-code{scroll-margin-top:85px}
-</style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
+#role-preview{display:block;margin-top:5px;color:#f5c542;min-height:44px}
+#role-preview[hidden]{display:none}
+#preview-dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0e1411}
+#preview-dialog[open]{display:flex;flex-direction:column}
+.preview-bar{padding:8px 12px;background:#132b1f}
+#preview-frame{border:0;width:100%;flex:1;min-height:0}
+</style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在驗證 LINE 身分…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
 const API='https://script.google.com/macros/s/AKfycbz_MuAyecVx8EZgZiEroNAnYrFx4atqGNeaZ8CuJyufsJE_zHVLAX9izKJqSQwvgcCR/exec';
@@ -31,7 +37,7 @@ const div=(c,...x)=>el('div',{class:c},...x),txt=(t,c='')=>el('span',{class:c,te
 function msg(t,err=false){$('status').textContent=t;$('status').className=err?'warn':''}
 async function api(action,p={}){if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p})});const r=await res.json();if(!r.ok)throw Error(r.error||'操作失敗');return r.data}
 async function run(f){if(busy)return;busy=true;try{await f()}catch(e){msg(e.message,true)}finally{busy=false}}
-async function refresh(){data=await api('state');$('identity').textContent=data.name||'LINE 隊員';if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
+async function refresh(){data=await api('state');$('role-preview').hidden=!data.admin;$('identity').textContent=data.name||'LINE 隊員';if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot){return data.roster[id]?.list.find(p=>p.id===player)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';render()}
 function nav(){const n=$('nav');n.replaceChildren();if(data.bound.length||data.coach){n.append(btn('訓練登記',()=>{view='register';render()},view==='register'?'selected':''),btn('出席名單',()=>{view='roster';render()},view==='roster'?'selected':''))}n.append(btn('球隊服務',()=>{view='public';render()},view==='public'?'selected':''));if(data.coach)n.append(btn('教練點名',()=>{view='coach';render()}));if(data.admin)n.append(btn('管理中心',()=>run(async()=>{admin=await api('admin');view='admin';render()}),view==='admin'?'selected':''))}
 function render(){nav();const a=$('app');a.replaceChildren();if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
@@ -99,5 +105,12 @@ async function init(){
   }
  }
 }
+$('role-preview').addEventListener('click',()=>{
+ if(!data?.admin)return;
+ const frame=$('preview-frame');
+ if(!frame.getAttribute('src'))frame.src='preview/?role=parent';
+ $('preview-dialog').showModal();
+});
+$('preview-close').addEventListener('click',()=>$('preview-dialog').close());
 init();
 </script></body></html>
