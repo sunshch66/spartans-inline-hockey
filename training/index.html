@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>斯巴達曲棍球隊｜訓練出席登記</title>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    :root {
+      --bg-dark: #0e1411;
+      --card-bg: #161f1b;
+      --card-border: #26382f;
+      --pine-green: #1f5638;
+      --pine-light: #2b734b;
+      --spartan-gold: #e4ac15;
+      --gold-light: #f5c542;
+      --crimson: #b82927;
+      --text-main: #f4f6f5;
+      --text-muted: #9eb0a6;
+      --input-bg: #0f1613;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #132b1f 0%, #0d1712 100%);
+      border-bottom: 2px solid var(--spartan-gold);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--spartan-gold);
+      color: #132b1f;
+      font-weight: 900;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(228, 172, 21, 0.35);
+    }
+
+    .brand-title h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #fff;
+    }
+
+    .brand-title p {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--spartan-gold);
+      letter-spacing: 1px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--card-border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .user-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2ecc71;
+    }
+
+    .admin-btn {
+      display: none;
+      background: linear-gradient(135deg, var(--spartan-gold), #c9930c);
+      color: #102419;
+      border: none;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(228, 172, 21, 0.3);
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 14px 14px 0;
+    }
+
+    /* Section Card */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 4-Day Tabs */
+    .day-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .day-tab {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .day-tab .d-date {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .day-tab .d-week {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .day-tab.active {
+      background: var(--pine-green);
+      border-color: var(--spartan-gold);
+      box-shadow: 0 0 0 1px var(--spartan-gold);
+    }
+
+    .day-tab.active .d-date,
+    .day-tab.active .d-week {
+      color: var(--gold-light);
+    }
+
+    /* Left Morning / Right Afternoon Dual Cards */
+    .slot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .slot-card {
+      background: var(--input-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 12px;
+      padding: 11px 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 118px;
+    }
+
+    .slot-card.selected {
+      background: rgba(31, 86, 56, 0.35);
+      border-color: var(--spartan-gold);
+      box-shadow: 0 0 0 1px var(--spartan-gold);
+    }
+
+    .slot-card.disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .slot-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(228, 172, 21, 0.16);
+      color: var(--gold-light);
+    }
+
+    .type-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #23332b;
+      color: #a8d5ba;
+    }
+
+    .type-tag.match {
+      background: rgba(184, 41, 39, 0.25);
+      color: #ff8e8c;
+    }
+
+    .type-tag.self {
+      background: rgba(52, 152, 219, 0.2);
+      color: #85c1e9;
+    }
+
+    .slot-time {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+
+    .slot-loc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .slot-desc {
+      font-size: 11px;
+      color: #c5d4cc;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 13px;
+    }
+
+    .form-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--gold-light);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .quick-players {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .player-chip {
+      background: rgba(228, 172, 21, 0.14);
+      border: 1px solid rgba(228, 172, 21, 0.45);
+      color: var(--gold-light);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .player-chip.active {
+      background: var(--spartan-gold);
+      color: #102419;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--spartan-gold);
+    }
+
+    /* 2-Column Radio Grid */
+    .choice-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .choice-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .choice-btn {
+      background: var(--input-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .choice-btn.active-green {
+      background: rgba(39, 174, 96, 0.2);
+      border-color: #2ecc71;
+      color: #2ecc71;
+    }
+
+    .choice-btn.active-amber {
+      background: rgba(243, 156, 18, 0.2);
+      border-color: #f1c40f;
+      color: #f1c40f;
+    }
+
+    .choice-btn.active-red {
+      background: rgba(231, 76, 60, 0.2);
+      border-color: #e74c3c;
+      color: #ff7675;
+    }
+
+    .choice-btn.active-gold {
+      background: rgba(228, 172, 21, 0.2);
+      border-color: var(--spartan-gold);
+      color: var(--gold-light);
+    }
+
+    .submit-btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--spartan-gold) 0%, #d49b0d 100%);
+      color: #102419;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(228, 172, 21, 0.35);
+      margin-top: 4px;
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* PIN Banner */
+    .pin-banner {
+      display: none;
+      background: rgba(228, 172, 21, 0.14);
+      border: 1px solid var(--spartan-gold);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #fff;
+    }
+
+    .pin-banner strong {
+      color: var(--gold-light);
+      font-size: 18px;
+      letter-spacing: 2px;
+    }
+
+    /* Live Roster */
+    .refresh-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .stat-num.attend { color: #2ecc71; }
+    .stat-num.late { color: #f1c40f; }
+    .stat-num.leave { color: #ff7675; }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .roster-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .roster-item {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .roster-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .roster-name {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .role-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #1f3329;
+      color: #a8d5ba;
+    }
+
+    .role-pill.goalie {
+      background: rgba(228, 172, 21, 0.2);
+      color: var(--gold-light);
+    }
+
+    .roster-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      width: 100%;
+    }
+
+    .status-tag {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .status-tag.出席 { background: rgba(46, 204, 113, 0.18); color: #2ecc71; }
+    .status-tag.遲到 { background: rgba(241, 196, 15, 0.18); color: #f1c40f; }
+    .status-tag.請假 { background: rgba(231, 76, 60, 0.18); color: #ff7675; }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 18px;
+      padding: 0 14px;
+    }
+
+    .copy-id-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px dashed var(--card-border);
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--card-bg);
+      border: 1.5px solid var(--spartan-gold);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+
+    .close-modal {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .admin-session-item {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      background: var(--pine-green);
+      color: #fff;
+      border: 1px solid var(--spartan-gold);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f5638;
+      color: #fff;
+      border: 1px solid var(--spartan-gold);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 200;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      display: none;
+      max-width: 90%;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="brand-badge">S</div>
+      <div class="brand-title">
+        <h1>斯巴達曲棍球隊</h1>
+        <p>SPARTANS INLINE HOCKEY</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="openAdminBtn" class="admin-btn" onclick="openAdminModal()">⚙️ 管理場次</button>
+      <div class="user-pill">
+        <span class="user-dot"></span>
+        <span id="displayUserName">載入中...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Step 1: 選擇訓練場次（4天日期分頁 + 左早右午雙卡片） -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">📅 1. 選擇訓練日期與時段</div>
+        <span id="selectedSessionHint" style="font-size: 11px; color: var(--text-muted);">載入中...</span>
+      </div>
+      <div id="dayTabs" class="day-tabs"></div>
+      <div id="slotGrid" class="slot-grid">
+        <div style="grid-column: 1 / -1; text-align: center; padding: 24px 0; color: var(--text-muted); font-size: 13px;">
+          正在載入最新訓練場次...
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: 填寫球員出席資料 -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">🏒 2. 填寫球員出席登記</div>
+        <button type="button" class="link-btn" onclick="openJoinFamilyModal()">🔗 綁定家人/小孩</button>
+      </div>
+
+      <div class="form-group">
+        <div class="form-label">
+          <span>球員姓名（家長代填請輸入小孩姓名）</span>
+        </div>
+        <div id="quickPlayers" class="quick-players"></div>
+        <input type="text" id="playerNameInput" placeholder="請輸入球員真實姓名" />
+      </div>
+
+      <div class="form-group">
+        <div class="form-label"><span>本場擔任位置</span></div>
+        <div class="choice-grid-2">
+          <div id="posPlayerBtn" class="choice-btn active-gold" onclick="selectPosition('球員')">🏒 球員</div>
+          <div id="posGoalieBtn" class="choice-btn" onclick="selectPosition('守門員')">🥅 守門員</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="form-label"><span>出席狀態</span></div>
+        <div class="choice-grid-3">
+          <div id="stAttendBtn" class="choice-btn active-green" onclick="selectStatus('出席')">✅ 出席</div>
+          <div id="stLateBtn" class="choice-btn" onclick="selectStatus('遲到')">⏰ 遲到</div>
+          <div id="stLeaveBtn" class="choice-btn" onclick="selectStatus('請假')">❌ 請假</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="form-label"><span>備註（選填）</span></div>
+        <input type="text" id="noteInput" placeholder="例如：約 09:20 到、需借公用護具..." />
+      </div>
+
+      <button id="submitBtn" class="submit-btn" onclick="submitRegistration()">送出訓練登記</button>
+
+      <div id="pinBanner" class="pin-banner"></div>
+    </section>
+
+    <!-- Step 3: 本場即時名單 -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">📋 本場即時名單</div>
+        <button class="refresh-btn" onclick="fetchData(true)">↻ 重新整理</button>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div id="countAttend" class="stat-num attend">0</div>
+          <div class="stat-label">出席</div>
+        </div>
+        <div class="stat-box">
+          <div id="countLate" class="stat-num late">0</div>
+          <div class="stat-label">遲到</div>
+        </div>
+        <div class="stat-box">
+          <div id="countLeave" class="stat-num leave">0</div>
+          <div class="stat-label">請假</div>
+        </div>
+      </div>
+
+      <div id="rosterList" class="roster-list">
+        <div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 14px 0;">
+          尚無登記資料
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <button class="copy-id-btn" onclick="copyMyLineId()">🔑 複製我的 LINE ID（管理員設定用）</button>
+  </footer>
+
+  <!-- Modal: 家庭 4 碼共用碼綁定 -->
+  <div id="joinFamilyModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">👨‍👩‍👧‍👦 綁定同一位球員（家庭共用碼）</div>
+        <button class="close-modal" onclick="closeJoinFamilyModal()">×</button>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+        若另一位家長已幫孩子建立登記，請輸入<strong>球員姓名</strong>與系統產生的 <strong>4 碼家庭共用碼</strong>，綁定後雙方皆可隨時查詢或修改出席狀態。
+      </p>
+      <div class="form-group">
+        <div class="form-label"><span>球員姓名</span></div>
+        <input type="text" id="joinPlayerName" placeholder="請輸入球員姓名" />
+      </div>
+      <div class="form-group">
+        <div class="form-label"><span>4 碼家庭共用碼</span></div>
+        <input type="text" id="joinPinInput" maxlength="4" placeholder="例如：4829" />
+      </div>
+      <button class="submit-btn" onclick="submitJoinFamily()">確認綁定球員</button>
+    </div>
+  </div>
+
+  <!-- Modal: 管理員場次與 PIN 碼設定 -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">⚙️ 管理員後台｜場次與家庭碼管理</div>
+        <button class="close-modal" onclick="closeAdminModal()">×</button>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <div style="font-size: 13px; font-weight: 800; color: var(--gold-light); margin-bottom: 8px;">新增 / 編輯訓練場次</div>
+        <input type="hidden" id="editSessionId" />
+        <div class="form-group">
+          <div class="form-label"><span>訓練日期（格式：YYYY/MM/DD (週)）</span></div>
+          <input type="text" id="editDate" placeholder="例如：2026/12/12 (六)" />
+        </div>
+        <div class="choice-grid-2" style="margin-bottom: 12px;">
+          <div>
+            <div class="form-label"><span>時段</span></div>
+            <select id="editSlot">
+              <option value="早上">早上</option>
+              <option value="下午">下午</option>
+            </select>
+          </div>
+          <div>
+            <div class="form-label"><span>場次分類</span></div>
+            <select id="editType">
+              <option value="球隊訓練">球隊訓練</option>
+              <option value="自主練習">自主練習</option>
+              <option value="比賽">比賽</option>
+            </select>
+          </div>
+        </div>
+        <div class="choice-grid-2" style="margin-bottom: 12px;">
+          <div>
+            <div class="form-label"><span>時間</span></div>
+            <input type="text" id="editTime" placeholder="09:00 - 11:30" />
+          </div>
+          <div>
+            <div class="form-label"><span>狀態</span></div>
+            <select id="editStatus">
+              <option value="開放">開放</option>
+              <option value="關閉">關閉</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="form-label"><span>地點</span></div>
+          <input type="text" id="editLocation" value="大坪頂曲棍球場" />
+        </div>
+        <div class="form-group">
+          <div class="form-label"><span>訓練說明</span></div>
+          <input type="text" id="editDesc" placeholder="例如：基礎滑行與分組對抗" />
+        </div>
+        <div class="choice-grid-2">
+          <button type="button" class="choice-btn" onclick="resetAdminForm()">清空重填</button>
+          <button type="button" class="submit-btn" style="margin-top:0; padding:10px;" onclick="saveAdminSession()">儲存場次</button>
+        </div>
+      </div>
+
+      <div style="border-top: 1px solid var(--card-border); padding-top: 12px; margin-bottom: 14px;">
+        <div style="font-size: 13px; font-weight: 800; color: var(--gold-light); margin-bottom: 8px;">現有場次列表（點擊可編輯）</div>
+        <div id="adminSessionList"></div>
+      </div>
+
+      <div style="border-top: 1px solid var(--card-border); padding-top: 12px;">
+        <div style="font-size: 13px; font-weight: 800; color: var(--gold-light); margin-bottom: 8px;">🔑 重設家長忘記的 4 碼家庭共用碼</div>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="resetPinPlayerName" placeholder="輸入球員姓名" />
+          <button type="button" class="mini-btn" style="white-space: nowrap;" onclick="adminResetPin()">重設 PIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const LIFF_ID = "2008633568-8B296E6P";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwVb_zkKEYeXYA7waNArjdmFi6QFJIg-Kgu4qVuuqQq33b6YsJn4pauB9gu5W8TFAAubA/exec";
+
+    let currentUser = {
+      userId: "",
+      displayName: "訪客球員"
+    };
+
+    let appState = {
+      isAdmin: false,
+      sessions: [],
+      recordsBySession: {},
+      myRecords: {},
+      authorizedPlayers: [],
+      familyPins: {},
+      dates: [],
+      selectedDate: "",
+      selectedSessionId: "",
+      position: "球員",
+      status: "出席"
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.style.display = "none";
+      }, 3200);
+    }
+
+    async function initApp() {
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+        const profile = await liff.getProfile();
+        currentUser.userId = profile.userId;
+        currentUser.displayName = profile.displayName || "隊員";
+      } catch (err) {
+        console.warn("LIFF init fallback:", err);
+        currentUser.userId = localStorage.getItem("spartans_fallback_uid") || ("GUEST_" + Math.random().toString(36).slice(2, 10));
+        localStorage.setItem("spartans_fallback_uid", currentUser.userId);
+        currentUser.displayName = "本機測試帳號";
+      }
+
+      document.getElementById("displayUserName").textContent = currentUser.displayName;
+      await fetchData(false);
+    }
+
+    async function fetchData(showNotice) {
+      try {
+        const url = `${GAS_API_URL}?userId=${encodeURIComponent(currentUser.userId)}&_t=${Date.now()}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.ok) {
+          showToast("讀取失敗：" + (data.error || "未知錯誤"));
+          return;
+        }
+
+        appState.isAdmin = !!data.isAdmin;
+        appState.sessions = data.sessions || [];
+        appState.recordsBySession = data.recordsBySession || {};
+        appState.myRecords = data.myRecords || {};
+        appState.authorizedPlayers = data.authorizedPlayers || [];
+        appState.familyPins = data.familyPins || {};
+
+        document.getElementById("openAdminBtn").style.display = appState.isAdmin ? "inline-block" : "none";
+
+        // 整理不重複日期（最多顯示前 4 天）
+        const uniqueDates = [];
+        appState.sessions.forEach(s => {
+          if (s.date && !uniqueDates.includes(s.date)) {
+            uniqueDates.push(s.date);
+          }
+        });
+        appState.dates = uniqueDates.slice(0, 4);
+
+        if (!appState.selectedDate || !appState.dates.includes(appState.selectedDate)) {
+          appState.selectedDate = appState.dates[0] || "";
+        }
+
+        renderDayTabs();
+        renderSlotCards();
+        renderQuickPlayers();
+        renderAdminSessionList();
+
+        if (showNotice) showToast("已更新最新名單！");
+      } catch (err) {
+        showToast("連線錯誤，請稍後再試");
+      }
+    }
+
+    function renderDayTabs() {
+      const container = document.getElementById("dayTabs");
+      container.innerHTML = "";
+      if (appState.dates.length === 0) return;
+
+      appState.dates.forEach(dateStr => {
+        const parts = dateStr.split(" ");
+        const shortDate = (parts[0] || "").slice(5); // MM/DD
+        const weekPart = parts[1] || "";
+        const btn = document.createElement("div");
+        btn.className = "day-tab" + (dateStr === appState.selectedDate ? " active" : "");
+        btn.innerHTML = `<div class="d-date">${shortDate}</div><div class="d-week">${weekPart}</div>`;
+        btn.onclick = () => {
+          appState.selectedDate = dateStr;
+          appState.selectedSessionId = "";
+          renderDayTabs();
+          renderSlotCards();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderSlotCards() {
+      const grid = document.getElementById("slotGrid");
+      grid.innerHTML = "";
+
+      const daySessions = appState.sessions.filter(s => s.date === appState.selectedDate);
+      if (daySessions.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px 0; color:var(--text-muted); font-size:13px;">此日期目前無開放場次</div>`;
+        document.getElementById("selectedSessionHint").textContent = "無場次";
+        renderRoster();
+        return;
+      }
+
+      const morning = daySessions.find(s => s.slot === "早上");
+      const afternoon = daySessions.find(s => s.slot === "下午");
+      const ordered = [
+        { label: "☀️ 早上", data: morning },
+        { label: "🌇 下午", data: afternoon }
+      ];
+
+      // 若當日場次不是標準早上/下午命名，直接依序顯示
+      if (!morning && !afternoon) {
+        daySessions.slice(0, 2).forEach((s, idx) => {
+          ordered[idx] = { label: s.slot || `場次 ${idx + 1}`, data: s };
+        });
+      }
+
+      if (!appState.selectedSessionId || !daySessions.some(s => s.id === appState.selectedSessionId)) {
+        const firstAvailable = (morning && morning.status === "開放") ? morning :
+                               (afternoon && afternoon.status === "開放") ? afternoon : daySessions[0];
+        appState.selectedSessionId = firstAvailable ? firstAvailable.id : "";
+      }
+
+      ordered.forEach(item => {
+        const s = item.data;
+        const card = document.createElement("div");
+        if (!s) {
+          card.className = "slot-card disabled";
+          card.innerHTML = `
+            <div class="slot-top"><span class="slot-badge">${item.label}</span></div>
+            <div style="font-size:12px; color:var(--text-muted); text-align:center; margin:auto 0;">此時段無訓練</div>
+          `;
+          grid.appendChild(card);
+          return;
+        }
+
+        const isSelected = s.id === appState.selectedSessionId;
+        const typeCls = s.type === "比賽" ? "match" : (s.type === "自主練習" ? "self" : "");
+        card.className = "slot-card" + (isSelected ? " selected" : "") + (s.status !== "開放" ? " disabled" : "");
+        card.innerHTML = `
+          <div>
+            <div class="slot-top">
+              <span class="slot-badge">${item.label}</span>
+              <span class="type-tag ${typeCls}">${s.type}</span>
+            </div>
+            <div class="slot-time">${s.time}</div>
+            <div class="slot-loc">📍 ${s.location}</div>
+          </div>
+          <div class="slot-desc">${s.desc || "依教練團課表執行"}${s.status !== "開放" ? "（已關閉）" : ""}</div>
+        `;
+        card.onclick = () => {
+          appState.selectedSessionId = s.id;
+          renderSlotCards();
+        };
+        grid.appendChild(card);
+      });
+
+      const activeSession = daySessions.find(s => s.id === appState.selectedSessionId);
+      document.getElementById("selectedSessionHint").textContent = activeSession
+        ? `${activeSession.slot}｜${activeSession.type}`
+        : "";
+
+      prefillMyRecordForSession();
+      renderRoster();
+    }
+
+    function renderQuickPlayers() {
+      const box = document.getElementById("quickPlayers");
+      box.innerHTML = "";
+      const list = [...appState.authorizedPlayers];
+      if (currentUser.displayName && !list.includes(currentUser.displayName) && currentUser.displayName !== "本機測試帳號") {
+        list.push(currentUser.displayName);
+      }
+
+      list.forEach(name => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "player-chip";
+        const pin = appState.familyPins[name];
+        chip.textContent = pin ? `${name} (PIN:${pin})` : name;
+        chip.onclick = () => {
+          document.getElementById("playerNameInput").value = name;
+          prefillMyRecordForSession();
+        };
+        box.appendChild(chip);
+      });
+
+      const input = document.getElementById("playerNameInput");
+      if (!input.value.trim() && list.length > 0) {
+        input.value = list[0];
+      }
+    }
+
+    function prefillMyRecordForSession() {
+      const targetName = document.getElementById("playerNameInput").value.trim();
+      const mineList = appState.myRecords[appState.selectedSessionId] || [];
+      const matched = mineList.find(r => r.playerName === targetName) || mineList[0];
+
+      if (matched) {
+        if (!targetName) document.getElementById("playerNameInput").value = matched.playerName;
+        selectPosition(matched.position || "球員");
+        selectStatus(matched.status || "出席");
+        document.getElementById("noteInput").value = matched.note || "";
+      }
+    }
+
+    function selectPosition(pos) {
+      appState.position = pos;
+      document.getElementById("posPlayerBtn").className = "choice-btn" + (pos === "球員" ? " active-gold" : "");
+      document.getElementById("posGoalieBtn").className = "choice-btn" + (pos === "守門員" ? " active-gold" : "");
+    }
+
+    function selectStatus(st) {
+      appState.status = st;
+      document.getElementById("stAttendBtn").className = "choice-btn" + (st === "出席" ? " active-green" : "");
+      document.getElementById("stLateBtn").className = "choice-btn" + (st === "遲到" ? " active-amber" : "");
+      document.getElementById("stLeaveBtn").className = "choice-btn" + (st === "請假" ? " active-red" : "");
+    }
+
+    function renderRoster() {
+      const list = appState.recordsBySession[appState.selectedSessionId] || [];
+      let attend = 0, late = 0, leave = 0;
+      list.forEach(r => {
+        if (r.status === "出席") attend++;
+        else if (r.status === "遲到") late++;
+        else if (r.status === "請假") leave++;
+      });
+
+      document.getElementById("countAttend").textContent = attend;
+      document.getElementById("countLate").textContent = late;
+      document.getElementById("countLeave").textContent = leave;
+
+      const container = document.getElementById("rosterList");
+      if (list.length === 0) {
+        container.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:13px; padding:14px 0;">本場次目前尚無人登記，搶頭香吧！</div>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      list.forEach(r => {
+        const item = document.createElement("div");
+        item.className = "roster-item";
+        const isGoalie = r.position === "守門員";
+        item.innerHTML = `
+          <div class="roster-left">
+            <span class="roster-name">${escapeHtml(r.playerName)}</span>
+            <span class="role-pill ${isGoalie ? 'goalie' : ''}">${isGoalie ? '🥅 守門員' : '🏒 球員'}</span>
+            ${r.note ? `<div class="roster-note">備註：${escapeHtml(r.note)}</div>` : ""}
+          </div>
+          <span class="status-tag ${escapeHtml(r.status)}">${escapeHtml(r.status)}</span>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    async function submitRegistration() {
+      const session = appState.sessions.find(s => s.id === appState.selectedSessionId);
+      if (!session) {
+        showToast("請先選擇訓練場次");
+        return;
+      }
+      if (session.status !== "開放" && !appState.isAdmin) {
+        showToast("此場次目前已關閉登記");
+        return;
+      }
+
+      const playerName = document.getElementById("playerNameInput").value.trim();
+      const note = document.getElementById("noteInput").value.trim();
+      if (!playerName) {
+        showToast("請輸入球員姓名");
+        return;
+      }
+
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "資料傳送中...";
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "register",
+            sessionId: session.id,
+            sessionTitle: session.label,
+            userId: currentUser.userId,
+            lineName: currentUser.displayName,
+            playerName,
+            position: appState.position,
+            status: appState.status,
+            note
+          })
+        });
+        const data = await res.json();
+
+        if (!data.ok) {
+          if (data.needFamilyPin) {
+            document.getElementById("joinPlayerName").value = playerName;
+            openJoinFamilyModal();
+          }
+          showToast(data.error || "登記失敗");
+          return;
+        }
+
+        const pinBanner = document.getElementById("pinBanner");
+        if (data.isNewFamilyClaim && data.assignedPin) {
+          pinBanner.style.display = "block";
+          pinBanner.innerHTML = `🎉 已為「${escapeHtml(playerName)}」建立家庭綁定！<br>您的 4 碼家庭共用碼為：<strong>${data.assignedPin}</strong><br><span style="font-size:12px; color:var(--text-muted);">請將此號碼分享給另一位家長，輸入後即可共同管理出席。</span>`;
+        } else {
+          pinBanner.style.display = "none";
+        }
+
+        showToast(data.mode === "updated" ? "✅ 已更新出席狀態！" : "✅ 訓練登記成功！");
+        await fetchData(false);
+      } catch (err) {
+        showToast("送出失敗，請檢查網路連線");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "送出訓練登記";
+      }
+    }
+
+    function openJoinFamilyModal() {
+      document.getElementById("joinFamilyModal").classList.add("open");
+    }
+
+    function closeJoinFamilyModal() {
+      document.getElementById("joinFamilyModal").classList.remove("open");
+    }
+
+    async function submitJoinFamily() {
+      const playerName = document.getElementById("joinPlayerName").value.trim();
+      const pin = document.getElementById("joinPinInput").value.trim();
+      if (!playerName || pin.length !== 4) {
+        showToast("請輸入球員姓名與 4 碼數字共用碼");
+        return;
+      }
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "joinFamily",
+            userId: currentUser.userId,
+            playerName,
+            pin
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || "綁定失敗");
+          return;
+        }
+        showToast(data.message);
+        closeJoinFamilyModal();
+        document.getElementById("playerNameInput").value = playerName;
+        await fetchData(false);
+      } catch (err) {
+        showToast("綁定連線失敗");
+      }
+    }
+
+    /* Admin Functions */
+    function openAdminModal() {
+      renderAdminSessionList();
+      document.getElementById("adminModal").classList.add("open");
+    }
+
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.remove("open");
+    }
+
+    function renderAdminSessionList() {
+      const box = document.getElementById("adminSessionList");
+      if (!box) return;
+      box.innerHTML = "";
+      appState.sessions.forEach(s => {
+        const div = document.createElement("div");
+        div.className = "admin-session-item";
+        div.innerHTML = `
+          <div style="font-size:12px;">
+            <div style="font-weight:800; color:#fff;">${escapeHtml(s.date)} ${escapeHtml(s.slot)} (${escapeHtml(s.status)})</div>
+            <div style="color:var(--text-muted);">${escapeHtml(s.type)}｜${escapeHtml(s.time)}｜${escapeHtml(s.location)}</div>
+          </div>
+          <button type="button" class="mini-btn" onclick="loadSessionToEdit('${s.id}')">編輯</button>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    function loadSessionToEdit(id) {
+      const s = appState.sessions.find(item => item.id === id);
+      if (!s) return;
+      document.getElementById("editSessionId").value = s.id;
+      document.getElementById("editDate").value = s.date;
+      document.getElementById("editSlot").value = s.slot || "早上";
+      document.getElementById("editType").value = s.type || "球隊訓練";
+      document.getElementById("editTime").value = s.time;
+      document.getElementById("editStatus").value = s.status || "開放";
+      document.getElementById("editLocation").value = s.location;
+      document.getElementById("editDesc").value = s.desc || "";
+      showToast("已載入場次，修改後按儲存場次");
+    }
+
+    function resetAdminForm() {
+      document.getElementById("editSessionId").value = "";
+      document.getElementById("editDate").value = "";
+      document.getElementById("editTime").value = "09:00 - 11:30";
+      document.getElementById("editLocation").value = "大坪頂曲棍球場";
+      document.getElementById("editDesc").value = "";
+      document.getElementById("editStatus").value = "開放";
+    }
+
+    async function saveAdminSession() {
+      const payload = {
+        action: "saveSession",
+        userId: currentUser.userId,
+        id: document.getElementById("editSessionId").value.trim(),
+        date: document.getElementById("editDate").value.trim(),
+        slot: document.getElementById("editSlot").value,
+        type: document.getElementById("editType").value,
+        time: document.getElementById("editTime").value.trim(),
+        status: document.getElementById("editStatus").value,
+        location: document.getElementById("editLocation").value.trim(),
+        desc: document.getElementById("editDesc").value.trim()
+      };
+
+      if (!payload.date || !payload.time) {
+        showToast("請填寫日期與時間");
+        return;
+      }
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || "儲存失敗");
+          return;
+        }
+        showToast("✅ " + data.message);
+        resetAdminForm();
+        await fetchData(false);
+      } catch (err) {
+        showToast("儲存連線失敗");
+      }
+    }
+
+    async function adminResetPin() {
+      const playerName = document.getElementById("resetPinPlayerName").value.trim();
+      if (!playerName) {
+        showToast("請輸入要重設的球員姓名");
+        return;
+      }
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "resetPin",
+            userId: currentUser.userId,
+            playerName
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || "重設失敗");
+          return;
+        }
+        showToast("🔑 " + data.message);
+        document.getElementById("resetPinPlayerName").value = "";
+        await fetchData(false);
+      } catch (err) {
+        showToast("重設連線失敗");
+      }
+    }
+
+    function copyMyLineId() {
+      if (!currentUser.userId) {
+        showToast("尚未取得 LINE ID");
+        return;
+      }
+      navigator.clipboard.writeText(currentUser.userId).then(() => {
+        showToast("已複製 LINE ID：" + currentUser.userId);
+      }).catch(() => {
+        prompt("請長按全選複製您的 LINE ID：", currentUser.userId);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
