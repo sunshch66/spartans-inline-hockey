@@ -65,6 +65,20 @@ main{width:100%;max-width:720px;margin-inline:auto}
  .training-slot .training-place{font-size:11px}
  .nav button{padding-inline:4px;font-size:14px}
 }
+
+.training-date{height:49px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:clamp(10px,3.2vw,14px);padding:5px 1px;font-variant-numeric:tabular-nums}
+.training-date .date-label{display:block;white-space:nowrap;line-height:1.12}
+.training-date .date-label span{display:inline;font:inherit;margin:0}
+.date-holiday .date-weekday{color:#ff958e}
+.training-date.selected .date-holiday .date-weekday{color:#8e2424}
+.training-date .date-dots{display:flex;align-items:center;justify-content:center;gap:4px;height:7px;margin:0}
+.date-dot,.training-date .date-dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;margin:0;box-shadow:0 0 0 1px #141a16}
+.attendance-pending{background:#a8b2af}
+.attendance-yes{background:#45cf81}
+.attendance-leave{background:#ffab64}
+.attendance-na{background:transparent}
+.date-legend{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0;font-size:11px}
+.date-legend .date-dot:not(:first-child){margin-inline-start:6px}
 </style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在驗證 LINE 身分…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
@@ -87,14 +101,29 @@ function sessionsForDay(date){
  const order={早上:0,下午:1,晚上:2};
  return data.sessions.filter(s=>s.date===date).sort((a,b)=>(order[a.slot]??9)-(order[b.slot]??9));
 }
+// Taiwan DGPA 2026–2027 calendar; Saturday and Sunday are handled separately.
+const trainingHolidays = new Set(["2026/01/01","2026/02/16","2026/02/17","2026/02/18","2026/02/19","2026/02/20","2026/02/21","2026/02/22","2026/02/27","2026/02/28","2026/04/03","2026/04/04","2026/04/05","2026/04/06","2026/05/01","2026/06/19","2026/09/25","2026/09/28","2026/10/09","2026/10/10","2026/10/26","2026/12/25","2027/01/01","2027/02/04","2027/02/05","2027/02/06","2027/02/07","2027/02/08","2027/02/09","2027/02/10","2027/02/28","2027/03/01","2027/04/04","2027/04/05","2027/04/06","2027/04/30","2027/05/01","2027/06/09","2027/09/15","2027/09/28","2027/10/10","2027/10/11","2027/10/25","2027/12/24","2027/12/25","2027/12/31"]);
+function trainingWeekday(date){
+ return new Date(date.replaceAll('/','-')+'T00:00:00Z').getUTCDay();
+}
+function isTrainingHoliday(date){
+ return [0,6].includes(trainingWeekday(date))||trainingHolidays.has(date);
+}
 function dateButtons(){
- return div('training-dates',...dates().map(date=>{
-  const weekday=new Date(date.replaceAll('/','-')+'T00:00:00+08:00')
-   .toLocaleDateString('zh-TW',{weekday:'short',timeZone:'Asia/Taipei'});
+ const days=dates();
+ return div('training-dates',...days.map(date=>{
+  const weekday='日一二三四五六'[trainingWeekday(date)];
+  const sessions=sessionsForDay(date);
+  const statuses=sessions.map(session=>registrationState(session,currentRecord(session.id)));
+  const details=sessions.map((session,i)=>session.slot+' '+statuses[i]).join('，');
+  const dots=el('span',{class:'date-dots','aria-hidden':'true'},...statuses.map(status=>
+   el('span',{class:'date-dot '+({出席:'attendance-yes',請假:'attendance-leave',尚未登記:'attendance-pending'}[status]||'attendance-na')})
+  ));
   return el('button',{
    type:'button',class:'training-date'+(date===day?' selected':''),'aria-pressed':String(date===day),
-   click:()=>{day=date;slot=sessionsForDay(day)[0]?.id||'';select()}
-  },txt(date.slice(5)),txt(weekday));
+   'aria-label':date+' 星期'+weekday+'，'+details,
+   click:()=>{day=date;slot=sessions[0]?.id||'';select()}
+  },el('span',{class:'date-label'},date.slice(5),el('span',{class:isTrainingHoliday(date)?'date-holiday':''},'（',el('b',{class:'date-weekday',text:weekday}),'）')),dots);
  }));
 }
 function registrationState(session,record){
@@ -131,7 +160,10 @@ function reg(){
  const sessions=sessionsForDay(day);
  const schedule=sec('近期訓練',dateButtons());
  if(sessions.length){
-  schedule.append(slotCards(sessions),el('p',{class:'training-status-note',text:'選擇場次後，可在下方登記。卡片標示的是已儲存狀態。'}));
+  schedule.append(el('p',{class:'training-status-note date-legend'},
+   el('span',{class:'date-dot attendance-pending'}),'未登記',
+   el('span',{class:'date-dot attendance-yes'}),'出席',
+   el('span',{class:'date-dot attendance-leave'}),'請假'),slotCards(sessions));
   const deadline=new Date(new Date(day.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000);
   schedule.append(div('hint','登記截止 '+deadline.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})));
  }else schedule.append(txt('目前沒有場次'));
