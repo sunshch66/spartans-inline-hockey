@@ -83,7 +83,20 @@ async function init(){
   msg(route==='register'&&!data.bound.length?'請先將隊員綁定代碼交給管理員。':route==='roster'&&!canSeeRoster?'完成隊員綁定後即可查看出席名單。':'');
  }catch(e){
   msg(e.message,true);
-  $('app').append(btn('重新整理',()=>location.reload()));
+  const expired=e.message==='LINE 登入已失效'||e.message==='請設定 openid 權限並重新登入';
+  if(expired&&!liff.isInClient()){
+   $('app').append(btn('重新登入 LINE',()=>{
+    const url=new URL(location.pathname,location.origin);
+    const route=new URLSearchParams(location.search).get('view');
+    if(route)url.searchParams.set('view',route);
+    liff.logout();
+    liff.login({redirectUri:url.href});
+   },'primary'));
+  }else if(expired){
+   $('app').append(sec('重新開啟球隊服務',txt('請關閉此頁，回到官方帳號聊天室後再點一次原本的按鈕。')));
+  }else{
+   $('app').append(btn('重新整理',()=>location.reload()));
+  }
  }
 }
 init();
