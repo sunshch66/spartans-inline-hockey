@@ -130,6 +130,10 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
  .registration-screen > section:last-child { margin-bottom: 0; }
  .registration-screen .training-slot { min-height: 86px; }
 }
+.family-status{display:grid;gap:3px;margin-top:auto}
+.family-status .pill{margin:0;overflow-wrap:anywhere}
+.family-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.family-card{margin-top:8px}
 </style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在驗證 LINE 身分…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
@@ -141,9 +145,9 @@ function msg(t,err=false){$('status').textContent=t;$('status').className=err?'w
 async function api(action,p={}){if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p})});const r=await res.json();if(!r.ok)throw Error(r.error||'操作失敗');return r.data}
 async function run(f){if(busy)return;busy=true;try{await f()}catch(e){msg(e.message,true)}finally{busy=false}}
 async function refresh(){data=await api('state');$('role-preview').hidden=!data.admin;$('identity').textContent=data.name||'LINE 隊員';if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
-function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot){return data.roster[id]?.list.find(p=>p.id===player)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';render()}
+function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';render()}
 function nav(){const n=$('nav');n.replaceChildren();if(data.bound.length||data.coach){n.append(btn('訓練登記',()=>{view='register';render()},view==='register'?'selected':''),btn('出席名單',()=>{view='roster';render()},view==='roster'?'selected':''))}n.append(btn('球隊服務',()=>{view='public';render()},view==='public'?'selected':''));if(data.coach)n.append(btn('教練點名',()=>{view='coach';render()}));if(data.admin)n.append(btn('管理中心',()=>run(async()=>{admin=await api('admin');view='admin';render()}),view==='admin'?'selected':''))}
-function render(){nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
+function render(){nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='family'&&data.family)a.append(familyHome());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
 function statePill(status){
  const tone={出席:'att',請假:'leave',尚未登記:'pending'};
  return txt(status||'尚未登記','pill '+(tone[status||'尚未登記']||'neutral'));
@@ -188,6 +192,7 @@ function slotCards(sessions){
    const record=currentRecord(session.id);
    const counts=data.roster[session.id]?.counts;
    const selected=session.id===slot;
+   const siblings=data.bound.length>1&&data.family?.some(link=>link.mode);
    return el('button',{
     type:'button',class:'training-slot'+(selected?' is-current':''),'aria-pressed':String(selected),
     click:()=>{slot=session.id;select()}
@@ -197,7 +202,12 @@ function slotCards(sessions){
     session.note?txt(session.note,'training-place'):null,
     session.location?txt(session.location,'training-place'):null,
     txt('出席 '+((counts?.attend||0)+(counts?.trial||0))+' 人'),
-    statePill(registrationState(session,record)),
+    siblings?el('span',{class:'family-status'},...data.bound.map(child=>{
+     const status=registrationState(session,currentRecord(session.id,child.id));
+     const pill=statePill(status);
+     pill.textContent=child.name+' · '+status;
+     return pill;
+    })):statePill(registrationState(session,record)),
     session.closed&&session.status!=='取消'?txt('已截止','danger'):null
    );
   })
@@ -226,6 +236,13 @@ function reg(){
  root.append(schedule);
  const session=current();
  if(!session)return root;
+ const child=data.bound.find(p=>p.id===player);
+ const heading=data.family?.some(link=>link.playerId===player&&link.mode)?'為 '+child.name+' 登記':'出席登記';
+ const summary=day.slice(5)+' '+session.slot+'｜目前：'+registrationState(session,currentRecord());
+ if(child?.canRegister===false){
+  root.append(sec(child.name+'｜僅查看',el('p',{class:'training-summary',text:summary})));
+  return root;
+ }
  const record=currentRecord();
  const saved=record?.status||'尚未登記';
  const blocked=session.closed||session.status==='取消'||!record;
@@ -239,8 +256,8 @@ function reg(){
  notes.value=note;
  const blockReason=session.status==='取消'?('訓練取消'+(session.reason?'：'+session.reason:'')):
   session.closed?'已截止，請聯絡管理員':!record?'此球員無法登記這個場次':'';
- root.append(sec('出席登記',
-  el('p',{class:'training-summary',text:day.slice(5)+' '+session.slot+'｜目前：'+registrationState(session,record)}),
+ root.append(sec(heading,
+  el('p',{class:'training-summary',text:summary}),
   grid(2,...['出席','請假'].map(option=>btn(option,()=>{choice=option;render()},
    status===option?(option==='出席'?'good':'bad'):'',blocked))),
   el('details',{class:'registration-notes'},el('summary',{text:'個人備註'+(note?'（已有）':'')}),notes),blockReason?div('hint',blockReason):null,save
@@ -259,12 +276,82 @@ function eventsPage(){
  const games=data.sessions.filter(s=>s.type==='比賽');
  return sec('賽事行程',...(games.length?games.map(s=>div('card',el('h3',{text:s.date+' '+s.slot}),el('p',{text:[s.time,s.location,s.note,s.status==='取消'?'已取消':''].filter(Boolean).join('｜')}))):[txt('近期沒有已公布的比賽場次')]),el('p',{},el('a',{href:'../#achievements',text:'查看歷年賽事成果'})));
 }
-function publicPage(){const consent=el('input',{type:'checkbox',style:'width:auto'});return div('',sec('認識斯巴達',el('p',{text:'歡迎加入斯巴達曲棍球隊，了解球隊與試訓資訊。'}),el('a',{href:'https://sunshch66.github.io/spartans-inline-hockey/',target:'_blank',rel:'noopener',text:'前往球隊官網'}),el('p',{text:'隊員綁定：將以下代碼交給管理員'}),el('code',{id:'binding-code',text:data.uid}),btn('複製代碼',()=>run(async()=>{await navigator.clipboard.writeText(data.uid);msg('已複製')}))),sec('球隊公告',...data.announcements.map(x=>div('card',el('h3',{text:x.title}),el('p',{text:x.body})))),form('線上試訓申請',{name:field('球員姓名'),age:field('年齡或年級'),contact:field('聯絡人'),phone:field('聯絡電話','','tel'),experience:dropdown('運動經驗',['無經驗','直排輪基礎','曲棍球經驗']),equipment:field('裝備需求'),date:field('希望試訓日期','','date'),consent:{node:el('label',{},consent,' 同意資料僅供試訓安排及聯絡'),get:()=>consent.checked}},'trial'),sec('我的試訓申請',...data.trials.map(x=>div('card',x.name+'｜'+x.status))))}
+const familyOptions=[['查看','僅查看'],['代登','可代登記']];
+const familyMode=value=>familyOptions.find(option=>option[0]===value)?.[1]||'';
+async function saveFamily(action,payload){
+ await api(action,payload);
+ if(view==='admin')admin=await api('admin');
+ else await refresh();
+ msg('已儲存');
+ render();
+}
+function familyHome(){
+ const code=field('孩子的綁定碼');
+ const choice=dropdown('希望的權限',familyOptions);
+ const confirmation=div('');
+ const panel=sec('家庭綁定',el('p',{text:'管理員代辦時，可將此 LINE 專屬代碼交給球隊管理員。'}),el('code',{id:'binding-code',text:data.uid}),btn('複製我的 LINE 代碼',()=>run(async()=>{await navigator.clipboard.writeText(data.uid);msg('已複製')}),'full'),code.node,btn('確認孩子',()=>run(async()=>{
+  const entered=code.get().trim();
+  confirmation.replaceChildren();
+  const child=await api('familyLookup',{code:entered});
+  confirmation.replaceChildren(el('p',{text:(child.number?'#'+child.number+' ':'')+child.name}),
+   choice.node,btn('送出申請',()=>run(async()=>{
+    await saveFamily('familyRequest',{code:entered,mode:choice.get()});
+   }),'primary full'));
+ }),'full'),confirmation);
+ code.node.addEventListener('input',()=>confirmation.replaceChildren());
+ const links=data.family.map(link=>{
+  const title=link.player+'｜'+link.status+(link.mode?' · '+familyMode(link.mode):'');
+  const actions=[];
+  if(link.mode==='查看'&&link.status==='已核准')actions.push(btn('申請代登',()=>run(()=>saveFamily('familyUpgrade',{id:link.id}))));
+  if(['已退回','已解除'].includes(link.status)){
+   const select=dropdown('希望的權限',familyOptions);
+   actions.push(select.node,btn('重新申請',()=>run(()=>saveFamily('familyReapply',{id:link.id,mode:select.get()}))));
+  }else{
+   const label=link.mode?'解除綁定':'撤回申請';
+   actions.push(btn(label,()=>run(async()=>{
+    if(confirm('確定'+label+'？'))await saveFamily('familyRemove',{id:link.id});
+   })));
+  }
+  return div('card family-card',el('strong',{text:title}),
+   link.requested?el('div',{text:'申請權限 · '+familyMode(link.requested)}):null,div('family-actions',...actions));
+ });
+ return div('',panel,sec('我的家庭綁定',...(links.length?links:[txt('目前沒有申請或綁定')])));
+}
+function familyAdmin(){
+ const members=admin.players.filter(p=>p.active).map(p=>[p.id,(p.number?'#'+p.number+' ':'')+p.name]);
+ const invite=dropdown('球員',members), issued=div('');
+ const list=admin.family.filter(link=>link.status==='待審核'||link.mode);
+ return div('',
+  sec('產生綁定碼',invite.node,btn('產生一次性綁定碼',()=>run(async()=>{
+   const result=await api('familyInvite',{playerId:invite.get()});
+   issued.replaceChildren(el('p',{text:result.name+' · 24 小時內可使用一次'}),
+    el('code',{text:result.code}),btn('複製綁定碼',()=>run(async()=>{
+     await navigator.clipboard.writeText(result.code);msg('已複製');
+    })));
+  }),'full'),issued),
+  form('管理員代為綁定',{uid:field('家長 LINE 專屬代碼'),parent:field('家長姓名'),
+   playerId:dropdown('球員',members),mode:dropdown('權限',familyOptions)},'familySet'),
+  sec('家長申請與權限',...(list.length?list.map(link=>{
+   const permission=dropdown('權限',familyOptions,link.mode||link.requested);
+   const actions=link.status==='待審核'
+    ? [['核准','familyReview',{id:link.id,approve:true}],['退回','familyReview',{id:link.id,approve:false}]]
+    : [['儲存權限','familySet',()=>({uid:link.uid,playerId:link.playerId,mode:permission.get()})],
+       ['解除綁定','familyRemove',{id:link.id}]];
+   return div('card family-card',el('strong',{text:(link.parent||link.uid)+' · '+link.player}),
+    el('div',{text:link.status+(link.mode?' · '+familyMode(link.mode):'')}),
+    link.requested?el('div',{text:'申請權限 · '+familyMode(link.requested)}):permission.node,
+    div('family-actions',...actions.map(([label,action,payload])=>btn(label,()=>run(async()=>{
+     if(action==='familyRemove'&&!confirm('確定解除綁定？'))return;
+     await saveFamily(action,typeof payload==='function'?payload():payload);
+    })))));
+  }):[txt('目前沒有待審核申請或生效綁定')])));
+}
+function publicPage(){const consent=el('input',{type:'checkbox',style:'width:auto'});return div('',sec('認識斯巴達',data.family?btn('家庭綁定',()=>{view='family';render()},'primary full'):null,el('p',{text:'歡迎加入斯巴達曲棍球隊，了解球隊與試訓資訊。'}),el('a',{href:'https://sunshch66.github.io/spartans-inline-hockey/',target:'_blank',rel:'noopener',text:'前往球隊官網'}),el('p',{text:'隊員綁定：將以下代碼交給管理員'}),el('code',{id:'binding-code',text:data.uid}),btn('複製代碼',()=>run(async()=>{await navigator.clipboard.writeText(data.uid);msg('已複製')}))),sec('球隊公告',...data.announcements.map(x=>div('card',el('h3',{text:x.title}),el('p',{text:x.body})))),form('線上試訓申請',{name:field('球員姓名'),age:field('年齡或年級'),contact:field('聯絡人'),phone:field('聯絡電話','','tel'),experience:dropdown('運動經驗',['無經驗','直排輪基礎','曲棍球經驗']),equipment:field('裝備需求'),date:field('希望試訓日期','','date'),consent:{node:el('label',{},consent,' 同意資料僅供試訓安排及聯絡'),get:()=>consent.checked}},'trial'),sec('我的試訓申請',...data.trials.map(x=>div('card',x.name+'｜'+x.status))))}
 function coach(){const f=dropdown('選擇場次',data.sessions.map(s=>[s.id,s.date+' '+s.slot]));const root=sec('教練點名',f.node);root.append(btn('載入點名',()=>run(async()=>{const sid=f.get();const list=await api('attendanceView',{sessionId:sid});const items=list.map(p=>({id:p.id,status:p.actual}));const panel=sec('實際點名');list.forEach((p,i)=>{const row=div('card',txt(p.name+'｜原登記：'+p.planned));const buttons=['實到','遲到','缺席','請假'].map(t=>btn(t,()=>{items[i].status=t;buttons.forEach((b,j)=>b.className=['實到','遲到','缺席','請假'][j]===t?'selected':'')},p.actual===t?'selected':''));row.append(grid(4,...buttons));panel.append(row)});panel.append(btn('確認完成點名',()=>run(async()=>{if(!items.every(p=>p.status))throw Error('請完成每位球員點名');await api('attendanceSave',{sessionId:sid,items});msg('點名已儲存')}),'primary full'));$('app').replaceChildren(root,panel)}),'primary full'));return root}
 let module='';function dashboard(){const root=div('');root.append(sec('球員總覽',grid(3,...['正式球員','外隊合訓','臨時試訓'].map(c=>div('card center',txt(admin.players.filter(p=>p.active&&p.category===c).length,'big'),el('div',{text:c})))),div('hint','待審核試訓 '+admin.trials.filter(x=>x.r[9]==='待審核').length+' 件')));root.append(sec('管理功能',grid(3,...['場次管理','球員名冊','家庭綁定','出席管理','試訓審核','數據統計','球隊公告','訊息通知','系統管理'].map(t=>btn(t,()=>{module=t;render()},module===t?'selected':'')))));root.append(adminPanel());return root}
 function adminPanel(){const a=admin;const sessions=a.sessions.map(s=>[s.id,s.date+' '+s.slot]);const ps=a.players.map(p=>[p.id,p.name]);if(module==='場次管理'){const root=div('');const edit=s=>form(s?'修改場次':'新增場次',{date:field('日期',(s?.date||'').replaceAll('/','-'),'date'),slot:dropdown('時段',['早上','下午','晚上'],s?.slot),type:dropdown('類型',['球隊訓練','自主練習','比賽'],s?.type),time:field('時間',s?.time||'09:00 - 12:00'),location:field('地點',s?.location||'大坪頂曲棍球場'),note:field('訓練項目',s?.note||'長桿訓練'),status:dropdown('狀態',['開放','關閉','取消'],s?.status==='OPEN'?'開放':s?.status),reason:field('取消原因',s?.reason)},'saveSession',()=>({id:s?.id||''}));const area=div('',edit());root.append(area,sec('近期場次',...a.sessions.filter(s=>s.date>=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}).replaceAll('-','/')).slice(0,30).map(s=>btn(s.date+' '+s.slot+'｜'+s.status,()=>area.replaceChildren(edit(s)),'full'))));return root}
 if(module==='球員名冊'){const edit=p=>form(p?'編輯球員':'新增球員',{name:field('姓名',p?.name),number:field('背號',p?.number),group:field('主組別',p?.group),subGroup:field('兼任組別',p?.subGroup),position:field('位置',p?.position||'球員'),category:dropdown('身分',['正式球員','外隊合訓','臨時試訓'],p?.category),active:dropdown('資格',['有效','停用'],p&&!p.active?'停用':'有效')},'savePlayer',()=>({id:p?.id||''}));const area=div('',edit());return div('',area,sec('名冊',...a.players.map(p=>btn(p.name+'｜'+p.category,()=>area.replaceChildren(edit(p)),'full'))))}
-if(module==='家庭綁定')return div('',form('新增綁定',{uid:field('LINE 專屬代碼'),playerId:dropdown('球員',ps)},'bind'),sec('既有綁定',...a.families.filter(x=>x.r[4]).map(x=>div('card',txt(x.r[1]+'｜'+x.r[2]),btn('解除此綁定',()=>run(async()=>{if(!confirm('確定解除？'))return;await api('unbind',{id:x.r[0]});admin=await api('admin');render()}))))));
+if(module==='家庭綁定')return div('',a.family?familyAdmin():null,form('原有隊員綁定',{uid:field('LINE 專屬代碼'),playerId:dropdown('球員',ps)},'bind'),sec('既有綁定',...a.families.filter(x=>x.r[4]).map(x=>div('card',txt(x.r[1]+'｜'+x.r[2]),btn('解除此綁定',()=>run(async()=>{if(!confirm('確定解除？'))return;await api('unbind',{id:x.r[0]});admin=await api('admin');render()}))))));
 if(module==='出席管理')return div('',form('管理員代登記',{sessionId:dropdown('場次',sessions),playerId:dropdown('球員',ps),status:dropdown('狀態',['出席','請假']),note:field('個人備註'),reason:field('代登記原因')},'register'),coach());
 if(module==='試訓審核')return sec('試訓案件',...a.trials.map(({r})=>div('card',el('h3',{text:r[2]+'｜'+r[9]}),el('p',{text:[r[3],r[4],r[5],r[6],r[7],r[8]].join('｜')}),['待審核','核准'].includes(r[9])?form('審核',{status:dropdown('結果',['核准','拒絕','結案','轉正式']),sessionId:dropdown('核准場次',sessions)},'reviewTrial',()=>({id:r[0]})):null)));
 if(module==='數據統計')return sec('歷史出席率',...a.stats.map(s=>div('card',el('strong',{text:s.name+'｜'+s.month}),el('div',{text:'實際 '+((s.實到+s.遲到)/s.total*100).toFixed(1)+'%｜實到 '+s.實到+'、遲到 '+s.遲到+'、請假 '+s.請假+'、缺席 '+s.缺席}),el('div',{text:'扣除請假：'+(s.total>s.請假?((s.實到+s.遲到)/(s.total-s.請假)*100).toFixed(1)+'%':'—')}))),a.stats.length?null:txt('尚無完整點名資料'));
@@ -281,15 +368,16 @@ async function init(){
   const available={register:data.bound.length>0,roster:canSeeRoster,announcements:true,events:true};
   view=Object.hasOwn(available,route)&&available[route]?route:data.bound.length?'register':'public';
   if(['trial','bind','contact'].includes(route))view='public';
+  if(route==='bind'&&data.family)view='family';
   render();
   if(route==='contact'){
    const contact=sec('聯絡球隊',el('a',{href:'https://line.me/R/ti/p/%40438aofpc',text:'開啟官方 LINE 聊天室'}));
    $('app').prepend(contact);
    contact.scrollIntoView({block:'start'});
-  }else if(route==='trial'||route==='bind'){
+  }else if(route==='trial'||(route==='bind'&&!data.family)){
    $(route==='trial'?'trial-form':'binding-code')?.scrollIntoView({block:'center'});
   }
-  msg(route==='register'&&!data.bound.length?'請先將隊員綁定代碼交給管理員。':route==='roster'&&!canSeeRoster?'完成隊員綁定後即可查看出席名單。':'');
+  msg(route==='register'&&!data.bound.length?(data.family?'請從球隊服務開啟家庭綁定，或聯絡管理員。':'請先將隊員綁定代碼交給管理員。'):route==='roster'&&!canSeeRoster?'完成隊員綁定後即可查看出席名單。':'');
  }catch(e){
   msg(e.message,true);
   const expired=e.message==='LINE 登入已失效'||e.message==='請設定 openid 權限並重新登入';
