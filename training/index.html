@@ -1,5 +1,26 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>斯巴達曲棍球隊</title><link rel="icon" href="v7-test/logo.png"><script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script><style>
 :root{--bg:#fcfaf4;--green:#236240;--deep:#16422a;--gold:#e4ac15;--pale:#fdf6e2;--mint:#ebf3ee;--red:#9e1b1a;--ink:#29332d;--muted:#5a6961;--line:#dce3df}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,'Microsoft JhengHei',sans-serif}header{background:var(--mint);border-bottom:3px solid var(--gold);padding:12px 16px;display:flex;align-items:center;gap:12px}header img{width:58px;height:58px;object-fit:contain}h1{font-size:20px;margin:0;color:var(--deep)}small,.muted{color:var(--muted);font-size:13px}main{max-width:620px;margin:auto;padding:12px 12px 40px}section{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}h2{font-size:18px;color:var(--deep);margin:0 0 12px}h3{font-size:16px;margin:10px 0;color:var(--green)}button,input,select,textarea{font:inherit}button{border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;background:var(--bg);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}button:disabled{opacity:.55;cursor:not-allowed}button.primary,button.selected{background:var(--gold);border-color:#bd8d0c;color:var(--deep);font-weight:700}button.good{background:var(--green);color:white}button.bad{background:var(--red);color:white}input,select,textarea{width:100%;padding:10px;border:1px solid #bfcac2;border-radius:9px;background:#fff;color:var(--ink);margin:4px 0 10px}label{display:block;font-size:14px;font-weight:600}textarea{min-height:84px}.grid{display:grid;gap:8px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}.grid>*{min-width:0}.full{width:100%;margin-top:8px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.card{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;overflow-wrap:anywhere}.slot{padding:9px 5px;text-align:left;display:flex;flex-direction:column;gap:5px;font-size:13px}.slot strong{font-size:15px}.slot.selected{background:var(--pale);outline:1px solid var(--gold)}.pill{display:block;border-radius:6px;padding:4px;text-align:center;font-size:12px;font-weight:700;background:#f0f2f0;color:var(--muted)}.att{color:var(--green);background:var(--mint)}.leave{color:var(--red);background:#fbeaea}.warn{background:#fbeaea;border:2px solid var(--red);color:var(--red);padding:12px;border-radius:10px;font-weight:700}.hint{background:var(--pale);padding:9px;border-radius:8px;font-size:14px}.big{font-size:26px;color:var(--deep);font-weight:750}.center{text-align:center}.roster{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line)}.number{background:var(--mint);color:var(--deep);font-size:18px;font-weight:800;text-align:center;padding:6px;border-radius:8px}#status{padding:10px;color:var(--muted)}.action{position:sticky;bottom:0;background:var(--bg);padding:8px 0}.nav{margin-top:12px}.nav button{font-weight:700}.danger{color:var(--red)}a{color:var(--green)}@media(max-width:365px){main{padding:8px}section{padding:10px}.grid{gap:5px}.slot{font-size:12px;padding:7px 4px}.slot strong{font-size:14px}}
+
+/* Club colors carried over from the original training page. */
+:root{color-scheme:dark;--bg:#0e1411;--green:#f5c542;--deep:#f4f6f5;--gold:#e4ac15;--pale:#292412;--mint:#193629;--red:#ff8884;--ink:#f4f6f5;--muted:#aabbaf;--line:#304237}
+header{background:linear-gradient(135deg,#132b1f,#0d1712);position:sticky;top:0;z-index:2;box-shadow:0 4px 18px #0005}
+header img{width:48px;height:48px}
+header h1{font-weight:800;letter-spacing:.04em}
+header small:first-child{color:#f5c542;font-size:10px;font-weight:800;letter-spacing:.14em}
+section{background:#161f1b;padding:16px;box-shadow:0 5px 18px #0002}
+h2{color:#f5c542}
+button{background:#1a2720}
+button.primary,button.selected{background:#f5c542;color:#102419;border-color:#e4ac15}
+button.good{background:#1f5638;color:white}
+button.bad{background:#9e2524;color:white}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
+input,select,textarea{background:#0f1613;border-color:#415749}
+.slot.selected{background:#292412;color:#f4f6f5}
+.pill{background:#25332b;color:#cad8cf}
+.att{background:#193629;color:#a6e7b4}
+.leave,.warn{background:#421d1d;color:#ffc0bd}
+#status:empty{display:none}
+#trial-form,#binding-code{scroll-margin-top:85px}
 </style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
