@@ -92,6 +92,8 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .registration-screen .training-slot .training-place{display:none}
 }
 #preview[hidden]{display:none}
+.registration-screen .player-strip{margin:3px 0 6px}
+.registration-screen .player-strip button{font-size:13px;min-height:36px}
 </style></head><body><header><img src="../v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="show-preview" type="button" hidden>換測試身分</button></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><section id="preview"><h2>角色預覽</h2><p class="muted">使用示範資料，切換模式後會重設本頁的操作紀錄。</p><div id="role-buttons" class="grid"></div><p id="role-note" class="muted"></p></section><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const $=id=>document.getElementById(id);let data=null,admin=null,player='',day='',slot='',choice='',note='',view='register',busy=false;
@@ -206,13 +208,15 @@ function slotCards(sessions){
 function reg(){
  const root=div('');
  root.className='registration-screen';
- if(data.bound.length>1){
-  root.append(sec('登記球員',div('player-strip',...data.bound.map(p=>
-   btn((p.number?'#'+p.number+' ':'')+p.name,()=>{player=p.id;select()},p.id===player?'selected':'')
-  ))));
- }
  const sessions=sessionsForDay(day);
- const schedule=sec('近期訓練',dateButtons());
+ const schedule=sec('近期訓練');
+ if(data.bound.length>1){
+  schedule.append(el('div',{class:'player-strip','aria-label':'切換登記對象'},...data.bound.map(p=>
+   el('button',{type:'button',class:p.id===player?'selected':'','aria-pressed':String(p.id===player),
+    text:(p.number?'#'+p.number+' ':'')+p.name,click:()=>{player=p.id;select()}})
+  )));
+ }
+ schedule.append(dateButtons());
  if(sessions.length){
   schedule.append(el('p',{class:'training-status-note date-legend'},
    el('span',{class:'date-dot attendance-pending'}),'未登記',
@@ -271,7 +275,7 @@ if(module==='訊息通知')return noticePanel();if(module==='系統管理')retur
 function noticePanel(){const kind=dropdown('通知類型',['一般','緊急']),message=field('通知內容','','textarea'),reason=field('緊急原因'),out=div('');const root=sec('人工通知｜不自動推播',kind.node,message.node,reason.node,txt('對象：所有有效正式及合訓家庭帳號，去除重複。','muted'),btn('查詢額度',()=>run(async()=>{const q=await api('quota');out.replaceChildren(div('hint','已用 '+q.used+'／'+q.limit+'；剩餘 '+q.remaining+'；緊急預留50則'))})),btn('預覽通知及額度',()=>run(async()=>{const p={kind:kind.get(),message:message.get()};const q=await api('previewNotice',p);out.replaceChildren(div(q.blocked?'warn':'hint','預計 '+q.count+' 則；發送後剩餘 '+q.after+' 則。'+(q.blocked?'禁止發送：超額或動用緊急保留。':'')));if(!q.blocked)out.append(btn('第二次確認發送',()=>run(async()=>{if(!confirm('確認人工發送 '+q.count+' 則？'))return;await api('sendNotice',{...p,nonce:q.nonce,confirm:true,reason:reason.get()});out.replaceChildren(div('hint','LINE 已接受發送請求'))}),'primary full'))}),'primary full'),out);return root}
 
 let demo;
-const modes={player:'球員',parent:'家長',coach:'教練',manager:'一般管理員',super:'總管理員',visitor:'訪客'};
+const modes={player:'球員',parent:'家長・兩位','parent-single':'家長・一位',coach:'教練',manager:'一般管理員',super:'總管理員',visitor:'訪客'};
 let demoRole, demoManagement;
 function setRole(role){
  demoRole=role;
@@ -295,11 +299,11 @@ function setRole(role){
  const isManager=role==='manager'||role==='super';
  const canCheckIn=role==='coach'||isManager;
  const visibleSessions=role==='visitor'?[]:role==='coach'?sessions.slice(0,2):sessions;
- demo={name:modes[role]+'測試中',bound:athletes.slice(0,parent?2:role==='player'?1:0),sessions:visibleSessions,roster:role==='visitor'?{}:roster,announcements:[{title:'示範公告',body:'請於訓練開始前抵達球場並備妥護具。'}],trials:[],coach:canCheckIn,admin:isManager};
+ demo={name:modes[role]+'測試中',bound:athletes.slice(0,parent?2:(role==='player'||role==='parent-single')?1:0),sessions:visibleSessions,roster:role==='visitor'?{}:roster,announcements:[{title:'示範公告',body:'請於訓練開始前抵達球場並備妥護具。'}],trials:[],coach:canCheckIn,admin:isManager};
  demoManagement={players:athletes.map(p=>({...p,active:true})),sessions,trials:[]};
  admin=demoManagement;
  $('role-buttons').replaceChildren(...Object.entries(modes).map(([key,label])=>btn(label,()=>{setRole(key);$('preview').hidden=true;window.scrollTo(0,0)},role===key?'selected':'')));
- $('role-note').textContent={parent:'選擇示範小孩，分別登記。',player:'替自己的示範球員登記。',coach:'只能查看與點名兩個指派的示範場次。',manager:'示範可管理場次與出席。',super:'這裡使用示範資料。要操作正式管理功能，請返回球隊頁面。',visitor:'可查看球隊資訊及試填申請。'}[role];
+ $('role-note').textContent={parent:'選擇示範小孩，分別登記。','parent-single':'直接為唯一綁定的小孩登記。',player:'替自己的示範球員登記。',coach:'只能查看與點名兩個指派的示範場次。',manager:'示範可管理場次與出席。',super:'這裡使用示範資料。要操作正式管理功能，請返回球隊頁面。',visitor:'可查看球隊資訊及試填申請。'}[role];
  player='';day='';slot='';module='';view=isManager?'admin':role==='coach'?'coach':role==='visitor'?'public':'register';
  msg('');
  refresh().catch(e=>msg(e.message,true));

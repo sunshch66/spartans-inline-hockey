@@ -97,6 +97,8 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .registration-screen .training-slot .training-place{display:none}
 }
 #preview[hidden]{display:none}
+.registration-screen .player-strip{margin:3px 0 6px}
+.registration-screen .player-strip button{font-size:13px;min-height:36px}
 </style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在驗證 LINE 身分…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
@@ -173,13 +175,15 @@ function slotCards(sessions){
 function reg(){
  const root=div('');
  root.className='registration-screen';
- if(data.bound.length>1){
-  root.append(sec('登記球員',div('player-strip',...data.bound.map(p=>
-   btn((p.number?'#'+p.number+' ':'')+p.name,()=>{player=p.id;select()},p.id===player?'selected':'')
-  ))));
- }
  const sessions=sessionsForDay(day);
- const schedule=sec('近期訓練',dateButtons());
+ const schedule=sec('近期訓練');
+ if(data.bound.length>1){
+  schedule.append(el('div',{class:'player-strip','aria-label':'切換登記對象'},...data.bound.map(p=>
+   el('button',{type:'button',class:p.id===player?'selected':'','aria-pressed':String(p.id===player),
+    text:(p.number?'#'+p.number+' ':'')+p.name,click:()=>{player=p.id;select()}})
+  )));
+ }
+ schedule.append(dateButtons());
  if(sessions.length){
   schedule.append(el('p',{class:'training-status-note date-legend'},
    el('span',{class:'date-dot attendance-pending'}),'未登記',
@@ -276,7 +280,7 @@ async function init(){
 $('role-preview').addEventListener('click',()=>{
  if(!data?.admin)return;
  const frame=$('preview-frame');
- const previewUrl='preview/?embedded=1&v=5f15fd8';
+ const previewUrl='preview/family-registration.html?embedded=1';
  if(frame.getAttribute('src')!==previewUrl)frame.src=previewUrl;
  $('preview-dialog').showModal();
 });
