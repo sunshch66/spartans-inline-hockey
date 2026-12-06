@@ -173,9 +173,11 @@ function slotCards(sessions){
 function reg(){
  const root=div('');
  root.className='registration-screen';
- root.append(sec('登記球員',div('player-strip',...data.bound.map(p=>
-  btn((p.number?'#'+p.number+' ':'')+p.name,()=>{player=p.id;select()},p.id===player?'selected':'')
- ))));
+ if(data.bound.length>1){
+  root.append(sec('登記球員',div('player-strip',...data.bound.map(p=>
+   btn((p.number?'#'+p.number+' ':'')+p.name,()=>{player=p.id;select()},p.id===player?'selected':'')
+  ))));
+ }
  const sessions=sessionsForDay(day);
  const schedule=sec('近期訓練',dateButtons());
  if(sessions.length){
