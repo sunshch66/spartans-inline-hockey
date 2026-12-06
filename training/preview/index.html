@@ -74,7 +74,25 @@ main{width:100%;max-width:720px;margin-inline:auto}
 .attendance-na{background:transparent}
 .date-legend{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0;font-size:11px}
 .date-legend .date-dot:not(:first-child){margin-inline-start:6px}
-</style></head><body><header><img src="../v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><section id="preview"><h2>角色預覽</h2><p class="muted">使用示範資料，切換模式後會重設本頁的操作紀錄。</p><div id="role-buttons" class="grid"></div><p id="role-note" class="muted"></p></section><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
+
+.player-strip{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto}
+.player-strip button{flex:0 0 auto;min-height:36px;padding:5px 10px}
+.registration-screen section{margin:6px 0;padding:8px 10px}
+.registration-screen h2{font-size:15px;margin-bottom:5px}
+.registration-screen .training-dates,.registration-screen .training-slots{margin:5px 0}
+.registration-screen .hint{padding:4px 7px;font-size:11px}
+.registration-screen .training-slot{gap:2px;padding-block:5px}
+.registration-screen .training-slot strong{font-size:14px}
+.registration-screen .training-summary{margin:0 0 5px;font-size:13px}
+.registration-notes{margin:4px 0;font-size:12px}
+.registration-notes textarea{min-height:56px;margin-bottom:2px}
+.registration-screen .full{margin-top:4px}
+@media(max-width:480px){header{padding:6px 10px}header img{width:39px;height:39px}
+header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{min-height:37px}
+.registration-screen .training-slot .training-place{display:none}
+}
+#preview[hidden]{display:none}
+</style></head><body><header><img src="../v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="show-preview" type="button" hidden>換測試身分</button></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><section id="preview"><h2>角色預覽</h2><p class="muted">使用示範資料，切換模式後會重設本頁的操作紀錄。</p><div id="role-buttons" class="grid"></div><p id="role-note" class="muted"></p></section><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const $=id=>document.getElementById(id);let data=null,admin=null,player='',day='',slot='',choice='',note='',view='register',busy=false;
 function el(tag,props={},...children){const n=document.createElement(tag);Object.entries(props).forEach(([k,v])=>{if(k==='class')n.className=v;else if(k==='style')n.style.cssText=v;else if(k==='click')n.addEventListener('click',v);else if(k==='change')n.addEventListener('change',v);else if(k==='input')n.addEventListener('input',v);else if(k==='text')n.textContent=v;else if(k==='value')n.value=v;else if(k==='disabled')n.disabled=v;else n.setAttribute(k,v)});children.flat().filter(x=>x!==null&&x!==undefined).forEach(x=>n.append(x instanceof Node?x:document.createTextNode(String(x))));return n}
@@ -187,7 +205,8 @@ function slotCards(sessions){
 }
 function reg(){
  const root=div('');
- root.append(sec('登記球員',grid(Math.min(2,data.bound.length),...data.bound.map(p=>
+ root.className='registration-screen';
+ root.append(sec('登記球員',div('player-strip',...data.bound.map(p=>
   btn((p.number?'#'+p.number+' ':'')+p.name,()=>{player=p.id;select()},p.id===player?'selected':'')
  ))));
  const sessions=sessionsForDay(day);
@@ -220,7 +239,7 @@ function reg(){
   el('p',{class:'training-summary',text:day.slice(5)+' '+session.slot+'｜目前：'+registrationState(session,record)}),
   grid(2,...['出席','請假'].map(option=>btn(option,()=>{choice=option;render()},
    status===option?(option==='出席'?'good':'bad'):'',blocked))),
-  notes,blockReason?div('hint',blockReason):null,save
+  el('details',{class:'registration-notes'},el('summary',{text:'個人備註'+(note?'（已有）':'')}),notes),blockReason?div('hint',blockReason):null,save
  ));
  return root;
 }
@@ -277,7 +296,7 @@ function setRole(role){
  demo={name:modes[role]+'測試中',bound:athletes.slice(0,parent?2:role==='player'?1:0),sessions:visibleSessions,roster:role==='visitor'?{}:roster,announcements:[{title:'示範公告',body:'請於訓練開始前抵達球場並備妥護具。'}],trials:[],coach:canCheckIn,admin:isManager};
  demoManagement={players:athletes.map(p=>({...p,active:true})),sessions,trials:[]};
  admin=demoManagement;
- $('role-buttons').replaceChildren(...Object.entries(modes).map(([key,label])=>btn(label,()=>setRole(key),role===key?'selected':'')));
+ $('role-buttons').replaceChildren(...Object.entries(modes).map(([key,label])=>btn(label,()=>{setRole(key);$('preview').hidden=true;window.scrollTo(0,0)},role===key?'selected':'')));
  $('role-note').textContent={parent:'選擇示範小孩，分別登記。',player:'替自己的示範球員登記。',coach:'只能查看與點名兩個指派的示範場次。',manager:'示範可管理場次與出席。',super:'這裡使用示範資料。要操作正式管理功能，請返回球隊頁面。',visitor:'可查看球隊資訊及試填申請。'}[role];
  player='';day='';slot='';module='';view=isManager?'admin':role==='coach'?'coach':role==='visitor'?'public':'register';
  msg('');
@@ -286,6 +305,12 @@ function setRole(role){
 function makeRoster(players=demoManagement.players){
  return {counts:{attend:1,leave:0,pending:players.length-1,trial:0},list:players.map((p,i)=>({...p,status:i===2?'出席':'尚未登記',note:''}))};
 }
-const initialRole=new URLSearchParams(location.search).get('role');
+const previewParams=new URLSearchParams(location.search);
+const initialRole=previewParams.get('role');
+const embedded=previewParams.get('embedded')==='1';
+$('show-preview').hidden=embedded;
+$('show-preview').addEventListener('click',()=>$('preview').hidden=false);
+window.addEventListener('message',event=>{if(embedded&&event.source===window.parent&&event.data==='pick-training-role'){$('preview').hidden=false;window.scrollTo(0,0)}});
+$('preview').hidden=!!initialRole;
 setRole(Object.hasOwn(modes,initialRole)?initialRole:'player');
 </script></body></html>

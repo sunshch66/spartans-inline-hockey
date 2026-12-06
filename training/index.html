@@ -79,7 +79,25 @@ main{width:100%;max-width:720px;margin-inline:auto}
 .attendance-na{background:transparent}
 .date-legend{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0;font-size:11px}
 .date-legend .date-dot:not(:first-child){margin-inline-start:6px}
-</style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在驗證 LINE 身分…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
+
+.player-strip{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto}
+.player-strip button{flex:0 0 auto;min-height:36px;padding:5px 10px}
+.registration-screen section{margin:6px 0;padding:8px 10px}
+.registration-screen h2{font-size:15px;margin-bottom:5px}
+.registration-screen .training-dates,.registration-screen .training-slots{margin:5px 0}
+.registration-screen .hint{padding:4px 7px;font-size:11px}
+.registration-screen .training-slot{gap:2px;padding-block:5px}
+.registration-screen .training-slot strong{font-size:14px}
+.registration-screen .training-summary{margin:0 0 5px;font-size:13px}
+.registration-notes{margin:4px 0;font-size:12px}
+.registration-notes textarea{min-height:56px;margin-bottom:2px}
+.registration-screen .full{margin-top:4px}
+@media(max-width:480px){header{padding:6px 10px}header img{width:39px;height:39px}
+header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{min-height:37px}
+.registration-screen .training-slot .training-place{display:none}
+}
+#preview[hidden]{display:none}
+</style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在驗證 LINE 身分…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
 const API='https://script.google.com/macros/s/AKfycbz_MuAyecVx8EZgZiEroNAnYrFx4atqGNeaZ8CuJyufsJE_zHVLAX9izKJqSQwvgcCR/exec';
@@ -154,7 +172,8 @@ function slotCards(sessions){
 }
 function reg(){
  const root=div('');
- root.append(sec('登記球員',grid(Math.min(2,data.bound.length),...data.bound.map(p=>
+ root.className='registration-screen';
+ root.append(sec('登記球員',div('player-strip',...data.bound.map(p=>
   btn((p.number?'#'+p.number+' ':'')+p.name,()=>{player=p.id;select()},p.id===player?'selected':'')
  ))));
  const sessions=sessionsForDay(day);
@@ -187,7 +206,7 @@ function reg(){
   el('p',{class:'training-summary',text:day.slice(5)+' '+session.slot+'｜目前：'+registrationState(session,record)}),
   grid(2,...['出席','請假'].map(option=>btn(option,()=>{choice=option;render()},
    status===option?(option==='出席'?'good':'bad'):'',blocked))),
-  notes,blockReason?div('hint',blockReason):null,save
+  el('details',{class:'registration-notes'},el('summary',{text:'個人備註'+(note?'（已有）':'')}),notes),blockReason?div('hint',blockReason):null,save
  ));
  return root;
 }
@@ -255,9 +274,10 @@ async function init(){
 $('role-preview').addEventListener('click',()=>{
  if(!data?.admin)return;
  const frame=$('preview-frame');
- if(!frame.getAttribute('src'))frame.src='preview/?role=parent';
+ if(!frame.getAttribute('src'))frame.src='preview/?embedded=1';
  $('preview-dialog').showModal();
 });
+$('preview-switch').addEventListener('click',()=>$('preview-frame').contentWindow?.postMessage('pick-training-role','*'));
 $('preview-close').addEventListener('click',()=>$('preview-dialog').close());
 init();
 </script></body></html>
