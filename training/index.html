@@ -135,34 +135,31 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .family-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .family-card{margin-top:8px}
 .nav>a{min-height:40px;display:grid;place-items:center;text-align:center;padding:4px;border:1px solid var(--line);border-radius:10px;color:var(--green);text-decoration:none}.nav>a.selected{background:var(--pale);font-weight:700}
-.home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.home-links :is(button,a){display:grid;place-items:center;min-height:48px;padding:8px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--mint);color:var(--deep);font:inherit;font-weight:700;text-decoration:none}
+.home-page > main{padding-inline:0}
+.home-page #nav{display:none}
+.home-links{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));aspect-ratio:3/2}
+.home-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.home-links :is(button,a){
+ position:relative;display:grid;place-items:center;min-width:0;min-height:0;
+ text-align:center;text-decoration:none;touch-action:manipulation;font-weight:700
+}
+.home-links:not(.art-ready) :is(button,a){margin:2px;padding:4px;color:var(--ink);border:1px solid var(--line);border-radius:10px;background:var(--mint)}
+.home-links.art-ready :is(button,a){padding:0;border:0;border-radius:0;background:transparent;color:transparent}
+.home-links.art-ready :is(button,a):active{background:#0002}
+.home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
 .team-home-logo{
  display:grid;justify-items:center;align-content:center;gap:2px;flex:0 0 auto;
- width:52px;min-height:58px;padding:2px 0;border:0;border-radius:8px;
- background:transparent;color:#ffe09a;touch-action:manipulation;
+ min-width:52px;min-height:54px;padding:4px 8px;font-weight:700;touch-action:manipulation;
 }
 .team-home-logo > *{pointer-events:none}
-.team-home-shield{
- --shield:polygon(50% 0,95% 12%,92% 54%,83% 72%,69% 88%,50% 100%,31% 88%,17% 72%,8% 54%,5% 12%);
- display:grid;place-items:center;position:relative;isolation:isolate;width:49px;height:44px;
- filter:drop-shadow(0 2px 2px #0009);
+header .team-home-logo img{width:28px;height:28px;object-fit:contain}
+.team-home-label{font-size:12px;line-height:14px}
+.team-home-logo[aria-current="page"],.team-home-logo:active{
+ background:var(--gold);color:var(--deep);border-color:#bd8d0c;opacity:1;
 }
-.team-home-shield::before,.team-home-shield::after{
- content:"";position:absolute;inset:0;clip-path:var(--shield);z-index:-1;
-}
-.team-home-shield::before{background:#efc663}
-.team-home-shield::after{inset:2px;background:linear-gradient(#284636,#0d1712)}
-.team-home-logo .team-home-shield img{width:36px;height:36px;object-fit:contain}
-.team-home-label{font-size:11px;font-weight:800;line-height:12px;letter-spacing:.08em}
-.team-home-logo:active .team-home-shield,.team-home-logo[aria-current="page"] .team-home-shield{
- filter:drop-shadow(0 0 4px #f2c75f)
-}
-.team-home-logo:active .team-home-shield::before,.team-home-logo[aria-current="page"] .team-home-shield::before{background:#ffe6a3}
-.team-home-logo:active .team-home-shield::after{background:#53603a}
-.team-home-logo:disabled{opacity:1;cursor:default}
+.team-home-logo:disabled{cursor:default}
 .team-home-logo:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-</style></head><body><header><button id="team-home-logo" class="team-home-logo" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><span class="team-home-shield"><img src="v7-test/logo.png" alt=""></span><span class="team-home-label">首頁</span></button><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
+</style></head><body><header><button id="team-home-logo" class="team-home-logo" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""><span class="team-home-label">首頁</span></button><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
 const API='https://script.google.com/macros/s/AKfycbz_MuAyecVx8EZgZiEroNAnYrFx4atqGNeaZ8CuJyufsJE_zHVLAX9izKJqSQwvgcCR/exec';
@@ -211,13 +208,19 @@ function homePage(member) {
   ? btn(label,()=>showMemberPage(page))
   : el('a',{href:lineEntry+'?view='+page,text:label});
  const infoEntry=(label,page)=>btn(label,()=>member?showMemberPage(page):openPublicView(page));
- return sec('球隊首頁',div('home-links',
+ const grid=el('nav',{class:'home-links','aria-label':'球隊首頁'},
   signedInEntry('訓練登記','register'),signedInEntry('出席名單','roster'),
   infoEntry('球隊公告','announcements'),infoEntry('賽事行程','events'),
   el('a',{href:'https://line.me/R/oaMessage/%40438aofpc/',target:'_blank',rel:'noopener',text:'聯絡球隊'}),
-  el('a',{href:'../',target:'_blank',rel:'noopener',text:'球隊官網'})));
+  el('a',{href:'../',target:'_blank',rel:'noopener',text:'球隊官網'}));
+ const art=el('img',{class:'home-art',src:'menu/member.jpg',alt:''});
+ const showArtwork=()=>grid.classList.add('art-ready');
+ art.addEventListener('load',showArtwork);
+ if(art.complete&&art.naturalWidth) showArtwork();
+ grid.prepend(art);
+ return grid;
 }
-function render(){updateHomeButton(view==='home');nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home')a.append(homePage(true));else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='family'&&data.family)a.append(familyHome());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
+function render(){updateHomeButton(view==='home');document.body.classList.toggle('home-page',view==='home');nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home')a.append(homePage(true));else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='family'&&data.family)a.append(familyHome());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
 function statePill(status){
  const tone={出席:'att',請假:'leave',尚未登記:'pending'};
  return txt(status||'尚未登記','pill '+(tone[status||'尚未登記']||'neutral'));
@@ -435,6 +438,7 @@ let publicPageRoute;
 async function openPublicView(route) {
   publicPageRoute=route;
   updateHomeButton(route==='home');
+  document.body.classList.toggle('home-page',route==='home');
   $('identity').textContent=publicViews[route]||'球隊服務';
   $('nav').replaceChildren(...(route==='home'?[]:[
     ...Object.entries(publicViews).map(([key,label]) =>
@@ -530,7 +534,7 @@ async function init(){
 $('role-preview').addEventListener('click',()=>{
  if(!data?.admin)return;
  const frame=$('preview-frame');
- const previewUrl='preview/family-registration.html?embedded=1&v=shield-home';
+ const previewUrl='preview/family-registration.html?embedded=1&v=illustrated-home';
  if(frame.getAttribute('src')!==previewUrl)frame.src=previewUrl;
  $('preview-dialog').showModal();
 });
