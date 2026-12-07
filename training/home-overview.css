@@ -16,16 +16,34 @@ body > header.team-header{
 .team-account #identity{min-width:0}
 .team-account button:not([hidden]){margin:0;padding:3px 8px;font-size:12px;min-height:44px}
 .home-page > main{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));padding-bottom:max(18px,env(safe-area-inset-bottom))}
-.home-overview{display:grid;gap:8px;margin-top:8px}
-.home-overview section{margin:0;padding:12px}
-.home-overview h2{margin-bottom:6px;font-size:16px}
-.home-overview p{margin:4px 0;font-size:14px}
-.home-overview button{min-height:44px}
-.home-lines{display:grid;gap:4px}
-.home-line{display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);min-width:0}
+.home-overview{
+ --overview-surface:#1b2821;
+ --overview-border:#869e8f;
+ --overview-divider:#657e70;
+ --overview-muted:#c9d7ce;
+ display:grid;gap:14px;margin-top:14px
+}
+.home-overview section{margin:0;padding:14px;border:2px solid var(--overview-border);background:var(--overview-surface)}
+.home-overview h2{margin-bottom:8px;font-size:18px;line-height:1.4}
+.home-overview p{margin:6px 0;font-size:16px;line-height:1.55}
+.home-overview p strong,.home-line strong{font-size:18px}
+.home-overview button,.home-overview a{
+ min-height:46px;font-size:16px;line-height:1.35
+}
+.home-overview a{display:inline-flex;align-items:center}
+.home-overview button:not(.primary),.home-overview a{
+ border:2px solid var(--overview-border);border-radius:8px;
+ background:#22352b;color:#f4f6f5;padding:8px 12px
+}
+.home-overview :is(button,a):focus-visible{outline:3px solid #f5c542;outline-offset:3px}
+.home-lines,.home-details{display:grid}
+.home-details{gap:14px}
+.home-lines + .home-lines{border-top:1px solid var(--overview-divider)}
+.home-line{
+ display:flex;gap:8px 12px;flex-wrap:wrap;justify-content:space-between;
+ align-items:center;padding:8px 0;border-bottom:1px solid var(--overview-divider);min-width:0;
+ font-size:16px;line-height:1.45
+}
 .home-line:last-child{border-bottom:0}
-.home-line button{font-size:13px}
-.home-line time,.home-overview .muted{font-size:12px}
-.home-foot{padding:4px 0 0;text-align:center;color:var(--muted);font-size:12px}
-
-.home-details{display:grid;gap:8px}
+.home-line time,.home-overview .muted{font-size:15px;color:var(--overview-muted)}
+.home-foot{padding:6px 0 0;text-align:center;color:var(--muted);font-size:14px}
