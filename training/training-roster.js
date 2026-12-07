@@ -102,20 +102,18 @@ function roster(){
    }
   }
  };
- if(data.admin&&!selectedFilter){
-  const regular=list.filter(p=>p.category!=='臨時試訓');
+ if(!selectedFilter){
   for(const [value,label] of rosterFilters.slice(1)){
-   const members=regular.filter(p=>(p.status||'尚未登記')===value);
+   const members=list.filter(p=>(p.status||'尚未登記')===value);
    if(!members.length)continue;
    root.append(el('h3',{class:'roster-status-heading',text:label+' '+members.length+' 人'}));
    renderPlayers(members,'h4');
   }
-  const other=regular.filter(p=>p.status&&!rosterFilters.some(([value])=>value===p.status));
+  const other=list.filter(p=>p.status&&!rosterFilters.some(([value])=>value===p.status));
   if(other.length){
    root.append(el('h3',{class:'roster-status-heading',text:'其他登記狀態'}));
    renderPlayers(other,'h4');
   }
-  renderPlayers(list.filter(p=>p.category==='臨時試訓'),'h3');
  }else renderPlayers(list,'h3');
  const checkIn=staff?rosterCheckInSection(session):null;
  if(checkIn)root.append(checkIn);
