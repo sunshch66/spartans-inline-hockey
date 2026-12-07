@@ -8,7 +8,7 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
   btn('賽事行程',()=>go('events')),
   el('a',{href:'https://line.me/R/oaMessage/%40438aofpc/',target:'_blank',rel:'noopener',text:'聯絡球隊'}),
   el('a',{href:assets+'../',target:'_blank',rel:'noopener',text:'球隊官網'}));
- const artwork=el('img',{class:'home-art',src:assets+'menu/member.jpg',alt:''});
+ const artwork=el('img',{class:'home-art',src:assets+'menu/member-color.png',alt:''});
  const showArtwork=()=>menu.classList.add('art-ready');
  artwork.addEventListener('load',showArtwork);
  if(artwork.complete&&artwork.naturalWidth) showArtwork();

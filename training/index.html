@@ -213,7 +213,7 @@ function homePage(member) {
   infoEntry('球隊公告','announcements'),infoEntry('賽事行程','events'),
   el('a',{href:'https://line.me/R/oaMessage/%40438aofpc/',target:'_blank',rel:'noopener',text:'聯絡球隊'}),
   el('a',{href:'../',target:'_blank',rel:'noopener',text:'球隊官網'}));
- const art=el('img',{class:'home-art',src:'menu/member.jpg',alt:''});
+ const art=el('img',{class:'home-art',src:'menu/member-color.png',alt:''});
  const showArtwork=()=>grid.classList.add('art-ready');
  art.addEventListener('load',showArtwork);
  if(art.complete&&art.naturalWidth) showArtwork();
@@ -554,7 +554,7 @@ async function init(){
 $('role-preview').addEventListener('click',()=>{
  if(!data?.admin)return;
  const frame=$('preview-frame');
- const previewUrl='preview/family-registration.html?embedded=1&v=dashboard-home';
+ const previewUrl='preview/family-registration.html?embedded=1&v=dashboard-color-menu';
  if(frame.getAttribute('src')!==previewUrl)frame.src=previewUrl;
  $('preview-dialog').showModal();
 });
