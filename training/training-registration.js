@@ -1,12 +1,12 @@
-const registrationTrainingIcons = {'長桿訓練':'🏒','短桿訓練':'🏑'};
+const trainingIcons = {'長桿訓練':'🏒','短桿訓練':'🏑'};
 
-function registrationTrainingContent(session) {
+function trainingContent(session) {
  const note=(session.note||'').trim();
  const [firstLine,...rest]=note.split(/\r?\n/);
  const legacyItem=firstLine.trim();
- const item=Object.hasOwn(registrationTrainingIcons,session.item)?session.item:
-  Object.hasOwn(registrationTrainingIcons,legacyItem)?legacyItem:'';
- return {item,note:item&&item===legacyItem?rest.join('\n').trim():note};
+ if(Object.hasOwn(trainingIcons,session.item))return {item:session.item,note};
+ if(Object.hasOwn(trainingIcons,legacyItem))return {item:legacyItem,note:rest.join('\n').trim()};
+ return {item:'',note};
 }
 
 function registrationIconLine(icon,text,className) {
@@ -23,7 +23,7 @@ function registrationAttendance(session,child) {
 
 function registrationSlotCards(sessions,showNames) {
  const items=sessions.map(session=>{
-  const {item,note}=registrationTrainingContent(session);
+  const {item,note}=trainingContent(session);
   return {session,item,note,wide:note.includes('\n')||Array.from(note).length>24};
  });
  // Only pair neighboring cards so reading and focus order stay chronological.
@@ -43,7 +43,7 @@ function registrationSlotCards(sessions,showNames) {
   },
    el('span',{class:'training-slot-title'},
     el('strong',{text:session.slot||'訓練'}),
-    item?registrationIconLine(registrationTrainingIcons[item],item,'training-item'):
+    item?registrationIconLine(trainingIcons[item],item,'training-item'):
      session.type?txt(session.type,'training-item'):null),
    session.time?registrationIconLine('🕒',session.time,'training-time'):null,
    session.location?registrationIconLine('📍',session.location,'training-location'):null,
