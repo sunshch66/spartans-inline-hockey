@@ -116,9 +116,36 @@ body:not(.home-page) main .training-slot :is(.training-time,.training-place,.tra
 }
 body:not(.home-page) main .training-slot .training-place{display:block}
 body:not(.home-page) main .training-slot-count{font-size:14px}
-@media(max-width:420px){
- body:not(.home-page) main .training-slots.is-triple{
-  grid-template-columns:repeat(2,minmax(0,1fr))
- }
- body:not(.home-page) main .training-slots.is-triple > :last-child{grid-column:1 / -1}
+/* Registration cards follow session order and expand with their contents. */
+body:not(.home-page) main .registration-slots{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;align-items:start
+}
+.registration-slots .training-slot-wide{grid-column:1 / -1}
+body:not(.home-page) main .registration-slots .training-slot{
+ display:flex;gap:6px;padding:10px;background:#22352b
+}
+body:not(.home-page) main .registration-slots .training-slot.is-current{background:#292412}
+.training-slot-title,.training-icon-line,.training-child{
+ display:flex;align-items:baseline;gap:4px 7px;min-width:0
+}
+.training-slot-title,.training-child{flex-wrap:wrap}
+.training-slot-title .training-item{color:#f5c542;font-weight:750}
+.training-icon-line > span:first-child{flex:none}
+.training-icon-line > span:last-child{min-width:0}
+.training-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.training-slot-footer{
+ display:grid;gap:6px;border-top:1px solid var(--overview-divider);padding-top:6px
+}
+.training-attendance{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px
+}
+.training-attendance .pill{margin:0}
+.training-view-only,.training-slot-count{color:var(--overview-muted)}
+.training-view-only{font-size:13px}
+.registration-form{display:grid;gap:8px}
+.registration-form .training-summary{margin:0}
+.registration-form .player-strip{margin:0}
+@media(max-width:359px){
+ body:not(.home-page) main .registration-slots{grid-template-columns:minmax(0,1fr)}
 }
