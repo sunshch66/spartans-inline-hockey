@@ -29,6 +29,7 @@ function rosterCheckInSection(session){
  const result=rosterCheckIn?.id===session.id?rosterCheckIn.records:null;
  return div('roster-check-in',el('h3',{text:'現場點名'}),
   result?rosterCheckInSummary(result):btn('載入現場點名',()=>run(async()=>{
+   msg('');
    const records=await api('attendanceView',{sessionId:session.id});
    if(view==='roster'&&slot===session.id){
     rosterCheckIn={id:session.id,records};
@@ -42,7 +43,7 @@ function roster(){
  const record=data.roster[slot];
  const staff=data.admin||data.coach;
  const selectedFilter=staff?rosterFilter:'';
- const root=sec('出席名單',dateButtons(),grid(3,...sessionsForDay(day).map(s=>
+ const root=sec('出席名單',dateButtons(!staff),grid(3,...sessionsForDay(day).map(s=>
   el('button',{type:'button',text:s.slot,class:s.id===slot?'selected':'',
    'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}}))));
  if(!session)return root;
@@ -52,6 +53,7 @@ function roster(){
   root.append(txt('目前沒有可顯示的登記名單','muted'));
   return root;
  }
+ if(session.note)root.append(el('p',{class:'muted',text:session.note}));
  const countLabel=(label,key)=>label+(key?' '+record.counts[key]+' 人':'');
  root.append(el('h3',{text:'事前登記'}),staff
   ?el('div',{class:'roster-filter-grid',role:'group','aria-label':'篩選事前登記'},

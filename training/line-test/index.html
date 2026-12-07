@@ -313,21 +313,21 @@ function trainingWeekday(date){
 function isTrainingHoliday(date){
  return [0,6].includes(trainingWeekday(date))||trainingHolidays.has(date);
 }
-function dateButtons(){
+function dateButtons(showRegistration=true){
  const days=dates();
  return div('training-dates',...days.map(date=>{
   const weekday='日一二三四五六'[trainingWeekday(date)];
   const sessions=sessionsForDay(date);
-  const statuses=sessions.map(session=>registrationState(session,currentRecord(session.id)));
-  const details=sessions.map((session,i)=>session.slot+' '+statuses[i]).join('，');
+  const statuses=showRegistration?sessions.map(session=>registrationState(session,currentRecord(session.id))):[];
+  const details=showRegistration?sessions.map((session,i)=>session.slot+' '+statuses[i]).join('，'):'';
   const dots=el('span',{class:'date-dots','aria-hidden':'true'},...statuses.map(status=>
    el('span',{class:'date-dot '+({出席:'attendance-yes',請假:'attendance-leave',尚未登記:'attendance-pending'}[status]||'attendance-na')})
   ));
   return el('button',{
    type:'button',class:'training-date'+(date===day?' selected':''),'aria-pressed':String(date===day),
-   'aria-label':date+' 星期'+weekday+'，'+details,
+   'aria-label':date+' 星期'+weekday+(details?'，'+details:''),
    click:()=>{day=date;slot=sessions[0]?.id||'';select()}
-  },el('span',{class:'date-label'},date.slice(5),el('span',{class:isTrainingHoliday(date)?'date-holiday':''},'（',el('b',{class:'date-weekday',text:weekday}),'）')),dots);
+  },el('span',{class:'date-label'},date.slice(5),el('span',{class:isTrainingHoliday(date)?'date-holiday':''},'（',el('b',{class:'date-weekday',text:weekday}),'）')),showRegistration?dots:null);
  }));
 }
 function registrationState(session,record){
