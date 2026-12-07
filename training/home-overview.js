@@ -1,14 +1,26 @@
-function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin, openAnnouncement}) {
+function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin, openAnnouncement, visitor = data === null, openVisitorService}) {
  const member=data!==null;
  const model=data||{bound:[],sessions:[],roster:{},announcements:[]};
- const menu=el('nav',{class:'home-links','aria-label':'球隊首頁'},
+ const clubSite=assets+'../';
+ const visitorLink=(label,route)=>openVisitorService
+  ?btn(label,()=>openVisitorService(route))
+  :el('a',{href:entry+'?view='+route,text:label});
+ const publicSection=(label,id)=>el('a',{href:clubSite+'#'+id,target:'_blank',rel:'noopener',text:label});
+ const menu=visitor?el('nav',{class:'home-links','aria-label':'球隊首頁'},
+  publicSection('球隊介紹','why'),
+  publicSection('賽事成果','achievements'),
+  publicSection('球隊花絮','gallery'),
+  visitorLink('預約試訓','trial'),
+  visitorLink('聯絡球隊','contact'),
+  visitorLink('隊員綁定','bind'))
+ :el('nav',{class:'home-links','aria-label':'球隊首頁'},
   member?btn('訓練登記',()=>go('register')):el('a',{href:entry+'?view=register',text:'訓練登記'}),
   member?btn('出席名單',()=>go('roster')):el('a',{href:entry+'?view=roster',text:'出席名單'}),
   btn('球隊公告',()=>go('announcements')),
   btn('賽事行程',()=>go('events')),
   el('a',{href:'https://line.me/R/oaMessage/%40438aofpc/',target:'_blank',rel:'noopener',text:'聯絡球隊'}),
   el('a',{href:assets+'../',target:'_blank',rel:'noopener',text:'球隊官網'}));
- const artwork=el('img',{class:'home-art',src:assets+'menu/member-spartans.png',alt:''});
+ const artwork=el('img',{class:'home-art',src:assets+'menu/'+(visitor?'visitor-spartans.jpg':'member-spartans.png'),alt:''});
  const showArtwork=()=>menu.classList.add('art-ready');
  artwork.addEventListener('load',showArtwork);
  if(artwork.complete&&artwork.naturalWidth) showArtwork();
