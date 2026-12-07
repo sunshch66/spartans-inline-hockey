@@ -6,7 +6,6 @@
 header{background:linear-gradient(135deg,#132b1f,#0d1712);position:sticky;top:0;z-index:2;box-shadow:0 4px 18px #0005}
 header img{width:48px;height:48px}
 header h1{font-weight:800;letter-spacing:.04em}
-header small:first-child{color:#f5c542;font-size:10px;font-weight:800;letter-spacing:.14em}
 section{background:#161f1b;padding:16px;box-shadow:0 5px 18px #0002}
 h2{color:#f5c542}
 button{background:#1a2720}
@@ -21,7 +20,7 @@ input,select,textarea{background:#0f1613;border-color:#415749}
 .leave,.warn{background:#421d1d;color:#ffc0bd}
 #status:empty{display:none}
 #trial-form,#binding-code{scroll-margin-top:85px}
-#role-preview{display:block;margin-top:5px;color:#f5c542;min-height:44px}
+#role-preview{color:#f5c542}
 #role-preview[hidden]{display:none}
 #preview-dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0e1411}
 #preview-dialog[open]{display:flex;flex-direction:column}
@@ -147,19 +146,7 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a){padding:0;border:0;border-radius:0;background:transparent;color:transparent}
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
-.team-home-logo{
- display:grid;justify-items:center;align-content:center;gap:2px;flex:0 0 auto;
- min-width:52px;min-height:54px;padding:4px 8px;font-weight:700;touch-action:manipulation;
-}
-.team-home-logo > *{pointer-events:none}
-header .team-home-logo img{width:28px;height:28px;object-fit:contain}
-.team-home-label{font-size:12px;line-height:14px}
-.team-home-logo[aria-current="page"],.team-home-logo:active{
- background:var(--gold);color:var(--deep);border-color:#bd8d0c;opacity:1;
-}
-.team-home-logo:disabled{cursor:default}
-.team-home-logo:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-</style><link rel="stylesheet" href="home-overview.css?v=8"></head><body><header class="team-header"><button id="team-home-logo" class="team-home-logo" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""><span class="team-home-label">首頁</span></button><div class="team-brand"><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1></div><div class="team-account"><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="home-overview.js?v=6"></script><script src="training-registration.js?v=2"></script><script src="training-roster.js?v=1"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=9"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><small class="team-eyebrow">SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="home-overview.js?v=6"></script><script src="training-registration.js?v=2"></script><script src="training-roster.js?v=1"></script><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
 const API='https://script.google.com/macros/s/AKfycbz_MuAyecVx8EZgZiEroNAnYrFx4atqGNeaZ8CuJyufsJE_zHVLAX9izKJqSQwvgcCR/exec';
@@ -533,7 +520,7 @@ async function init(){
 $('role-preview').addEventListener('click',()=>{
  if(!data?.admin)return;
  const frame=$('preview-frame');
- const previewUrl='preview/family-registration.html?embedded=1&v=spacing';
+ const previewUrl='preview/family-registration.html?embedded=1&v=compact-header';
  if(frame.getAttribute('src')!==previewUrl)frame.src=previewUrl;
  $('preview-dialog').showModal();
 });
