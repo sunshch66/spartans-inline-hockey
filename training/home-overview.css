@@ -38,7 +38,7 @@ body > header.team-header :is(#role-preview,#show-preview):not([hidden]){
  margin:0;padding:var(--space-xs) var(--space-sm);font-size:12px;
  min-height:var(--control-height)
 }
-@media(max-width:359px){
+@media(max-width:299px){
  body > header.team-header{grid-template-columns:var(--control-height) minmax(0,1fr)}
  .team-header :is(#role-preview,#show-preview){grid-column:2;justify-self:start}
 }
