@@ -61,13 +61,15 @@ function nextTrainingCard(model,openTraining) {
  if(Number.isFinite(deadline.getTime())) panel.append(el('p',{class:'muted',text:'登記截止 '+deadline.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+(next.closed?' · 已截止':'')}));
  if(model.admin||model.coach){
   const counts=roster?.counts;
+  const all=btn('查看出席名單',()=>openTraining(next,null,'roster'));
   if(counts) {
-   panel.append(div('roster-filter-grid',
+   panel.append(div('roster-filter-grid home-roster-actions',
     ...[['登記出席','attend','出席'],['請假','leave','請假'],['未回覆','pending','尚未登記']].map(
-     ([label,key,filter])=>btn(label+' '+counts[key]+' 人',()=>openTraining(next,null,'roster',filter)))));
+     ([label,key,filter])=>btn(label+' '+counts[key]+' 人',()=>openTraining(next,null,'roster',filter))),all));
    if(counts.trial) panel.append(el('p',{class:'muted',text:'另有 '+counts.trial+' 位試訓球員登記出席'}));
+  } else {
+   panel.append(all);
   }
-  panel.append(btn('查看出席名單',()=>openTraining(next,null,'roster')));
  } else {
   const lines=div('home-lines',...model.bound.map(player=>{
    const record=roster?.list.find(item=>item.id===player.id);
