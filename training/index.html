@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>斯巴達曲棍球隊</title><link rel="icon" href="v7-test/logo.png"><script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script><style>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>斯巴達曲棍球隊</title><link rel="icon" href="v7-test/logo.png"><style>
 :root{--bg:#fcfaf4;--green:#236240;--deep:#16422a;--gold:#e4ac15;--pale:#fdf6e2;--mint:#ebf3ee;--red:#9e1b1a;--ink:#29332d;--muted:#5a6961;--line:#dce3df}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,'Microsoft JhengHei',sans-serif}header{background:var(--mint);border-bottom:3px solid var(--gold);padding:12px 16px;display:flex;align-items:center;gap:12px}header img{width:58px;height:58px;object-fit:contain}h1{font-size:20px;margin:0;color:var(--deep)}small,.muted{color:var(--muted);font-size:13px}main{max-width:620px;margin:auto;padding:12px 12px 40px}section{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}h2{font-size:18px;color:var(--deep);margin:0 0 12px}h3{font-size:16px;margin:10px 0;color:var(--green)}button,input,select,textarea{font:inherit}button{border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;background:var(--bg);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}button:disabled{opacity:.55;cursor:not-allowed}button.primary,button.selected{background:var(--gold);border-color:#bd8d0c;color:var(--deep);font-weight:700}button.good{background:var(--green);color:white}button.bad{background:var(--red);color:white}input,select,textarea{width:100%;padding:10px;border:1px solid #bfcac2;border-radius:9px;background:#fff;color:var(--ink);margin:4px 0 10px}label{display:block;font-size:14px;font-weight:600}textarea{min-height:84px}.grid{display:grid;gap:8px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}.grid>*{min-width:0}.full{width:100%;margin-top:8px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.card{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;overflow-wrap:anywhere}.slot{padding:9px 5px;text-align:left;display:flex;flex-direction:column;gap:5px;font-size:13px}.slot strong{font-size:15px}.slot.selected{background:var(--pale);outline:1px solid var(--gold)}.pill{display:block;border-radius:6px;padding:4px;text-align:center;font-size:12px;font-weight:700;background:#f0f2f0;color:var(--muted)}.att{color:var(--green);background:var(--mint)}.leave{color:var(--red);background:#fbeaea}.warn{background:#fbeaea;border:2px solid var(--red);color:var(--red);padding:12px;border-radius:10px;font-weight:700}.hint{background:var(--pale);padding:9px;border-radius:8px;font-size:14px}.big{font-size:26px;color:var(--deep);font-weight:750}.center{text-align:center}.roster{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line)}.number{background:var(--mint);color:var(--deep);font-size:18px;font-weight:800;text-align:center;padding:6px;border-radius:8px}#status{padding:10px;color:var(--muted)}.action{position:sticky;bottom:0;background:var(--bg);padding:8px 0}.nav{margin-top:12px}.nav button{font-weight:700}.danger{color:var(--red)}a{color:var(--green)}@media(max-width:365px){main{padding:8px}section{padding:10px}.grid{gap:5px}.slot{font-size:12px;padding:7px 4px}.slot strong{font-size:14px}}
 
 /* Club colors carried over from the original training page. */
@@ -134,7 +134,8 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .family-status .pill{margin:0;overflow-wrap:anywhere}
 .family-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .family-card{margin-top:8px}
-</style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在驗證 LINE 身分…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
+.nav>a{min-height:40px;display:grid;place-items:center;text-align:center;padding:4px;border:1px solid var(--line);border-radius:10px;color:var(--green);text-decoration:none}.nav>a.selected{background:var(--pale);font-weight:700}
+</style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
 const API='https://script.google.com/macros/s/AKfycbz_MuAyecVx8EZgZiEroNAnYrFx4atqGNeaZ8CuJyufsJE_zHVLAX9izKJqSQwvgcCR/exec';
@@ -268,12 +269,11 @@ function roster(){const s=current();const r=data.roster[slot];const root=sec('�
 function field(name,value='',type='text'){const n=el(type==='textarea'?'textarea':'input',type==='textarea'?{}:{type});n.value=value;return {node:el('label',{},name,n),get:()=>n.value}}
 function dropdown(name,items,value=''){const n=el('select',{},...items.map(x=>el('option',{value:Array.isArray(x)?x[0]:x,text:Array.isArray(x)?x[1]:x})));n.value=value||n.options[0]?.value||'';return{node:el('label',{},name,n),get:()=>n.value}}
 function form(title,fields,action,extra=()=>({})){const panel=sec(title,...Object.values(fields).map(x=>x.node),btn('確認儲存',()=>run(async()=>{await api(action,{...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.get()])),...extra()});msg('已儲存');if(data.admin&&view==='admin'){admin=await api('admin');render()}else await refresh()}),'primary full'));if(action==='trial')panel.id='trial-form';return panel}
-function announcementsPage(){
- const cards=data.announcements.map(x=>div('card',el('h3',{text:x.title}),el('p',{text:x.body})));
+function announcementsPage(announcements=data.announcements){
+ const cards=announcements.map(x=>div('card',el('h3',{text:x.title}),el('p',{text:x.body})));
  return sec('球隊公告',...(cards.length?cards:[txt('目前沒有公告')]));
 }
-function eventsPage(){
- const games=data.sessions.filter(s=>s.type==='比賽');
+function eventsPage(games=data.sessions.filter(s=>s.type==='比賽')){
  return sec('賽事行程',...(games.length?games.map(s=>div('card',el('h3',{text:s.date+' '+s.slot}),el('p',{text:[s.time,s.location,s.note,s.status==='取消'?'已取消':''].filter(Boolean).join('｜')}))):[txt('近期沒有已公布的比賽場次')]),el('p',{},el('a',{href:'../#achievements',text:'查看歷年賽事成果'})));
 }
 const familyOptions=[['查看','僅查看'],['代登','可代登記']];
@@ -358,11 +358,51 @@ if(module==='數據統計')return sec('歷史出席率',...a.stats.map(s=>div('c
 if(module==='球隊公告')return div('',form('新增公告',{title:field('標題'),body:field('內容','','textarea'),scope:dropdown('公開範圍',['公開','隊員'])},'announcement'),sec('公告列表',...a.announcements.map(({r})=>div('card',r[1]+'｜'+r[4],btn('下架',()=>run(async()=>{await api('hideAnnouncement',{id:r[0]});admin=await api('admin');render()}))))));
 if(module==='訊息通知')return noticePanel();if(module==='系統管理')return div('',form('新增教練',{uid:field('LINE ID'),name:field('姓名')},'addCoach'),form('同步單一帳號圖文選單',{uid:field('LINE ID')},'syncMenu'),sec('異動紀錄（最新30筆）',...a.audits.slice().reverse().map(({r})=>div('card',r[0]+'｜'+r[2]))));return sec('管理提醒',txt('選擇上方功能進入管理。'))}
 function noticePanel(){const kind=dropdown('通知類型',['一般','緊急']),message=field('通知內容','','textarea'),reason=field('緊急原因'),out=div('');const root=sec('人工通知｜不自動推播',kind.node,message.node,reason.node,txt('對象：所有有效正式及合訓家庭帳號，去除重複。','muted'),btn('查詢額度',()=>run(async()=>{const q=await api('quota');out.replaceChildren(div('hint','已用 '+q.used+'／'+q.limit+'；剩餘 '+q.remaining+'；緊急預留50則'))})),btn('預覽通知及額度',()=>run(async()=>{const p={kind:kind.get(),message:message.get()};const q=await api('previewNotice',p);out.replaceChildren(div(q.blocked?'warn':'hint','預計 '+q.count+' 則；發送後剩餘 '+q.after+' 則。'+(q.blocked?'禁止發送：超額或動用緊急保留。':'')));if(!q.blocked)out.append(btn('第二次確認發送',()=>run(async()=>{if(!confirm('確認人工發送 '+q.count+' 則？'))return;await api('sendNotice',{...p,nonce:q.nonce,confirm:true,reason:reason.get()});out.replaceChildren(div('hint','LINE 已接受發送請求'))}),'primary full'))}),'primary full'),out);return root}
+const publicViews = {announcements:'球隊公告', events:'賽事行程'};
+const lineEntry = 'https://liff.line.me/' + LIFF_ID;
+
+async function openPublicView(route) {
+  $('identity').textContent = publicViews[route];
+  $('nav').replaceChildren(
+    ...Object.entries(publicViews).map(([key,label]) =>
+      el('a', {href:'?public=' + key, class:key === route ? 'selected' : '', text:label})),
+    el('a', {href:lineEntry + '?view=' + route, text:'隊員登入'}));
+  msg('正在載入' + publicViews[route] + '…');
+  const result = await fetch(API + '?public=' + route);
+  if (!result.ok) throw Error('暫時無法載入球隊資訊，請稍後再試。');
+  const payload = await result.json();
+  if (!payload.ok) throw Error(payload.error);
+  $('app').replaceChildren(route === 'announcements'
+    ? announcementsPage(payload.data.announcements)
+    : eventsPage(payload.data.sessions));
+  msg('');
+}
+
+function loadLineSdk() {
+  return new Promise((resolve, reject) => {
+    const sdk = el('script', {src:'https://static.line-scdn.net/liff/edge/2/sdk.js'});
+    sdk.onload = resolve;
+    sdk.onerror = () => reject(Error('暫時無法連線到 LINE，請稍後重試。'));
+    document.head.append(sdk);
+  });
+}
+
 async function init(){
+ const publicRoute = new URLSearchParams(location.search).get('public');
+ if (Object.hasOwn(publicViews, publicRoute)) {
+  try { await openPublicView(publicRoute); }
+  catch (error) {
+   msg(error.message,true);
+   $('app').replaceChildren(btn('重新整理',()=>location.reload()));
+  }
+  return;
+ }
  try{
+  await loadLineSdk();
   await liff.init({liffId:LIFF_ID});
   if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
   const route=new URLSearchParams(location.search).get('view');
+  msg('正在載入球隊資料…');
   await refresh();
   const canSeeRoster=data.bound.length>0||data.coach;
   const available={register:data.bound.length>0,roster:canSeeRoster,announcements:true,events:true};
