@@ -8,27 +8,27 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
   btn('賽事行程',()=>go('events')),
   el('a',{href:'https://line.me/R/oaMessage/%40438aofpc/',target:'_blank',rel:'noopener',text:'聯絡球隊'}),
   el('a',{href:assets+'../',target:'_blank',rel:'noopener',text:'球隊官網'}));
- const artwork=el('img',{class:'home-art',src:assets+'menu/member-color.png',alt:''});
+ const artwork=el('img',{class:'home-art',src:assets+'menu/member-spartans.png',alt:''});
  const showArtwork=()=>menu.classList.add('art-ready');
  artwork.addEventListener('load',showArtwork);
  if(artwork.complete&&artwork.naturalWidth) showArtwork();
  menu.prepend(artwork);
 
  const overview=div('home-overview');
- const next=member&&(model.bound.length||model.coach)?nextTrainingCard(model,openTraining):null;
- const detailsRegion=div('');
+ const next=member&&(model.bound.length||model.coach||model.admin)?nextTrainingCard(model,openTraining):null;
+ const detailsRegion=div('home-details');
  const root=div('',menu,overview,el('footer',{class:'home-foot',text:'SPARTANS INLINE HOCKEY'}));
  const showDetails=(details,status)=>{
   const cards=[];
-  if(member&&model.admin&&details) cards.push(homeAdminCard(details,openAdmin));
+  if(member&&model.admin&&(details?.pending||details?.actual)) cards.push(homeAdminCard(details,openAdmin));
   if(member&&!model.admin&&model.bound.length&&details?.history) cards.push(homeHistoryCard(details.history));
-  if(!member||(!model.bound.length&&!model.coach)){
+  if(!member||(!model.bound.length&&!model.coach&&!model.admin)){
    cards.push(sec('球隊服務',el('p',{text:member?'完成家庭或隊員綁定後即可查看訓練資訊。':'登入 LINE 後可查看隊員功能與訓練資訊。'}),
     member?btn(model.family?'家庭綁定':'隊員綁定',()=>go(model.family?'family':'public')):el('a',{href:entry+'?view=home',text:'隊員登入'})));
   }
   if(status==='loading') cards.push(el('p',{class:'muted',role:'status',text:'正在載入最新資訊…'}));
   if(status==='error') cards.push(sec('最新資訊暫時無法載入',btn('重試',load)));
-  const announcements=details?.announcements||model.announcements;
+  const announcements=details?.announcements||model.announcements||[];
   cards.push(homeAnnouncementsCard(announcements,go,openAnnouncement));
   cards.push(homeEventsCard(details?.events||model.sessions.filter(s=>s.type==='比賽'),go));
   detailsRegion.replaceChildren(...cards);
@@ -40,7 +40,8 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
  };
  if(next) overview.append(next);
  overview.append(detailsRegion);
- load();
+ if(loadDetails) load();
+ else showDetails(null,null);
  return root;
 }
 
