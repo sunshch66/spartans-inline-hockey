@@ -138,7 +138,29 @@ function snapshot(ps,s){if(!rows('場次名冊').some(x=>x.r[0]===s.id))eligible
 function state(a){const ps=players(),reg=registrations(),ss=sessions(),allowed=a.bound.length||a.coach;const dates=[...new Set(ss.filter(s=>s.date>=today()).map(s=>s.date))].slice(0,4);const visible=allowed?ss.filter(s=>dates.includes(s.date)&&(a.coach||a.bound.some(p=>trialAllowed(p,s)))):[];const roster={};visible.forEach(s=>{const list=eligible(ps,s).map(p=>{const r=reg.get(s.id+'|'+p.id);return {...p,status:r?.status||'尚未登記',note:a.coach||a.bound.some(b=>b.id===p.id&&b.canRegister)?r?.note||'':''}});const fixed=list.filter(p=>p.category!=='臨時試訓');roster[s.id]={counts:{attend:fixed.filter(p=>p.status==='出席').length,leave:fixed.filter(p=>p.status==='請假').length,pending:fixed.filter(p=>p.status==='尚未登記').length,trial:list.filter(p=>p.category==='臨時試訓'&&p.status==='出席').length},list:list.filter(p=>a.full||a.bound.some(b=>b.id===p.id))}});return {uid:a.uid,name:a.name,admin:a.admin,coach:a.coach,bound:a.bound,family:familyEnabled()?familyState({...a,admin:false}):null,sessions:visible,roster,announcements:rows('球隊公告').filter(x=>x.r[4]==='發布'&&(x.r[3]==='公開'||allowed)).map(x=>({title:x.r[1],body:x.r[2]})),trials:rows('試訓申請').filter(x=>x.r[1]===a.uid).map(x=>({id:x.r[0],name:x.r[2],status:x.r[9]}))}}
 function adminData(a){need(a.admin,'無管理權限');return {players:players(),sessions:sessions().slice(-250),families:rows('家庭綁定'),family:familyState(a),trials:rows('試訓申請'),announcements:rows('球隊公告'),coaches:rows('教練白名單'),audits:rows('異動紀錄').slice(-30),stats:stats()}}
 function stats(){const ss=new Map(sessions().map(s=>[s.id,s]));const out={};const att=rows('點名紀錄');const expected=rows('場次名冊');const groups={};expected.forEach(({r})=>(groups[r[0]] || (groups[r[0]] = [])).push(r));Object.entries(groups).forEach(([sid,list])=>{const s=ss.get(sid);if(!s||s.status==='取消'||s.date>today())return;const m=new Map(att.filter(x=>x.r[0]===sid).map(x=>[x.r[1],x.r[2]]));if(!list.every(r=>m.has(r[1])))return;list.filter(r=>r[5]!=='臨時試訓').forEach(r=>{const k=r[1]+'|'+s.date.slice(0,7);const v=out[k] || (out[k] = {name:r[2],month:s.date.slice(0,7),total:0,實到:0,遲到:0,缺席:0,請假:0});v.total++;v[m.get(r[1])]++})});return Object.values(out)}
-function doGet(){return response({ok:false,error:'請由 LINE 登入'})}
+function doGet(e) {
+  const view = e && e.parameter && e.parameter.public;
+  try {
+    if (view === 'announcements') {
+      const announcements = rows('球隊公告')
+        .filter(({r}) => r[3] === '公開' && r[4] === '發布')
+        .map(({r}) => ({title:r[1], body:r[2]}));
+      return response({ok:true, data:{announcements}});
+    }
+    if (view === 'events') {
+      const publishedIds = new Set((P().getProperty('PUBLIC_MATCH_SESSION_IDS') || '').split(/[\s,]+/).filter(Boolean));
+      const date = today();
+      const sessionsToShow = publishedIds.size ? sessions()
+        .filter(s => publishedIds.has(s.id) && s.type === '比賽' && s.date >= date && ['開放','OPEN','取消'].includes(s.status))
+        .map(({date,slot,time,location,status}) => ({date,slot,time,location,status})) : [];
+      return response({ok:true, data:{sessions:sessionsToShow}});
+    }
+    return response({ok:false,error:'請由 LINE 登入'});
+  } catch (error) {
+    console.error('公開球隊資訊讀取失敗', error.message);
+    return response({ok:false,error:'暫時無法載入球隊資訊，請稍後再試。'});
+  }
+}
 function response(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}
 function doPost(e){try{const p=JSON.parse(e.postData.contents);const u=verify(p.token);return response({ok:true,data:locked(()=>dispatch(access(u),p))})}catch(e){return response({ok:false,error:String(e.message||e)})}}
 function dispatch(a,p){const act=p.action;if(typeof act==='string'&&act.startsWith('family'))return familyAction(a,p);if(act==='state')return state(a);if(act==='admin')return adminData(a);if(act==='trial'){need(p.consent===true,'請同意個資用途');const name=text(p.name,60),age=text(p.age,30),contact=text(p.contact,60),phone=text(p.phone,30);need(name&&age&&contact&&phone,'請填寫必要資料');need(!rows('試訓申請').some(x=>x.r[1]===a.uid&&x.r[2]===name&&['待審核','核准'].includes(x.r[9])),'已有申請');append('試訓申請',[id(),a.uid,name,age,contact,phone,text(p.experience),text(p.equipment),text(p.date,30),'待審核','','',now()]);return true}
