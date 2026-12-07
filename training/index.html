@@ -312,7 +312,7 @@ function registrationState(session,record){
  return record.status||'尚未登記';
 }
 function slotCards(sessions){
- return el('div',{class:'training-slots',style:'--slot-count:'+Math.min(3,sessions.length)},
+ return el('div',{class:'training-slots'+(sessions.length===3?' is-triple':''),style:'--slot-count:'+Math.min(3,sessions.length)},
   ...sessions.map(session=>{
    const record=currentRecord(session.id);
    const counts=data.roster[session.id]?.counts;

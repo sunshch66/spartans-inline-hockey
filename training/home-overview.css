@@ -76,7 +76,7 @@ main :is(.roster,.training-slot-footer,.training-slots.is-single .training-slot-
 }
 main .roster{grid-template-columns:42px minmax(0,1fr) minmax(0,auto)}
 main .pill{font-size:14px;line-height:1.4}
-body:not(.home-page) main :is(button,.nav a),#preview-dialog .preview-bar button{
+body:not(.home-page) main button,#nav :is(button,a),#preview-dialog .preview-bar button{
  min-height:46px;border-width:2px;border-color:var(--overview-border);font-size:16px;line-height:1.35
 }
 body:not(.home-page) main button:not(.primary,.selected,.good,.bad,.is-current),
@@ -112,14 +112,13 @@ body:not(.home-page) main .training-slot{
 }
 body:not(.home-page) main .training-slot strong{font-size:17px}
 body:not(.home-page) main .training-slot :is(.training-time,.training-place,.training-location,.training-note){
- display:revert;font-size:15px;color:inherit
+ font-size:15px;color:inherit
 }
-body:not(.home-page) main .training-slot .training-icon-line{display:flex}
+body:not(.home-page) main .training-slot .training-place{display:block}
 body:not(.home-page) main .training-slot-count{font-size:14px}
 @media(max-width:420px){
  body:not(.home-page) main .training-slots.is-triple{
   grid-template-columns:repeat(2,minmax(0,1fr))
  }
  body:not(.home-page) main .training-slots.is-triple > :last-child{grid-column:1 / -1}
- body:not(.home-page) main .grid[style*="--cols:5"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
