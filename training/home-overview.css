@@ -16,11 +16,13 @@ body > header.team-header{
 .team-account #identity{min-width:0}
 .team-account button:not([hidden]){margin:0;padding:3px 8px;font-size:12px;min-height:44px}
 .home-page > main{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));padding-bottom:max(18px,env(safe-area-inset-bottom))}
-.home-overview{
+:root{
  --overview-surface:#1b2821;
  --overview-border:#869e8f;
  --overview-divider:#657e70;
  --overview-muted:#c9d7ce;
+}
+.home-overview{
  display:grid;gap:14px;margin-top:14px
 }
 .home-overview section{margin:0;padding:14px;border:2px solid var(--overview-border);background:var(--overview-surface)}
@@ -47,3 +49,77 @@ body > header.team-header{
 .home-line:last-child{border-bottom:0}
 .home-line time,.home-overview .muted{font-size:15px;color:var(--overview-muted)}
 .home-foot{padding:6px 0 0;text-align:center;color:var(--muted);font-size:14px}
+
+/* Use the homepage's contrast and spacing across LINE content pages. */
+body:not(.home-page) > main{
+ padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));
+ padding-bottom:max(18px,env(safe-area-inset-bottom))
+}
+main #app{min-width:0}
+body:not(.home-page) main section{
+ margin-block:14px;padding:clamp(10px,3vw,14px);border:2px solid var(--overview-border);
+ background:var(--overview-surface)
+}
+body:not(.home-page) main h2{font-size:18px;line-height:1.4}
+body:not(.home-page) main h3{font-size:17px;line-height:1.4}
+body:not(.home-page) main :is(.muted,small,.date-legend,.training-summary,.training-status-note){
+ font-size:15px;color:var(--overview-muted)
+}
+body:not(.home-page) main .hint{font-size:15px;border:1px solid var(--overview-border)}
+main :is(.card,.family-card){
+ border:2px solid var(--overview-divider);background:#17231d
+}
+main .card + .card{margin-top:10px}
+main .card :is(h2,h3):first-child{margin-top:0}
+main :is(.roster,.training-slot-footer,.training-slots.is-single .training-slot-count){
+ border-color:var(--overview-divider)
+}
+main .roster{grid-template-columns:42px minmax(0,1fr) minmax(0,auto)}
+main .pill{font-size:14px;line-height:1.4}
+body:not(.home-page) main :is(button,.nav a),#preview-dialog .preview-bar button{
+ min-height:46px;border-width:2px;border-color:var(--overview-border);font-size:16px;line-height:1.35
+}
+body:not(.home-page) main button:not(.primary,.selected,.good,.bad,.is-current),
+body:not(.home-page) main .nav a:not(.selected),#preview-dialog .preview-bar button{
+ background:#22352b
+}
+body:not(.home-page) main :is(.primary,.selected,.is-current){border-color:#f5c542}
+body:not(.home-page) main .nav a.selected{background:#f5c542;color:#102419}
+body:not(.home-page) main :is(button,a,input,textarea,select,summary):focus-visible,
+#preview-dialog .preview-bar button:focus-visible{
+ outline:3px solid #f5c542;outline-offset:2px
+}
+body:not(.home-page) main :is(input:not([type="checkbox"],[type="radio"]),select,textarea){
+ min-height:46px;min-width:0;border:2px solid var(--overview-border);font-size:16px
+}
+body:not(.home-page) main :is(select,input[type="date"],input[type="time"]){max-width:100%}
+body:not(.home-page) main :is(input[type="checkbox"],input[type="radio"]){
+ width:1.25rem;height:1.25rem;accent-color:#f5c542;vertical-align:middle
+}
+body:not(.home-page) main label{font-size:16px}
+body:not(.home-page) main .registration-notes summary{
+ min-height:44px;padding-block:10px;font-size:16px
+}
+body:not(.home-page) .registration-screen{gap:14px}
+body:not(.home-page) .registration-screen > section{margin:0}
+body:not(.home-page) .registration-screen > section:first-child{justify-content:flex-start;gap:8px}
+body:not(.home-page) main .player-strip{flex-wrap:wrap;overflow:visible}
+body:not(.home-page) main .player-strip button{flex:0 1 auto;min-width:0}
+body:not(.home-page) main .training-date{height:auto;min-height:49px;font-size:14px;padding-inline:2px}
+body:not(.home-page) main .training-date .date-label{white-space:normal}
+body:not(.home-page) main .training-slot{
+ font-size:14px;padding:8px;gap:5px;min-height:0
+}
+body:not(.home-page) main .training-slot strong{font-size:17px}
+body:not(.home-page) main .training-slot :is(.training-time,.training-place,.training-location,.training-note){
+ display:revert;font-size:15px;color:inherit
+}
+body:not(.home-page) main .training-slot .training-icon-line{display:flex}
+body:not(.home-page) main .training-slot-count{font-size:14px}
+@media(max-width:420px){
+ body:not(.home-page) main .training-slots.is-triple{
+  grid-template-columns:repeat(2,minmax(0,1fr))
+ }
+ body:not(.home-page) main .training-slots.is-triple > :last-child{grid-column:1 / -1}
+ body:not(.home-page) main .grid[style*="--cols:5"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
