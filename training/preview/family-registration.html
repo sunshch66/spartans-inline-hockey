@@ -175,7 +175,12 @@ body.registration-page{min-height:100vh;min-height:100dvh;display:flex;flex-dire
 .registration-screen .training-slots.is-triple .training-slot{padding-inline:clamp(4px,1.3vw,12px)}
 .training-slots.is-triple .training-slot .training-time{font-size:clamp(11px,2.8vw,15px);gap:2px;font-weight:650}
 .training-slots.is-triple .training-slot .training-time span:last-child{letter-spacing:-.015em}
-</style></head><body><header><img src="../v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="show-preview" type="button" hidden>換測試身分</button></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><section id="preview"><h2>角色預覽</h2><p class="muted">使用示範資料，切換模式後會重設本頁的操作紀錄。</p><div id="role-buttons" class="grid"></div><p id="role-note" class="muted"></p></section><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
+.team-home-logo{display:grid;place-items:center;flex:0 0 auto;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;border-radius:8px}
+.team-home-logo:disabled{opacity:1}
+.team-home-logo:not(:disabled):focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.home-links :is(button,a){display:grid;place-items:center;min-height:48px;padding:8px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--mint);color:var(--deep);font:inherit;font-weight:700;text-decoration:none}
+</style></head><body><header><button id="team-home-logo" class="team-home-logo" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../v7-test/logo.png" alt=""></button><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="show-preview" type="button" hidden>換測試身分</button></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><section id="preview"><h2>角色預覽</h2><p class="muted">使用示範資料，切換模式後會重設本頁的操作紀錄。</p><div id="role-buttons" class="grid"></div><p id="role-note" class="muted"></p></section><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const $=id=>document.getElementById(id);let data=null,admin=null,player='',day='',slot='',choice='',note='',view='register',busy=false;
 function el(tag,props={},...children){const n=document.createElement(tag);Object.entries(props).forEach(([k,v])=>{if(k==='class')n.className=v;else if(k==='style')n.style.cssText=v;else if(k==='click')n.addEventListener('click',v);else if(k==='change')n.addEventListener('change',v);else if(k==='input')n.addEventListener('input',v);else if(k==='text')n.textContent=v;else if(k==='value')n.value=v;else if(k==='disabled')n.disabled=v;else n.setAttribute(k,v)});children.flat().filter(x=>x!==null&&x!==undefined).forEach(x=>n.append(x instanceof Node?x:document.createTextNode(String(x))));return n}
@@ -228,7 +233,28 @@ async function run(f){if(busy)return;busy=true;try{await f()}catch(e){msg(e.mess
 async function refresh(){data=await api('state');$('identity').textContent=data.name||'LINE 隊員';if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot){return data.roster[id]?.list.find(p=>p.id===player)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';render()}
 function nav(){const n=$('nav');n.replaceChildren();if(data.bound.length||data.coach){n.append(btn('訓練登記',()=>{view='register';render()},view==='register'?'selected':''),btn('出席名單',()=>{view='roster';render()},view==='roster'?'selected':''))}n.append(btn('球隊服務',()=>{view='public';render()},view==='public'?'selected':''));if(data.coach)n.append(btn('教練點名',()=>{view='coach';render()}));if(data.admin)n.append(btn('管理中心',()=>run(async()=>{admin=await api('admin');view='admin';render()}),view==='admin'?'selected':''))}
-function render(){nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
+function showMemberPage(page) {
+ msg('');
+ if (page==='register'&&!data.bound.length) {
+  view='public';
+  msg('請先完成隊員綁定。');
+ } else if (page==='roster'&&!data.bound.length&&!data.coach) {
+  view='public';
+  msg('完成隊員綁定後即可查看出席名單。');
+ } else {
+  view=page;
+ }
+ render();
+ window.scrollTo(0,0);
+}
+function homePage() {
+ return sec('球隊首頁',div('home-links',
+  btn('訓練登記',()=>showMemberPage('register')),btn('出席名單',()=>showMemberPage('roster')),
+  btn('球隊公告',()=>showMemberPage('announcements')),btn('賽事行程',()=>showMemberPage('events')),
+  el('a',{href:'https://line.me/R/oaMessage/%40438aofpc/',target:'_blank',rel:'noopener',text:'聯絡球隊'}),
+  el('a',{href:'../../',target:'_blank',rel:'noopener',text:'球隊官網'})));
+}
+function render(){const logo=$('team-home-logo');logo.disabled=view==='home';logo.onclick=()=>showMemberPage('home');nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home')a.append(homePage());else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
 function statePill(status){
  const tone={出席:'att',請假:'leave',尚未登記:'pending'};
  return txt(status||'尚未登記','pill '+(tone[status||'尚未登記']||'neutral'));
