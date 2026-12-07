@@ -7,6 +7,11 @@ const rosterFilters=[
 let rosterFilter='';
 let rosterCheckIn=null;
 
+function attendanceStart(session){
+ const time=(session.time||'').match(/^([0-2]\d:[0-5]\d)/)?.[1]||'';
+ return {time,started:!!(time&&Date.parse(session.date.replaceAll('/','-')+'T'+time+':00+08:00')<=Date.now())};
+}
+
 const rosterHeader=document.querySelector('header');
 if(rosterHeader&&typeof ResizeObserver==='function'){
  new ResizeObserver(()=>{
@@ -22,21 +27,27 @@ function rosterCheckInSummary(records){
 }
 
 function rosterCheckInSection(session){
- const start=(session.time||'').match(/^([0-2]\d:[0-5]\d)/)?.[1];
- const started=start&&Date.parse(session.date.replaceAll('/','-')+'T'+start+':00+08:00')<=Date.now();
+ const {started}=attendanceStart(session);
  if(session.status==='取消')return null;
  if(!started)return div('roster-check-in',el('h3',{text:'出缺狀況'}),txt('場次開始後可查看現場點名','muted'));
  const result=rosterCheckIn?.id===session.id?rosterCheckIn:null;
- return div('roster-check-in',el('h3',{text:'出缺狀況'}),
-  result?div('',txt(result.finalized?'本場點名已確認':'本場點名尚未確認','muted'),
-   rosterCheckInSummary(result.records)):btn('載入現場點名',()=>run(async()=>{
-   msg('');
+ const feedback=el('p',{class:'muted',role:'status'});
+ const load=btn('載入現場點名',()=>run(async()=>{
+  feedback.textContent='載入現場點名中…';
+  load.disabled=true;
+  try{
    const progress=await api('attendanceView',{sessionId:session.id,includeProgress:true});
    if(view==='roster'&&slot===session.id){
     rosterCheckIn={id:session.id,...progress};
     render();
    }
-  })));
+  }catch(error){
+   feedback.textContent='載入失敗：'+error.message+'。可重新載入。';
+  }finally{load.disabled=false}
+ }));
+ return div('roster-check-in',el('h3',{text:'出缺狀況'}),
+  result?div('',txt(result.finalized?'本場點名已確認':'本場點名尚未確認','muted'),
+   result.records.length?rosterCheckInSummary(result.records):txt('本場沒有應點球員','muted')):div('',load,feedback));
 }
 
 function roster(){
@@ -79,7 +90,7 @@ function roster(){
   for(const category of ['正式球員','外隊合訓','臨時試訓']){
    const players=entries.filter(p=>p.category===category);
    if(!players.length)continue;
-   root.append(el(headingTag,{text:category}));
+   root.append(el(headingTag,{class:headingTag==='h4'?'roster-category':'',text:category}));
    for(const p of players){
     const status=p.status||'尚未登記';
     const badge=statePill(status);
@@ -95,12 +106,13 @@ function roster(){
   const regular=list.filter(p=>p.category!=='臨時試訓');
   for(const [value,label] of rosterFilters.slice(1)){
    const members=regular.filter(p=>(p.status||'尚未登記')===value);
-   root.append(el('h3',{text:label+' '+members.length+' 人'}));
+   if(!members.length)continue;
+   root.append(el('h3',{class:'roster-status-heading',text:label+' '+members.length+' 人'}));
    renderPlayers(members,'h4');
   }
   const other=regular.filter(p=>p.status&&!rosterFilters.some(([value])=>value===p.status));
   if(other.length){
-   root.append(el('h3',{text:'其他登記狀態'}));
+   root.append(el('h3',{class:'roster-status-heading',text:'其他登記狀態'}));
    renderPlayers(other,'h4');
   }
   renderPlayers(list.filter(p=>p.category==='臨時試訓'),'h3');
@@ -117,8 +129,15 @@ function staffAttendance(manage=false){
  const choices=data.sessions.map(s=>[s.id,s.date+' '+s.slot]);
  const selected=dropdown('選擇場次',choices,slot);
  const content=div('');
- const root=sec(title,selected.node,content);
+ const loadButton=btn('載入本場名單',load,'primary full');
+ const selectInput=selected.node.querySelector('select');
+ const root=sec(title,selected.node,loadButton,content);
+ function lockControls(locked){
+  loadButton.disabled=locked;
+  selectInput.disabled=locked;
+ }
  if(!choices.length){
+  loadButton.disabled=true;
   content.append(txt('目前沒有場次','muted'));
   return root;
  }
@@ -127,17 +146,26 @@ function staffAttendance(manage=false){
   const session=data.sessions.find(s=>s.id===sid);
   return run(async()=>{
    msg('');
-   const start=(session?.time||'').match(/^([0-2]\d:[0-5]\d)/)?.[1];
-   if(!session||!start||session.status==='取消'||
-      Date.parse(session.date.replaceAll('/','-')+'T'+start+':00+08:00')>Date.now()){
-    content.replaceChildren(txt('場次開始後即可點名。請選擇已開始的場次。','muted'));
-    return;
-   }
-   const result=await api('attendanceView',{sessionId:sid,includeProgress:true});
-   if(root.isConnected&&selected.get()===sid)showSession(session,result);
+   lockControls(true);
+   content.replaceChildren(el('p',{class:'muted',role:'status',text:'正在載入場次名單…'}));
+   try{
+    if(!session)throw Error('請先選擇場次');
+    if(session.status==='取消'){
+     content.replaceChildren(txt('此場次已取消','muted'));
+     return;
+    }
+    const result=await api('attendanceView',{sessionId:sid,includeProgress:true});
+    if(root.isConnected&&selected.get()===sid)showSession(session,result);
+   }catch(error){
+    if(root.isConnected)content.replaceChildren(el('p',{class:'muted',role:'alert',
+     text:'載入名單失敗：'+error.message+'。可重新載入。'}));
+   }finally{lockControls(false)}
   });
  }
- function showSession(session,{records,finalized}){
+ function showSession(session,{records,finalized,started,startTime}){
+  const start=attendanceStart(session);
+  const hasStarted=started??start.started;
+  const time=startTime??start.time;
   const changes=new Map();
   const statusOf=p=>changes.get(p.id)||p.actual;
   const pending=()=>records.reduce((n,p)=>n+Number(!statusOf(p)),0);
@@ -146,13 +174,15 @@ function staffAttendance(manage=false){
   const list=div('');
   const search=manage?el('input',{type:'search',placeholder:'搜尋球員姓名或背號','aria-label':'搜尋球員姓名或背號',
    input:()=>drawPlayers()}):null;
-  const canEdit=manage||!finalized;
+  const canEdit=hasStarted&&(manage||!finalized);
   const save=btn(manage&&finalized?'儲存修正':'儲存已點名',()=>commit(finalized?'confirm':'draft'),'primary full',true);
-  const confirm=manage&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
+  const confirm=manage&&canEdit&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
   function updateProgress(){
    const left=pending();
-   progress.textContent=finalized?'本場點名已確認':left?'還有 '+left+' 人待點名':'本場已點齊，待管理員確認';
-   summary.replaceChildren(rosterCheckInSummary(records.map(p=>({actual:statusOf(p)}))));
+   progress.textContent=!records.length?'本場沒有應點球員':!hasStarted
+    ?(time?'本場 '+time+' 開始，目前可查看名單，開訓後可儲存點名。':'本場未設定有效開始時間，目前可查看名單。')
+    :finalized?'本場點名已確認':left?'還有 '+left+' 人待點名':'本場已點齊，待管理員確認';
+   if(hasStarted&&records.length)summary.replaceChildren(rosterCheckInSummary(records.map(p=>({actual:statusOf(p)}))));
    save.disabled=!changes.size;
    if(confirm)confirm.disabled=left>0||!records.length;
   }
@@ -168,16 +198,17 @@ function staffAttendance(manage=false){
       updateProgress();
      }}));
     return div('card',el('strong',{text:p.name}),txt('｜事前：'+p.planned),
-     grid(4,...buttons));
+     hasStarted?grid(4,...buttons):null);
    }));
-   if(!matches.length)list.append(txt(records.length?'沒有符合的球員':'本場沒有應點球員','muted'));
+   if(records.length&&!matches.length)list.append(txt('沒有符合的球員','muted'));
   }
   function commit(mode){
    return run(async()=>{
     const items=records.filter(p=>mode==='confirm'||changes.has(p.id))
      .map(p=>({id:p.id,status:statusOf(p),previous:p.actual||''}));
-    if(!items.length&&mode!=='confirm')return;
+    if(!canEdit||(!items.length&&mode!=='confirm'))return;
     if(mode==='confirm'&&(pending()||!records.length))return;
+    lockControls(true);
     content.inert=true;
     try{
      await api('attendanceSave',{sessionId:session.id,mode,items});
@@ -187,7 +218,7 @@ function staffAttendance(manage=false){
       showSession(session,updated);
       msg(mode==='confirm'?'本場點名已確認':'已儲存本次點名');
      }
-    }finally{content.inert=false}
+    }finally{content.inert=false;lockControls(false)}
    });
   }
   updateProgress();
@@ -196,14 +227,15 @@ function staffAttendance(manage=false){
    canEdit?save:null,confirm));
  }
  selected.node.addEventListener('change',load);
- root.insertBefore(btn('載入本場名單',load,'primary full'),content);
  if(manage&&slot&&selected.get()===slot)queueMicrotask(()=>{if(root.isConnected)load()});
  return root;
 }
 
 function previewAttendance(action,p,demo,record){
  const records=record.list.map(x=>({...x,planned:x.status||'尚未登記',actual:x.actual||''}));
- if(action==='attendanceView')return p.includeProgress?{records,finalized:!!record.finalized}:records;
+ const {started,time:startTime}=attendanceStart(demo.sessions.find(s=>s.id===p.sessionId));
+ if(action==='attendanceView')return p.includeProgress?{records,finalized:!!record.finalized,started,startTime}:records;
+ if(!started)throw Error('尚未開始訓練，無法儲存點名');
  if(record.finalized&&!demo.admin)throw Error('本場已確認，請由管理員修正');
  if(p.mode==='confirm'&&!demo.admin)throw Error('僅管理員可以確認本場點名');
  const items=new Map(p.items.map(x=>[x.id,x.status]));
