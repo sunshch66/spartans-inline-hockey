@@ -20,7 +20,7 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
  const root=div('',menu,overview,el('footer',{class:'home-foot',text:'SPARTANS INLINE HOCKEY'}));
  const showDetails=(details,status)=>{
   const cards=[];
-  if(member&&model.admin&&(details?.pending||details?.actual)) cards.push(homeAdminCard(details,openAdmin));
+  if(member&&model.admin) cards.push(homeAdminCard(details,openAdmin));
   if(member&&!model.admin&&model.bound.length&&details?.history) cards.push(homeHistoryCard(details.history));
   if(!member||(!model.bound.length&&!model.coach&&!model.admin)){
    cards.push(sec('球隊服務',el('p',{text:member?'完成家庭或隊員綁定後即可查看訓練資訊。':'登入 LINE 後可查看隊員功能與訓練資訊。'}),
@@ -82,12 +82,16 @@ function nextTrainingCard(model,openTraining) {
  return panel;
 }
 function homeAdminCard(details,openAdmin) {
- const pending=details.pending;
- const actual=details.actual;
- return sec('管理待辦',pending?div('home-lines',
-  div('home-line',el('span',{text:'待審核試訓 '+pending.trials+' 件'}),btn('查看',()=>openAdmin('試訓審核'))),
-  div('home-line',el('span',{text:'待審核家庭綁定 '+pending.family+' 件'}),btn('查看',()=>openAdmin('家庭綁定')))):null,
-  actual?el('p',{text:'最近完成點名 '+actual.date+' '+actual.slot+'｜實到 '+actual.present+'、遲到 '+actual.late+'、缺席 '+actual.absent+'、請假 '+actual.leave}):el('p',{class:'muted',text:'目前沒有已完成的訓練點名。'}));
+ const pending=details?.pending;
+ const actual=details?.actual;
+ return sec('管理總覽',
+  div('home-lines',
+   div('home-line',el('span',{text:'訓練出席與點名'}),btn('查看出席狀況',()=>openAdmin('出席管理'),'primary')),
+   div('home-line',el('span',{text:'訓練場次與時間'}),btn('管理場次',()=>openAdmin('場次管理')))),
+  pending?div('home-lines',
+   div('home-line',el('span',{text:'待審核試訓 '+pending.trials+' 件'}),btn('查看試訓',()=>openAdmin('試訓審核'))),
+   div('home-line',el('span',{text:'待審核家庭綁定 '+pending.family+' 件'}),btn('查看綁定',()=>openAdmin('家庭綁定')))):null,
+  actual?el('p',{text:'最近完成點名 '+actual.date+' '+actual.slot+'｜實到 '+actual.present+'、遲到 '+actual.late+'、缺席 '+actual.absent+'、請假 '+actual.leave}):null);
 }
 function homeHistoryCard(history) {
  return sec('近期出席紀錄',...history.map(player=>div('home-line',div('',el('strong',{text:player.name}),
