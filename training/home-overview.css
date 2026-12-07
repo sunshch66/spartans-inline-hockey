@@ -76,7 +76,7 @@ main :is(.roster,.training-slot-footer,.training-slots.is-single .training-slot-
 }
 main .roster{grid-template-columns:42px minmax(0,1fr) minmax(0,auto)}
 main .pill{font-size:14px;line-height:1.4}
-body:not(.home-page) main button,#nav :is(button,a),#preview-dialog .preview-bar button{
+body:not(.home-page) main button,body:not(.home-page) #nav :is(button,a),#preview-dialog .preview-bar button{
  min-height:46px;border-width:2px;border-color:var(--overview-border);font-size:16px;line-height:1.35
 }
 body:not(.home-page) main button:not(.primary,.selected,.good,.bad,.is-current),
