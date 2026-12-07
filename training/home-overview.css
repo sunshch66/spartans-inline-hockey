@@ -1,0 +1,29 @@
+html{overflow-wrap:anywhere}
+body > header.team-header{
+ padding:7px max(12px,env(safe-area-inset-right)) 7px max(12px,env(safe-area-inset-left));
+ display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:9px;row-gap:4px;align-items:center
+}
+.team-header .team-crest{
+ width:44px;height:44px;min-height:44px;display:grid;place-items:center;
+ padding:0;border:0;border-radius:8px;background:transparent;touch-action:manipulation
+}
+.team-header .team-crest:disabled{opacity:1;cursor:default}
+.team-header .team-crest:not(:disabled):focus-visible{outline:2px solid var(--gold)}
+.team-header .team-crest img{width:40px;height:40px}
+.team-brand small{display:block;font-size:10px;letter-spacing:.09em;line-height:1.2}
+.team-brand h1{font-size:clamp(16px,4.2vw,20px);line-height:1.3;margin:2px 0 0}
+.team-account{grid-column:2;display:flex;justify-content:space-between;align-items:center;gap:4px 8px;flex-wrap:wrap}
+.team-account #identity{min-width:0}
+.team-account button:not([hidden]){margin:0;padding:3px 8px;font-size:12px;min-height:44px}
+.home-page > main{padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.home-overview{display:grid;gap:8px;margin-top:8px}
+.home-overview section{margin:0;padding:12px}
+.home-overview h2{margin-bottom:6px;font-size:16px}
+.home-overview p{margin:4px 0;font-size:14px}
+.home-overview button{min-height:44px}
+.home-lines{display:grid;gap:4px}
+.home-line{display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);min-width:0}
+.home-line:last-child{border-bottom:0}
+.home-line button{font-size:13px}
+.home-line time,.home-overview .muted{font-size:12px}
+.home-foot{padding:4px 0 0;text-align:center;color:var(--muted);font-size:12px}

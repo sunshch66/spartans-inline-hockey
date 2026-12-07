@@ -175,18 +175,6 @@ body.registration-page{min-height:100vh;min-height:100dvh;display:flex;flex-dire
 .registration-screen .training-slots.is-triple .training-slot{padding-inline:clamp(4px,1.3vw,12px)}
 .training-slots.is-triple .training-slot .training-time{font-size:clamp(11px,2.8vw,15px);gap:2px;font-weight:650}
 .training-slots.is-triple .training-slot .training-time span:last-child{letter-spacing:-.015em}
-.team-home-logo{
- display:grid;justify-items:center;align-content:center;gap:2px;flex:0 0 auto;
- min-width:52px;min-height:54px;padding:4px 8px;font-weight:700;touch-action:manipulation;
-}
-.team-home-logo > *{pointer-events:none}
-header .team-home-logo img{width:28px;height:28px;object-fit:contain}
-.team-home-label{font-size:12px;line-height:14px}
-.team-home-logo[aria-current="page"],.team-home-logo:active{
- background:var(--gold);color:var(--deep);border-color:#bd8d0c;opacity:1;
-}
-.team-home-logo:disabled{cursor:default}
-.team-home-logo:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .home-page > main{padding-inline:0}
 .home-page #nav{display:none}
 .home-links{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));aspect-ratio:3/2}
@@ -199,7 +187,7 @@ header .team-home-logo img{width:28px;height:28px;object-fit:contain}
 .home-links.art-ready :is(button,a){padding:0;border:0;border-radius:0;background:transparent;color:transparent}
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
-</style></head><body><header><button id="team-home-logo" class="team-home-logo" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../v7-test/logo.png" alt=""><span class="team-home-label">首頁</span></button><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="show-preview" type="button" hidden>換測試身分</button></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><section id="preview"><h2>角色預覽</h2><p class="muted">使用示範資料，切換模式後會重設本頁的操作紀錄。</p><div id="role-buttons" class="grid"></div><p id="role-note" class="muted"></p></section><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
+</style><link rel="stylesheet" href="../home-overview.css?v=1"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../v7-test/logo.png" alt=""></button><div class="team-brand"><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1></div><div class="team-account"><small id="identity">隊員服務</small><button id="show-preview" type="button" hidden>換測試身分</button></div></header><main><div id="status" role="status"></div><section id="preview"><h2>角色預覽</h2><p class="muted">使用示範資料，切換模式後會重設本頁的操作紀錄。</p><div id="role-buttons" class="grid"></div><p id="role-note" class="muted"></p></section><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="../home-overview.js?v=1"></script><script>
 'use strict';
 const $=id=>document.getElementById(id);let data=null,admin=null,player='',day='',slot='',choice='',note='',view='register',busy=false;
 function el(tag,props={},...children){const n=document.createElement(tag);Object.entries(props).forEach(([k,v])=>{if(k==='class')n.className=v;else if(k==='style')n.style.cssText=v;else if(k==='click')n.addEventListener('click',v);else if(k==='change')n.addEventListener('change',v);else if(k==='input')n.addEventListener('input',v);else if(k==='text')n.textContent=v;else if(k==='value')n.value=v;else if(k==='disabled')n.disabled=v;else n.setAttribute(k,v)});children.flat().filter(x=>x!==null&&x!==undefined).forEach(x=>n.append(x instanceof Node?x:document.createTextNode(String(x))));return n}
@@ -207,6 +195,12 @@ const div=(c,...x)=>el('div',{class:c},...x),txt=(t,c='')=>el('span',{class:c,te
 function msg(t,err=false){$('status').textContent=t;$('status').className=err?'warn':''}
 async function api(action,p={}){
  if(action==='state')return demo;
+ if(action==='homeDetails'){
+  const result={announcements:demo.announcements,events:demo.sessions.filter(s=>s.type==='比賽'),
+   history:demo.bound.map(player=>({name:player.name,records:[]}))};
+  if(demo.admin) result.pending={trials:0,family:0};
+  return result;
+ }
  if(action==='admin'&&demo.admin)return demoManagement;
  if(action==='attendanceView'&&demo.coach){
   const roster=demo.roster[p.sessionId];
@@ -249,7 +243,7 @@ async function api(action,p={}){
  throw Error('這項功能目前只在正式頁面提供');
 }
 async function run(f){if(busy)return;busy=true;try{await f()}catch(e){msg(e.message,true)}finally{busy=false}}
-async function refresh(){data=await api('state');$('identity').textContent=data.name||'LINE 隊員';if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
+async function refresh(){data=await api('state');homeDetailsRequest=null;$('identity').textContent=data.name||'LINE 隊員';if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot){return data.roster[id]?.list.find(p=>p.id===player)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';render()}
 function nav(){const n=$('nav');n.replaceChildren();if(data.bound.length||data.coach){n.append(btn('訓練登記',()=>{view='register';render()},view==='register'?'selected':''),btn('出席名單',()=>{view='roster';render()},view==='roster'?'selected':''))}n.append(btn('球隊服務',()=>{view='public';render()},view==='public'?'selected':''));if(data.coach)n.append(btn('教練點名',()=>{view='coach';render()}));if(data.admin)n.append(btn('管理中心',()=>run(async()=>{admin=await api('admin');view='admin';render()}),view==='admin'?'selected':''))}
 const homeButton=$('team-home-logo');
@@ -273,18 +267,48 @@ function showMemberPage(page) {
  render();
  window.scrollTo(0,0);
 }
+let homeDetailsRequest;
+function loadHomeDetails() {
+ if(!homeDetailsRequest) homeDetailsRequest=api('homeDetails').catch(error=>{
+  homeDetailsRequest=null;
+  throw error;
+ });
+ return homeDetailsRequest;
+}
+function showHomeAnnouncement(item,publicView=false) {
+ const panel=sec(item.title,item.date?el('p',{class:'muted',text:item.date.slice(0,10)}):null,el('p',{text:item.body}));
+ panel.append(btn('查看全部公告',()=>showMemberPage('announcements')));
+ view='announcements';showMemberPage(view);
+ updateHomeButton(false);
+ document.body.classList.remove('home-page');
+ $('app').replaceChildren(panel);
+ msg('');
+ window.scrollTo(0,0);
+}
+function openHomeTraining(session,athlete,page) {
+ day=session.date;
+ slot=session.id;
+ if(athlete) player=athlete.id;
+ choice='';
+ note=currentRecord()?.note||'';
+ showMemberPage(page);
+}
+function openHomeAdmin(target) {
+ run(async()=>{
+  admin=await api('admin');
+  module=target;
+  showMemberPage('admin');
+ });
+}
 function homePage() {
- const grid=el('nav',{class:'home-links','aria-label':'球隊首頁'},
-  btn('訓練登記',()=>showMemberPage('register')),btn('出席名單',()=>showMemberPage('roster')),
-  btn('球隊公告',()=>showMemberPage('announcements')),btn('賽事行程',()=>showMemberPage('events')),
-  el('a',{href:'https://line.me/R/oaMessage/%40438aofpc/',target:'_blank',rel:'noopener',text:'聯絡球隊'}),
-  el('a',{href:'../../',target:'_blank',rel:'noopener',text:'球隊官網'}));
- const art=el('img',{class:'home-art',src:'../menu/member.jpg',alt:''});
- const showArtwork=()=>grid.classList.add('art-ready');
- art.addEventListener('load',showArtwork);
- if(art.complete&&art.naturalWidth) showArtwork();
- grid.prepend(art);
- return grid;
+ return teamHome({
+  data:data,
+  go:showMemberPage,
+  entry:'',assets:'../',
+  loadDetails:loadHomeDetails,
+  openTraining:openHomeTraining,openAdmin:openHomeAdmin,
+  openAnnouncement:item=>showHomeAnnouncement(item)
+ });
 }
 function render(){updateHomeButton(view==='home');document.body.classList.toggle('home-page',view==='home');nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home')a.append(homePage());else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
 function statePill(status){
@@ -491,12 +515,12 @@ function setRole(role){
  const isManager=role==='manager'||role==='super';
  const canCheckIn=role==='coach'||isManager;
  const visibleSessions=role==='visitor'?[]:role==='coach'?sessions.slice(0,2):sessions;
- demo={name:modes[role]+'測試中',bound:athletes.slice(0,parent?2:(role==='player'||role==='parent-single')?1:0),sessions:visibleSessions,roster:role==='visitor'?{}:roster,announcements:[{title:'示範公告',body:'請於訓練開始前抵達球場並備妥護具。'}],trials:[],coach:canCheckIn,admin:isManager};
+ demo={name:modes[role]+'測試中',bound:athletes.slice(0,parent?2:(role==='player'||role==='parent-single')?1:0),sessions:visibleSessions,roster:role==='visitor'?{}:roster,announcements:[{title:'訓練集合與護具提醒',date:now.toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}),body:'請於訓練開始前抵達球場並備妥護具。'}],trials:[],coach:canCheckIn,admin:isManager};
  demoManagement={players:athletes.map(p=>({...p,active:true})),sessions,trials:[]};
  admin=demoManagement;
  $('role-buttons').replaceChildren(...Object.entries(modes).map(([key,label])=>btn(label,()=>{setRole(key);$('preview').hidden=true;window.scrollTo(0,0)},role===key?'selected':'')));
  $('role-note').textContent={parent:'選擇示範小孩，分別登記。','parent-single':'直接為唯一綁定的小孩登記。',player:'替自己的示範球員登記。',coach:'只能查看與點名兩個指派的示範場次。',manager:'示範可管理場次與出席。',super:'這裡使用示範資料。要操作正式管理功能，請返回球隊頁面。',visitor:'可查看球隊資訊及試填申請。'}[role];
- player='';day='';slot='';module='';view=isManager?'admin':role==='coach'?'coach':role==='visitor'?'public':'register';
+ player='';day='';slot='';module='';view='home';
  msg('');
  refresh().catch(e=>msg(e.message,true));
 }
@@ -509,6 +533,6 @@ const embedded=previewParams.get('embedded')==='1';
 $('show-preview').hidden=embedded;
 $('show-preview').addEventListener('click',()=>$('preview').hidden=false);
 window.addEventListener('message',event=>{if(embedded&&event.source===window.parent&&event.data==='pick-training-role'){$('preview').hidden=false;window.scrollTo(0,0)}});
-$('preview').hidden=!!initialRole;
+$('preview').hidden=embedded||!!initialRole;
 setRole(Object.hasOwn(modes,initialRole)?initialRole:'player');
 </script></body></html>
