@@ -135,7 +135,10 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .family-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .family-card{margin-top:8px}
 .nav>a{min-height:40px;display:grid;place-items:center;text-align:center;padding:4px;border:1px solid var(--line);border-radius:10px;color:var(--green);text-decoration:none}.nav>a.selected{background:var(--pale);font-weight:700}
-</style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
+.home-return:not([hidden]){display:block;margin:0 0 6px;min-height:36px;padding:4px 10px;font-size:14px}
+.home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.home-links :is(button,a){display:grid;place-items:center;min-height:48px;padding:8px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--mint);color:var(--deep);font:inherit;font-weight:700;text-decoration:none}
+</style></head><body><header><img src="v7-test/logo.png" alt="斯巴達正式隊徽"><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><button id="home-return" type="button" class="home-return" hidden>⌂ 回球隊首頁</button><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
 const API='https://script.google.com/macros/s/AKfycbz_MuAyecVx8EZgZiEroNAnYrFx4atqGNeaZ8CuJyufsJE_zHVLAX9izKJqSQwvgcCR/exec';
@@ -147,8 +150,43 @@ async function api(action,p={}){if(!API.startsWith('https://script.google.com/')
 async function run(f){if(busy)return;busy=true;try{await f()}catch(e){msg(e.message,true)}finally{busy=false}}
 async function refresh(){data=await api('state');$('role-preview').hidden=!data.admin;$('identity').textContent=data.name||'LINE 隊員';if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';render()}
-function nav(){const n=$('nav');n.replaceChildren();if(data.bound.length||data.coach){n.append(btn('訓練登記',()=>{view='register';render()},view==='register'?'selected':''),btn('出席名單',()=>{view='roster';render()},view==='roster'?'selected':''))}n.append(btn('球隊服務',()=>{view='public';render()},view==='public'?'selected':''));if(data.coach)n.append(btn('教練點名',()=>{view='coach';render()}));if(data.admin)n.append(btn('管理中心',()=>run(async()=>{admin=await api('admin');view='admin';render()}),view==='admin'?'selected':''))}
-function render(){nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='family'&&data.family)a.append(familyHome());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
+function showMemberPage(page) {
+ msg('');
+ if (page === 'register' && !data.bound.length) {
+  view='public';
+  msg(data.family?'請從球隊服務開啟家庭綁定，或聯絡管理員。':'請先將隊員綁定代碼交給管理員。');
+ } else if (page === 'roster' && !data.bound.length && !data.coach) {
+  view='public';
+  msg('完成隊員綁定後即可查看出席名單。');
+ } else {
+  view=page;
+ }
+ render();
+ window.scrollTo(0,0);
+}
+function nav() {
+ const n=$('nav');
+ n.replaceChildren();
+ if(data.bound.length||data.coach) {
+  n.append(btn('訓練登記',()=>showMemberPage('register'),view==='register'?'selected':''),
+    btn('出席名單',()=>showMemberPage('roster'),view==='roster'?'selected':''));
+ }
+ n.append(btn('球隊服務',()=>showMemberPage('public'),view==='public'?'selected':''));
+ if(data.coach) n.append(btn('教練點名',()=>showMemberPage('coach')));
+ if(data.admin) n.append(btn('管理中心',()=>run(async()=>{admin=await api('admin');showMemberPage('admin')}),view==='admin'?'selected':''));
+}
+function homePage(member) {
+ const signedInEntry=(label,page)=>member
+  ? btn(label,()=>showMemberPage(page))
+  : el('a',{href:lineEntry+'?view='+page,text:label});
+ const infoEntry=(label,page)=>btn(label,()=>member?showMemberPage(page):openPublicView(page));
+ return sec('球隊首頁',div('home-links',
+  signedInEntry('訓練登記','register'),signedInEntry('出席名單','roster'),
+  infoEntry('球隊公告','announcements'),infoEntry('賽事行程','events'),
+  el('a',{href:'https://line.me/R/oaMessage/%40438aofpc/',target:'_blank',rel:'noopener',text:'聯絡球隊'}),
+  el('a',{href:'../',target:'_blank',rel:'noopener',text:'球隊官網'})));
+}
+function render(){const back=$('home-return');back.hidden=view==='home';back.onclick=()=>showMemberPage('home');nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home')a.append(homePage(true));else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='family'&&data.family)a.append(familyHome());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
 function statePill(status){
  const tone={出席:'att',請假:'leave',尚未登記:'pending'};
  return txt(status||'尚未登記','pill '+(tone[status||'尚未登記']||'neutral'));
@@ -361,21 +399,49 @@ function noticePanel(){const kind=dropdown('通知類型',['一般','緊急']),m
 const publicViews = {announcements:'球隊公告', events:'賽事行程'};
 const lineEntry = 'https://liff.line.me/' + LIFF_ID;
 
+const publicRequests = new Map();
+let publicPageRoute;
 async function openPublicView(route) {
-  $('identity').textContent = publicViews[route];
-  $('nav').replaceChildren(
+  publicPageRoute=route;
+  const back=$('home-return');
+  back.hidden=route==='home';
+  back.onclick=()=>openPublicView('home');
+  $('identity').textContent=publicViews[route]||'球隊服務';
+  $('nav').replaceChildren(...(route==='home'?[]:[
     ...Object.entries(publicViews).map(([key,label]) =>
-      el('a', {href:'?public=' + key, class:key === route ? 'selected' : '', text:label})),
-    el('a', {href:lineEntry + '?view=' + route, text:'隊員登入'}));
-  msg('正在載入' + publicViews[route] + '…');
-  const result = await fetch(API + '?public=' + route);
-  if (!result.ok) throw Error('暫時無法載入球隊資訊，請稍後再試。');
-  const payload = await result.json();
-  if (!payload.ok) throw Error(payload.error);
-  $('app').replaceChildren(route === 'announcements'
-    ? announcementsPage(payload.data.announcements)
-    : eventsPage(payload.data.sessions));
-  msg('');
+      btn(label,()=>openPublicView(key),key===route?'selected':'')),
+    el('a',{href:lineEntry+'?view='+route,text:'隊員登入'})
+  ]));
+  const app=$('app');
+  app.replaceChildren();
+  window.scrollTo(0,0);
+  if(route==='home') {
+    app.append(homePage(false));
+    msg('');
+    return;
+  }
+  msg('正在載入'+publicViews[route]+'…');
+  if(!publicRequests.has(route)) {
+    publicRequests.set(route,fetch(API+'?public='+route).then(async result=>{
+      if(!result.ok) throw Error('暫時無法載入球隊資訊，請稍後再試。');
+      const payload=await result.json();
+      if(!payload.ok) throw Error(payload.error);
+      return payload.data;
+    }).catch(error=>{
+      publicRequests.delete(route);
+      throw error;
+    }));
+  }
+  try {
+    const result=await publicRequests.get(route);
+    if(publicPageRoute!==route) return;
+    app.replaceChildren(route==='announcements'?announcementsPage(result.announcements):eventsPage(result.sessions));
+    msg('');
+  } catch(error) {
+    if(publicPageRoute!==route) return;
+    msg(error.message,true);
+    app.replaceChildren(btn('重試',()=>openPublicView(route)));
+  }
 }
 
 function loadLineSdk() {
@@ -389,12 +455,8 @@ function loadLineSdk() {
 
 async function init(){
  const publicRoute = new URLSearchParams(location.search).get('public');
- if (Object.hasOwn(publicViews, publicRoute)) {
-  try { await openPublicView(publicRoute); }
-  catch (error) {
-   msg(error.message,true);
-   $('app').replaceChildren(btn('重新整理',()=>location.reload()));
-  }
+ if (publicRoute==='home'||Object.hasOwn(publicViews,publicRoute)) {
+  await openPublicView(publicRoute);
   return;
  }
  try{
@@ -405,7 +467,7 @@ async function init(){
   msg('正在載入球隊資料…');
   await refresh();
   const canSeeRoster=data.bound.length>0||data.coach;
-  const available={register:data.bound.length>0,roster:canSeeRoster,announcements:true,events:true};
+  const available={home:true,register:data.bound.length>0,roster:canSeeRoster,announcements:true,events:true};
   view=Object.hasOwn(available,route)&&available[route]?route:data.bound.length?'register':'public';
   if(['trial','bind','contact'].includes(route))view='public';
   if(route==='bind'&&data.family)view='family';
