@@ -147,19 +147,8 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a){padding:0;border:0;border-radius:0;background:transparent;color:transparent}
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
-.team-home-logo{
- display:grid;justify-items:center;align-content:center;gap:2px;flex:0 0 auto;
- min-width:52px;min-height:54px;padding:4px 8px;font-weight:700;touch-action:manipulation;
-}
-.team-home-logo > *{pointer-events:none}
-header .team-home-logo img{width:28px;height:28px;object-fit:contain}
-.team-home-label{font-size:12px;line-height:14px}
-.team-home-logo[aria-current="page"],.team-home-logo:active{
- background:var(--gold);color:var(--deep);border-color:#bd8d0c;opacity:1;
-}
-.team-home-logo:disabled{cursor:default}
-.team-home-logo:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-</style></head><body><header><button id="team-home-logo" class="team-home-logo" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""><span class="team-home-label">首頁</span></button><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
+
+</style><link rel="stylesheet" href="home.css?v=overview"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1></div><div class="team-account"><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>預覽身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="home.js?v=overview"></script><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
 const API='https://script.google.com/macros/s/AKfycbz_MuAyecVx8EZgZiEroNAnYrFx4atqGNeaZ8CuJyufsJE_zHVLAX9izKJqSQwvgcCR/exec';
@@ -167,9 +156,9 @@ const $=id=>document.getElementById(id);let data=null,admin=null,player='',day='
 function el(tag,props={},...children){const n=document.createElement(tag);Object.entries(props).forEach(([k,v])=>{if(k==='class')n.className=v;else if(k==='style')n.style.cssText=v;else if(k==='click')n.addEventListener('click',v);else if(k==='change')n.addEventListener('change',v);else if(k==='input')n.addEventListener('input',v);else if(k==='text')n.textContent=v;else if(k==='value')n.value=v;else if(k==='disabled')n.disabled=v;else n.setAttribute(k,v)});children.flat().filter(x=>x!==null&&x!==undefined).forEach(x=>n.append(x instanceof Node?x:document.createTextNode(String(x))));return n}
 const div=(c,...x)=>el('div',{class:c},...x),txt=(t,c='')=>el('span',{class:c,text:t}),h=(t)=>el('h2',{text:t}),sec=(t,...x)=>el('section',{},h(t),...x),grid=(n,...x)=>el('div',{class:'grid',style:'--cols:'+n},...x),btn=(t,f,c='',disabled=false)=>el('button',{class:c,click:f,disabled,text:t});
 function msg(t,err=false){$('status').textContent=t;$('status').className=err?'warn':''}
-async function api(action,p={}){if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p})});const r=await res.json();if(!r.ok)throw Error(r.error||'操作失敗');return r.data}
+async function api(action,p={}){if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p})});const r=await res.json();if(!r.ok)throw Error(r.error||'操作失敗');if(!['state','homeDetails','admin'].includes(action)) homeDetailsRequest=null;return r.data}
 async function run(f){if(busy)return;busy=true;try{await f()}catch(e){msg(e.message,true)}finally{busy=false}}
-async function refresh(){data=await api('state');$('role-preview').hidden=!data.admin;$('identity').textContent=data.name||'LINE 隊員';if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
+async function refresh(renderView=true){data=await api('state');homeDetailsRequest=null;$('role-preview').hidden=!data.admin;$('identity').textContent=[data.name,data.admin?'管理員':data.coach?'教練':data.bound.length?(data.family?.some(link=>link.mode)?'家長':'隊員'):'未綁定'].filter(Boolean).join(' · ');if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';if(renderView)render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';render()}
 const homeButton=$('team-home-logo');
 function updateHomeButton(atHome) {
@@ -203,22 +192,48 @@ function nav() {
  if(data.coach) n.append(btn('教練點名',()=>showMemberPage('coach')));
  if(data.admin) n.append(btn('管理中心',()=>run(async()=>{admin=await api('admin');showMemberPage('admin')}),view==='admin'?'selected':''));
 }
+let homeDetailsRequest;
+function loadHomeDetails() {
+ if(!homeDetailsRequest) homeDetailsRequest=api('homeDetails').catch(error=>{
+  homeDetailsRequest=null;
+  throw error;
+ });
+ return homeDetailsRequest;
+}
+function showHomeAnnouncement(item,publicView=false) {
+ const panel=sec(item.title,item.date?el('p',{class:'muted',text:item.date.slice(0,10)}):null,el('p',{text:item.body}));
+ panel.append(btn('查看全部公告',()=>publicView?openPublicView('announcements'):showMemberPage('announcements')));
+ if(publicView) publicPageRoute='announcement-detail'; else showMemberPage('announcements');
+ updateHomeButton(false);
+ document.body.classList.remove('home-page');
+ $('app').replaceChildren(panel);
+ msg('');
+ window.scrollTo(0,0);
+}
+function openHomeTraining(session,athlete,page) {
+ day=session.date;
+ slot=session.id;
+ if(athlete) player=athlete.id;
+ choice='';
+ note=currentRecord()?.note||'';
+ showMemberPage(page);
+}
+function openHomeAdmin(target) {
+ run(async()=>{
+  admin=await api('admin');
+  module=target;
+  showMemberPage('admin');
+ });
+}
 function homePage(member) {
- const signedInEntry=(label,page)=>member
-  ? btn(label,()=>showMemberPage(page))
-  : el('a',{href:lineEntry+'?view='+page,text:label});
- const infoEntry=(label,page)=>btn(label,()=>member?showMemberPage(page):openPublicView(page));
- const grid=el('nav',{class:'home-links','aria-label':'球隊首頁'},
-  signedInEntry('訓練登記','register'),signedInEntry('出席名單','roster'),
-  infoEntry('球隊公告','announcements'),infoEntry('賽事行程','events'),
-  el('a',{href:'https://line.me/R/oaMessage/%40438aofpc/',target:'_blank',rel:'noopener',text:'聯絡球隊'}),
-  el('a',{href:'../',target:'_blank',rel:'noopener',text:'球隊官網'}));
- const art=el('img',{class:'home-art',src:'menu/member.jpg',alt:''});
- const showArtwork=()=>grid.classList.add('art-ready');
- art.addEventListener('load',showArtwork);
- if(art.complete&&art.naturalWidth) showArtwork();
- grid.prepend(art);
- return grid;
+ return teamHome({
+  data:member?data:null,
+  go:member?showMemberPage:openPublicView,
+  entry:lineEntry,assets:'',
+  loadDetails:member?loadHomeDetails:loadPublicHomeDetails,
+  openTraining:openHomeTraining,openAdmin:openHomeAdmin,
+  openAnnouncement:item=>showHomeAnnouncement(item,!member)
+ });
 }
 function render(){updateHomeButton(view==='home');document.body.classList.toggle('home-page',view==='home');nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home')a.append(homePage(true));else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='family'&&data.family)a.append(familyHome());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
 function statePill(status){
@@ -342,7 +357,7 @@ function field(name,value='',type='text'){const n=el(type==='textarea'?'textarea
 function dropdown(name,items,value=''){const n=el('select',{},...items.map(x=>el('option',{value:Array.isArray(x)?x[0]:x,text:Array.isArray(x)?x[1]:x})));n.value=value||n.options[0]?.value||'';return{node:el('label',{},name,n),get:()=>n.value}}
 function form(title,fields,action,extra=()=>({})){const panel=sec(title,...Object.values(fields).map(x=>x.node),btn('確認儲存',()=>run(async()=>{await api(action,{...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.get()])),...extra()});msg('已儲存');if(data.admin&&view==='admin'){admin=await api('admin');render()}else await refresh()}),'primary full'));if(action==='trial')panel.id='trial-form';return panel}
 function announcementsPage(announcements=data.announcements){
- const cards=announcements.map(x=>div('card',el('h3',{text:x.title}),el('p',{text:x.body})));
+ const cards=announcements.map(x=>div('card',el('h3',{text:x.title}),x.date?el('p',{class:'muted',text:x.date.slice(0,10)}):null,el('p',{text:x.body})));
  return sec('球隊公告',...(cards.length?cards:[txt('目前沒有公告')]));
 }
 function eventsPage(games=data.sessions.filter(s=>s.type==='比賽')){
@@ -435,6 +450,24 @@ const lineEntry = 'https://liff.line.me/' + LIFF_ID;
 
 const publicRequests = new Map();
 let publicPageRoute;
+function loadPublicDetails(route) {
+ if(!publicRequests.has(route)){
+  publicRequests.set(route,fetch(API+'?public='+route).then(async response=>{
+   if(!response.ok) throw Error('暫時無法載入球隊資訊，請稍後再試。');
+   const payload=await response.json();
+   if(!payload.ok) throw Error(payload.error);
+   return payload.data;
+  }).catch(error=>{
+   publicRequests.delete(route);
+   throw error;
+  }));
+ }
+ return publicRequests.get(route);
+}
+async function loadPublicHomeDetails() {
+ const [announcements,events]=await Promise.all([loadPublicDetails('announcements'),loadPublicDetails('events')]);
+ return {announcements:announcements.announcements,events:events.sessions};
+}
 async function openPublicView(route) {
   publicPageRoute=route;
   updateHomeButton(route==='home');
@@ -454,19 +487,8 @@ async function openPublicView(route) {
     return;
   }
   msg('正在載入'+publicViews[route]+'…');
-  if(!publicRequests.has(route)) {
-    publicRequests.set(route,fetch(API+'?public='+route).then(async result=>{
-      if(!result.ok) throw Error('暫時無法載入球隊資訊，請稍後再試。');
-      const payload=await result.json();
-      if(!payload.ok) throw Error(payload.error);
-      return payload.data;
-    }).catch(error=>{
-      publicRequests.delete(route);
-      throw error;
-    }));
-  }
   try {
-    const result=await publicRequests.get(route);
+    const result=await loadPublicDetails(route);
     if(publicPageRoute!==route) return;
     app.replaceChildren(route==='announcements'?announcementsPage(result.announcements):eventsPage(result.sessions));
     msg('');
@@ -498,10 +520,10 @@ async function init(){
   if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
   const route=new URLSearchParams(location.search).get('view');
   msg('正在載入球隊資料…');
-  await refresh();
+  await refresh(false);
   const canSeeRoster=data.bound.length>0||data.coach;
   const available={home:true,register:data.bound.length>0,roster:canSeeRoster,announcements:true,events:true};
-  view=Object.hasOwn(available,route)&&available[route]?route:data.bound.length?'register':'public';
+  view=Object.hasOwn(available,route)&&available[route]?route:'home';
   if(['trial','bind','contact'].includes(route))view='public';
   if(route==='bind'&&data.family)view='family';
   render();
@@ -534,7 +556,7 @@ async function init(){
 $('role-preview').addEventListener('click',()=>{
  if(!data?.admin)return;
  const frame=$('preview-frame');
- const previewUrl='preview/family-registration.html?embedded=1&v=illustrated-home';
+ const previewUrl='preview/family-registration.html?embedded=1&v=overview';
  if(frame.getAttribute('src')!==previewUrl)frame.src=previewUrl;
  $('preview-dialog').showModal();
 });
