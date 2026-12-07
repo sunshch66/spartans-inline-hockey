@@ -219,3 +219,11 @@ body:not(.home-page) main .registration-form .player-strip button{
 .registration-feedback{margin:0;padding:8px 10px;border:1px solid;border-radius:8px;font-weight:750;line-height:1.4}
 .registration-saved{background:#203d32;color:#c6f3de;border-color:#598774}
 .registration-failed{background:#421d1d;color:#ffc0bd;border-color:#a86460}
+
+/* Keep attendance status and category headings close to their player rows. */
+body:not(.home-page) main .roster-status-heading{
+ margin-block:12px 2px;line-height:1.25
+}
+body:not(.home-page) main .roster-category{
+ margin-block:4px 2px;font-size:15px;line-height:1.3
+}
