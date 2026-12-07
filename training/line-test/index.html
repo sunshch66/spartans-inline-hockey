@@ -708,7 +708,10 @@ async function startLineTest() {
   $('preview').hidden=true;
   msg('正在以 LINE 驗證測試身分…');
   await liff.init({liffId:TEST_LIFF_ID});
-  if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
+  if(!liff.isLoggedIn()){
+   liff.login({redirectUri:new URL('../?view=line-test',location.href).href});
+   return;
+  }
   await setRole(Object.hasOwn(modes,initialRole)?initialRole:'player');
   $('preview').hidden=!!initialRole;
  }catch(error){

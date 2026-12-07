@@ -486,7 +486,17 @@ function loadLineSdk() {
   });
 }
 
+function isLineMobileTestRoute(search) {
+ const params=new URLSearchParams(search);
+ const state=params.get('liff.state');
+ return params.get('view')==='line-test'
+  || state==='/line-test/'
+  || state==='?view=line-test'
+  || state==='/?view=line-test';
+}
+
 async function init(){
+ const requestedLineTest=isLineMobileTestRoute(location.search);
  const publicRoute = new URLSearchParams(location.search).get('public');
  if (publicRoute==='home'||Object.hasOwn(publicViews,publicRoute)) {
   await openPublicView(publicRoute);
@@ -495,7 +505,17 @@ async function init(){
  try{
   await loadLineSdk();
   await liff.init({liffId:LIFF_ID});
-  if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
+  const useLineTest=requestedLineTest||isLineMobileTestRoute(location.search);
+  if(!liff.isLoggedIn()){
+   const redirectUri=useLineTest?new URL('./?view=line-test',location.href).href:location.href;
+   liff.login({redirectUri});
+   return;
+  }
+  if(useLineTest){
+   msg('正在開啟 LINE 實機測試…');
+   location.replace(new URL('line-test/',location.href).href);
+   return;
+  }
   const route=new URLSearchParams(location.search).get('view');
   msg('正在載入球隊資料…');
   await refresh();
