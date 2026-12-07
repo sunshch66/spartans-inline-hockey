@@ -43,7 +43,8 @@ function roster(){
  const record=data.roster[slot];
  const staff=data.admin||data.coach;
  const selectedFilter=staff?rosterFilter:'';
- const root=sec('出席名單',dateButtons(!staff),grid(3,...sessionsForDay(day).map(s=>
+ const title=data.admin&&selectedFilter==='尚未登記'?'未登名單':'出席名單';
+ const root=sec(title,dateButtons(!staff),grid(3,...sessionsForDay(day).map(s=>
   el('button',{type:'button',text:s.slot,class:s.id===slot?'selected':'',
    'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}}))));
  if(!session)return root;
