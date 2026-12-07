@@ -22,6 +22,7 @@ function registrationAttendance(session,child) {
 }
 
 let registrationSave=null;
+let registrationReasonDraft=null;
 
 function registrationSaveResult(session,child){
  const result=registrationSave;
@@ -137,13 +138,33 @@ function reg(){
  const status=choice||saved;
  const blocked=session.closed||session.status==='取消'||!record;
  const validStatus=['出席','請假'].includes(status);
+ let reason=null;
+ if(data.admin&&!blocked){
+  if(registrationReasonDraft?.model!==data||registrationReasonDraft.sessionId!==session.id||
+     registrationReasonDraft.playerId!==child.id){
+   registrationReasonDraft={model:data,sessionId:session.id,playerId:child.id,value:''};
+  }
+  const draft=registrationReasonDraft;
+  reason=el('input',{type:'text',id:'registration-reason',required:'',maxlength:'200',
+   value:draft.value,disabled:saving,placeholder:'簡短說明這次代登的原因',
+   input:e=>{draft.value=e.target.value;e.target.setCustomValidity('')}});
+ }
+
  const savedLabel=familyMember
   ?'確認替 '+child.name+' 登記 '+sessionLabel+(validStatus?' '+status:'')
   :saved==='尚未登記'?'確認送出登記':'確認更新登記';
  const saveLabel=saving?'儲存中…':result?.state==='failed'?'重試 · '+savedLabel:savedLabel;
  const save=btn(saveLabel,()=>run(async()=>{
   const model=data;
-  const payload={sessionId:session.id,playerId:child.id,status,note};
+  const registrationReason=reason?.value.trim();
+  if(reason&&!registrationReason){
+   reason.setCustomValidity('請填寫代登記原因');
+   reason.reportValidity();
+   reason.focus();
+   return;
+  }
+  const payload={sessionId:session.id,playerId:child.id,status,note,
+   ...(reason?{reason:registrationReason}:{})};
   const attempt={model,sessionId:session.id,playerId:child.id,state:'saving',
    notesOpen:notes.closest('details').open,draft:payload};
   registrationSave=attempt;
@@ -156,6 +177,7 @@ function reg(){
    if(data===model&&view==='register')render();
    return;
   }
+  if(reason)registrationReasonDraft=null;
   updateRegistrationRoster(model,payload);
   attempt.state='saved';
   attempt.message=(familyMember?'已替 '+child.name+' 登記 ':'已登記 ')+sessionLabel+' '+status;
@@ -182,6 +204,8 @@ function reg(){
    render()},
    status===option?(option==='出席'?'good':'bad'):'',blocked||saving))),
   el('details',result?.notesOpen?{class:'registration-notes',open:''}:{class:'registration-notes'},el('summary',{text:'個人備註'+(note?'（已有）':'')}),notes),
+  reason?el('label',{class:'registration-reason',for:'registration-reason'},
+   el('span',{text:'代登記原因（必填）'}),reason):null,
   blockReason?div('hint',blockReason):null,feedback,save));
  return root;
 }
