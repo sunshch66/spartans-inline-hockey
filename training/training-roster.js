@@ -55,7 +55,9 @@ function roster(){
   return root;
  }
  if(session.note)root.append(el('p',{class:'muted',text:session.note}));
- const countLabel=(label,key)=>label+(key?' '+record.counts[key]+' 人':'');
+ const counts=record.counts;
+ const total=counts.attend+counts.leave+counts.pending;
+ const countLabel=(label,key)=>label+(key?' '+counts[key]+' 人':data.admin?' '+total+' 人':'');
  root.append(el('h3',{text:'事前登記'}),staff
   ?el('div',{class:'roster-filter-grid',role:'group','aria-label':'篩選事前登記'},
     ...rosterFilters.map(([value,label,key])=>el('button',{
@@ -72,21 +74,37 @@ function roster(){
  const list=record.list.filter(p=>!selectedFilter||
   (p.category!=='臨時試訓'&&(p.status||'尚未登記')===selectedFilter));
  if(!list.length)root.append(el('p',{class:'muted',text:selectedFilter?'此場次沒有符合篩選的球員':'目前沒有可顯示的球員'}));
+ const renderPlayers=(entries,headingTag)=>{
+  for(const category of ['正式球員','外隊合訓','臨時試訓']){
+   const players=entries.filter(p=>p.category===category);
+   if(!players.length)continue;
+   root.append(el(headingTag,{text:category}));
+   for(const p of players){
+    const status=p.status||'尚未登記';
+    const badge=statePill(status);
+    badge.textContent=rosterFilters.find(([value])=>value===status)?.[1]||status;
+    root.append(div('roster',txt(p.number||'—','number'),
+     div('',txt(p.name),el('div',{class:'muted',text:p.group})),
+     div('roster-player-status',badge,staff&&actual?
+      txt('點名 '+(actual.get(p.id)||'未點名'),'muted'):null)));
+   }
+  }
+ };
+ if(data.admin&&!selectedFilter){
+  const regular=list.filter(p=>p.category!=='臨時試訓');
+  for(const [value,label] of rosterFilters.slice(1)){
+   const members=regular.filter(p=>(p.status||'尚未登記')===value);
+   root.append(el('h3',{text:label+' '+members.length+' 人'}));
+   renderPlayers(members,'h4');
+  }
+  const other=regular.filter(p=>p.status&&!rosterFilters.some(([value])=>value===p.status));
+  if(other.length){
+   root.append(el('h3',{text:'其他登記狀態'}));
+   renderPlayers(other,'h4');
+  }
+  renderPlayers(list.filter(p=>p.category==='臨時試訓'),'h3');
+ }else renderPlayers(list,'h3');
  const checkIn=staff?rosterCheckInSection(session):null;
  if(checkIn)root.append(checkIn);
- for(const category of ['正式球員','外隊合訓','臨時試訓']){
-  const players=list.filter(p=>p.category===category);
-  if(!players.length)continue;
-  root.append(el('h3',{text:category}));
-  for(const p of players){
-   const status=p.status||'尚未登記';
-   const badge=statePill(status);
-   badge.textContent=rosterFilters.find(([value])=>value===status)?.[1]||status;
-   root.append(div('roster',txt(p.number||'—','number'),
-    div('',txt(p.name),el('div',{class:'muted',text:p.group})),
-    div('roster-player-status',badge,staff&&actual?
-     txt('點名 '+(actual.get(p.id)||'未點名'),'muted'):null)));
-  }
- }
  return root;
 }
