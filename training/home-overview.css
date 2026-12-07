@@ -193,7 +193,15 @@ body:not(.home-page) main .registration-form > .full{margin:0}
 body:not(.home-page) main .registration-screen :is(.training-dates,.training-slots){margin:0}
 body:not(.home-page) main .registration-schedule .hint{margin:0}
 .registration-form .training-summary{margin:0}
-.registration-form .player-strip{margin:0}
+body:not(.home-page) main .registration-form .player-strip{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0
+}
+body:not(.home-page) main .registration-form .player-strip button{
+ width:100%;min-height:44px;padding:var(--space-xs) var(--space-sm);font-size:1rem;
+ touch-action:manipulation
+}
+.registration-form .registration-reason{display:grid;gap:var(--space-xs);margin:0;font-weight:600}
+.registration-form .registration-reason input{min-height:44px;margin:0;font-weight:400}
 @media(max-width:359px){
  body:not(.home-page) main .registration-slots{grid-template-columns:minmax(0,1fr)}
 }
