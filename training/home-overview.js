@@ -62,7 +62,9 @@ function nextTrainingCard(model,openTraining) {
  if(model.admin||model.coach){
   const counts=roster?.counts;
   if(counts) {
-   panel.append(el('p',{text:'登記出席 '+counts.attend+' 人　請假 '+counts.leave+' 人　未回覆 '+counts.pending+' 人'}));
+   panel.append(div('roster-filter-grid',
+    ...[['登記出席','attend','出席'],['請假','leave','請假'],['未回覆','pending','尚未登記']].map(
+     ([label,key,filter])=>btn(label+' '+counts[key]+' 人',()=>openTraining(next,null,'roster',filter)))));
    if(counts.trial) panel.append(el('p',{class:'muted',text:'另有 '+counts.trial+' 位試訓球員登記出席'}));
   }
   panel.append(btn('查看出席名單',()=>openTraining(next,null,'roster')));
