@@ -177,32 +177,29 @@ body.registration-page{min-height:100vh;min-height:100dvh;display:flex;flex-dire
 .training-slots.is-triple .training-slot .training-time span:last-child{letter-spacing:-.015em}
 .team-home-logo{
  display:grid;justify-items:center;align-content:center;gap:2px;flex:0 0 auto;
- width:52px;min-height:58px;padding:2px 0;border:0;border-radius:8px;
- background:transparent;color:#ffe09a;touch-action:manipulation;
+ min-width:52px;min-height:54px;padding:4px 8px;font-weight:700;touch-action:manipulation;
 }
 .team-home-logo > *{pointer-events:none}
-.team-home-shield{
- --shield:polygon(50% 0,95% 12%,92% 54%,83% 72%,69% 88%,50% 100%,31% 88%,17% 72%,8% 54%,5% 12%);
- display:grid;place-items:center;position:relative;isolation:isolate;width:49px;height:44px;
- filter:drop-shadow(0 2px 2px #0009);
+header .team-home-logo img{width:28px;height:28px;object-fit:contain}
+.team-home-label{font-size:12px;line-height:14px}
+.team-home-logo[aria-current="page"],.team-home-logo:active{
+ background:var(--gold);color:var(--deep);border-color:#bd8d0c;opacity:1;
 }
-.team-home-shield::before,.team-home-shield::after{
- content:"";position:absolute;inset:0;clip-path:var(--shield);z-index:-1;
-}
-.team-home-shield::before{background:#efc663}
-.team-home-shield::after{inset:2px;background:linear-gradient(#284636,#0d1712)}
-.team-home-logo .team-home-shield img{width:36px;height:36px;object-fit:contain}
-.team-home-label{font-size:11px;font-weight:800;line-height:12px;letter-spacing:.08em}
-.team-home-logo:active .team-home-shield,.team-home-logo[aria-current="page"] .team-home-shield{
- filter:drop-shadow(0 0 4px #f2c75f)
-}
-.team-home-logo:active .team-home-shield::before,.team-home-logo[aria-current="page"] .team-home-shield::before{background:#ffe6a3}
-.team-home-logo:active .team-home-shield::after{background:#53603a}
-.team-home-logo:disabled{opacity:1;cursor:default}
+.team-home-logo:disabled{cursor:default}
 .team-home-logo:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.home-links :is(button,a){display:grid;place-items:center;min-height:48px;padding:8px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--mint);color:var(--deep);font:inherit;font-weight:700;text-decoration:none}
-</style></head><body><header><button id="team-home-logo" class="team-home-logo" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><span class="team-home-shield"><img src="../v7-test/logo.png" alt=""></span><span class="team-home-label">首頁</span></button><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="show-preview" type="button" hidden>換測試身分</button></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><section id="preview"><h2>角色預覽</h2><p class="muted">使用示範資料，切換模式後會重設本頁的操作紀錄。</p><div id="role-buttons" class="grid"></div><p id="role-note" class="muted"></p></section><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
+.home-page > main{padding-inline:0}
+.home-page #nav{display:none}
+.home-links{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));aspect-ratio:3/2}
+.home-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.home-links :is(button,a){
+ position:relative;display:grid;place-items:center;min-width:0;min-height:0;
+ text-align:center;text-decoration:none;touch-action:manipulation;font-weight:700
+}
+.home-links:not(.art-ready) :is(button,a){margin:2px;padding:4px;color:var(--ink);border:1px solid var(--line);border-radius:10px;background:var(--mint)}
+.home-links.art-ready :is(button,a){padding:0;border:0;border-radius:0;background:transparent;color:transparent}
+.home-links.art-ready :is(button,a):active{background:#0002}
+.home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
+</style></head><body><header><button id="team-home-logo" class="team-home-logo" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../v7-test/logo.png" alt=""><span class="team-home-label">首頁</span></button><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="show-preview" type="button" hidden>換測試身分</button></div></header><main><div id="status" role="status">正在驗證 LINE 身分…</div><section id="preview"><h2>角色預覽</h2><p class="muted">使用示範資料，切換模式後會重設本頁的操作紀錄。</p><div id="role-buttons" class="grid"></div><p id="role-note" class="muted"></p></section><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script>
 'use strict';
 const $=id=>document.getElementById(id);let data=null,admin=null,player='',day='',slot='',choice='',note='',view='register',busy=false;
 function el(tag,props={},...children){const n=document.createElement(tag);Object.entries(props).forEach(([k,v])=>{if(k==='class')n.className=v;else if(k==='style')n.style.cssText=v;else if(k==='click')n.addEventListener('click',v);else if(k==='change')n.addEventListener('change',v);else if(k==='input')n.addEventListener('input',v);else if(k==='text')n.textContent=v;else if(k==='value')n.value=v;else if(k==='disabled')n.disabled=v;else n.setAttribute(k,v)});children.flat().filter(x=>x!==null&&x!==undefined).forEach(x=>n.append(x instanceof Node?x:document.createTextNode(String(x))));return n}
@@ -277,13 +274,19 @@ function showMemberPage(page) {
  window.scrollTo(0,0);
 }
 function homePage() {
- return sec('球隊首頁',div('home-links',
+ const grid=el('nav',{class:'home-links','aria-label':'球隊首頁'},
   btn('訓練登記',()=>showMemberPage('register')),btn('出席名單',()=>showMemberPage('roster')),
   btn('球隊公告',()=>showMemberPage('announcements')),btn('賽事行程',()=>showMemberPage('events')),
   el('a',{href:'https://line.me/R/oaMessage/%40438aofpc/',target:'_blank',rel:'noopener',text:'聯絡球隊'}),
-  el('a',{href:'../../',target:'_blank',rel:'noopener',text:'球隊官網'})));
+  el('a',{href:'../../',target:'_blank',rel:'noopener',text:'球隊官網'}));
+ const art=el('img',{class:'home-art',src:'../menu/member.jpg',alt:''});
+ const showArtwork=()=>grid.classList.add('art-ready');
+ art.addEventListener('load',showArtwork);
+ if(art.complete&&art.naturalWidth) showArtwork();
+ grid.prepend(art);
+ return grid;
 }
-function render(){updateHomeButton(view==='home');nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home')a.append(homePage());else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
+function render(){updateHomeButton(view==='home');document.body.classList.toggle('home-page',view==='home');nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home')a.append(homePage());else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
 function statePill(status){
  const tone={出席:'att',請假:'leave',尚未登記:'pending'};
  return txt(status||'尚未登記','pill '+(tone[status||'尚未登記']||'neutral'));
