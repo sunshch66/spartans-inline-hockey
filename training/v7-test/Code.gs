@@ -135,26 +135,75 @@ function trialAllowed(p,s){return p.category!=='臨時試訓'||rows('試訓申�
 function registrations(){const m=new Map();rows('登記紀錄').forEach(({r,i})=>{if(r[11])m.set(r[1]+'|'+r[11],{row:i,sessionId:r[1],playerId:r[11],status:r[9],note:r[10],name:r[6]})});return m}
 function eligible(ps,s){const saved=rows('場次名冊').filter(x=>x.r[0]===s.id);if(saved.length)return saved.map(({r})=>({id:r[1],name:r[2],number:r[3],group:r[4],category:r[5]}));return ps.filter(p=>p.active&&(!p.since||dateKey(p.since)<=s.date)&&trialAllowed(p,s))}
 function snapshot(ps,s){if(!rows('場次名冊').some(x=>x.r[0]===s.id))eligible(ps,s).forEach(p=>append('場次名冊',[s.id,p.id,p.name,p.number,p.group,p.category]))}
-function state(a){const ps=players(),reg=registrations(),ss=sessions(),allowed=a.bound.length||a.coach;const dates=[...new Set(ss.filter(s=>s.date>=today()).map(s=>s.date))].slice(0,4);const visible=allowed?ss.filter(s=>dates.includes(s.date)&&(a.coach||a.bound.some(p=>trialAllowed(p,s)))):[];const roster={};visible.forEach(s=>{const list=eligible(ps,s).map(p=>{const r=reg.get(s.id+'|'+p.id);return {...p,status:r?.status||'尚未登記',note:a.coach||a.bound.some(b=>b.id===p.id&&b.canRegister)?r?.note||'':''}});const fixed=list.filter(p=>p.category!=='臨時試訓');roster[s.id]={counts:{attend:fixed.filter(p=>p.status==='出席').length,leave:fixed.filter(p=>p.status==='請假').length,pending:fixed.filter(p=>p.status==='尚未登記').length,trial:list.filter(p=>p.category==='臨時試訓'&&p.status==='出席').length},list:list.filter(p=>a.full||a.bound.some(b=>b.id===p.id))}});return {uid:a.uid,name:a.name,admin:a.admin,coach:a.coach,bound:a.bound,family:familyEnabled()?familyState({...a,admin:false}):null,sessions:visible,roster,announcements:rows('球隊公告').filter(x=>x.r[4]==='發布'&&(x.r[3]==='公開'||allowed)).map(x=>({title:x.r[1],body:x.r[2]})),trials:rows('試訓申請').filter(x=>x.r[1]===a.uid).map(x=>({id:x.r[0],name:x.r[2],status:x.r[9]}))}}
+function state(a){const ps=players(),reg=registrations(),ss=sessions(),allowed=a.bound.length||a.coach;const dates=[...new Set(ss.filter(s=>s.date>=today()).map(s=>s.date))].slice(0,4);const visible=allowed?ss.filter(s=>dates.includes(s.date)&&(a.coach||a.bound.some(p=>trialAllowed(p,s)))):[];const roster={};visible.forEach(s=>{const list=eligible(ps,s).map(p=>{const r=reg.get(s.id+'|'+p.id);return {...p,status:r?.status||'尚未登記',note:a.coach||a.bound.some(b=>b.id===p.id&&b.canRegister)?r?.note||'':''}});const fixed=list.filter(p=>p.category!=='臨時試訓');roster[s.id]={counts:{attend:fixed.filter(p=>p.status==='出席').length,leave:fixed.filter(p=>p.status==='請假').length,pending:fixed.filter(p=>p.status==='尚未登記').length,trial:list.filter(p=>p.category==='臨時試訓'&&p.status==='出席').length},list:list.filter(p=>a.full||a.bound.some(b=>b.id===p.id))}});return {uid:a.uid,name:a.name,admin:a.admin,coach:a.coach,bound:a.bound,family:familyEnabled()?familyState({...a,admin:false}):null,sessions:visible,roster,announcements:publishedAnnouncements(allowed),trials:rows('試訓申請').filter(x=>x.r[1]===a.uid).map(x=>({id:x.r[0],name:x.r[2],status:x.r[9]}))}}
 function adminData(a){need(a.admin,'無管理權限');return {players:players(),sessions:sessions().slice(-250),families:rows('家庭綁定'),family:familyState(a),trials:rows('試訓申請'),announcements:rows('球隊公告'),coaches:rows('教練白名單'),audits:rows('異動紀錄').slice(-30),stats:stats()}}
 function stats(){const ss=new Map(sessions().map(s=>[s.id,s]));const out={};const att=rows('點名紀錄');const expected=rows('場次名冊');const groups={};expected.forEach(({r})=>(groups[r[0]] || (groups[r[0]] = [])).push(r));Object.entries(groups).forEach(([sid,list])=>{const s=ss.get(sid);if(!s||s.status==='取消'||s.date>today())return;const m=new Map(att.filter(x=>x.r[0]===sid).map(x=>[x.r[1],x.r[2]]));if(!list.every(r=>m.has(r[1])))return;list.filter(r=>r[5]!=='臨時試訓').forEach(r=>{const k=r[1]+'|'+s.date.slice(0,7);const v=out[k] || (out[k] = {name:r[2],month:s.date.slice(0,7),total:0,實到:0,遲到:0,缺席:0,請假:0});v.total++;v[m.get(r[1])]++})});return Object.values(out)}
+function publishedAnnouncements(member) {
+  return rows('球隊公告')
+    .filter(({r}) => r[4] === '發布' && (r[3] === '公開' || member))
+    .map(({r}) => ({title:r[1],body:r[2],date:r[5]}));
+}
+function homeSessionTime(s) {
+  const time=String(s.time).match(/^([01]\d|2[0-3]):([0-5]\d)/);
+  return time?dateMs(s.date)+(+time[1]*60+ +time[2])*60000:0;
+}
+function homeDetails(a) {
+  const member=Boolean(a.coach||a.bound.length);
+  const result={announcements:publishedAnnouncements(member),events:[],history:[]};
+  if(!member) return {...result,events:publicEvents()};
+  const sessionList=sessions();
+  result.events=sessionList.filter(s=>s.type==='比賽'&&s.date>=today()&&['開放','OPEN','取消'].includes(s.status)&&
+    (a.coach||a.bound.some(player=>trialAllowed(player,s))))
+    .map(({date,slot,time,location,status,type})=>({date,slot,time,location,status,type}));
+  const ids=new Set(a.bound.map(player=>player.id));
+  const past=new Map(sessionList.filter(s=>s.status!=='取消'&&homeSessionTime(s)>0&&homeSessionTime(s)<=Date.now()).map(s=>[s.id,s]));
+  const seen=new Map();
+  if(ids.size||a.admin){
+    for(const {r} of rows('點名紀錄')){
+      if(!past.has(r[0])||!['實到','遲到','缺席','請假'].includes(r[2])) continue;
+      if(!seen.has(r[0])) seen.set(r[0],new Map());
+      seen.get(r[0]).set(r[1],r[2]);
+    }
+  }
+  const pastSessions=[...past.values()].sort((a,b)=>homeSessionTime(b)-homeSessionTime(a));
+  result.history=a.bound.filter(player=>ids.has(player.id)).map(player=>({
+    name:player.name,
+    records:pastSessions.filter(s=>seen.get(s.id)?.has(player.id)).slice(0,3)
+      .map(s=>({date:s.date,slot:s.slot,status:seen.get(s.id).get(player.id)}))
+  }));
+  if(a.admin){
+    result.pending={
+      trials:rows('試訓申請').filter(({r})=>r[9]==='待審核').length,
+      family:familyEnabled()?rows('家長權限').filter(({r})=>r[7]==='待審核').length:0
+    };
+    const expected=new Map();
+    for(const {r} of rows('場次名冊')){
+      if(!past.has(r[0])) continue;
+      if(!expected.has(r[0])) expected.set(r[0],[]);
+      expected.get(r[0]).push(r[1]);
+    }
+    const completed=pastSessions.find(s=>s.type!=='比賽'&&expected.get(s.id)?.length&&expected.get(s.id).every(id=>seen.get(s.id)?.has(id)));
+    if(completed){
+      const statuses=expected.get(completed.id).map(id=>seen.get(completed.id).get(id));
+      result.actual={date:completed.date,slot:completed.slot,
+        present:statuses.filter(x=>x==='實到').length,late:statuses.filter(x=>x==='遲到').length,
+        absent:statuses.filter(x=>x==='缺席').length,leave:statuses.filter(x=>x==='請假').length};
+    }
+  }
+  return result;
+}
+function publicEvents() {
+  const publishedIds=new Set((P().getProperty('PUBLIC_MATCH_SESSION_IDS')||'').split(/[\s,]+/).filter(Boolean));
+  if(!publishedIds.size) return [];
+  const date=today();
+  return sessions().filter(s=>publishedIds.has(s.id)&&s.type==='比賽'&&s.date>=date&&['開放','OPEN','取消'].includes(s.status))
+    .map(({date,slot,time,location,status,type})=>({date,slot,time,location,status,type}));
+}
 function doGet(e) {
   const view = e && e.parameter && e.parameter.public;
   try {
-    if (view === 'announcements') {
-      const announcements = rows('球隊公告')
-        .filter(({r}) => r[3] === '公開' && r[4] === '發布')
-        .map(({r}) => ({title:r[1], body:r[2]}));
-      return response({ok:true, data:{announcements}});
-    }
-    if (view === 'events') {
-      const publishedIds = new Set((P().getProperty('PUBLIC_MATCH_SESSION_IDS') || '').split(/[\s,]+/).filter(Boolean));
-      const date = today();
-      const sessionsToShow = publishedIds.size ? sessions()
-        .filter(s => publishedIds.has(s.id) && s.type === '比賽' && s.date >= date && ['開放','OPEN','取消'].includes(s.status))
-        .map(({date,slot,time,location,status}) => ({date,slot,time,location,status})) : [];
-      return response({ok:true, data:{sessions:sessionsToShow}});
-    }
+    if(view==='announcements') return response({ok:true,data:{announcements:publishedAnnouncements(false)}});
+    if(view==='events') return response({ok:true,data:{sessions:publicEvents()}});
     return response({ok:false,error:'請由 LINE 登入'});
   } catch (error) {
     console.error('公開球隊資訊讀取失敗', error.message);
@@ -163,7 +212,7 @@ function doGet(e) {
 }
 function response(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}
 function doPost(e){try{const p=JSON.parse(e.postData.contents);const u=verify(p.token);return response({ok:true,data:locked(()=>dispatch(access(u),p))})}catch(e){return response({ok:false,error:String(e.message||e)})}}
-function dispatch(a,p){const act=p.action;if(typeof act==='string'&&act.startsWith('family'))return familyAction(a,p);if(act==='state')return state(a);if(act==='admin')return adminData(a);if(act==='trial'){need(p.consent===true,'請同意個資用途');const name=text(p.name,60),age=text(p.age,30),contact=text(p.contact,60),phone=text(p.phone,30);need(name&&age&&contact&&phone,'請填寫必要資料');need(!rows('試訓申請').some(x=>x.r[1]===a.uid&&x.r[2]===name&&['待審核','核准'].includes(x.r[9])),'已有申請');append('試訓申請',[id(),a.uid,name,age,contact,phone,text(p.experience),text(p.equipment),text(p.date,30),'待審核','','',now()]);return true}
+function dispatch(a,p){const act=p.action;if(typeof act==='string'&&act.startsWith('family'))return familyAction(a,p);if(act==='state')return state(a);if(act==='homeDetails')return homeDetails(a);if(act==='admin')return adminData(a);if(act==='trial'){need(p.consent===true,'請同意個資用途');const name=text(p.name,60),age=text(p.age,30),contact=text(p.contact,60),phone=text(p.phone,30);need(name&&age&&contact&&phone,'請填寫必要資料');need(!rows('試訓申請').some(x=>x.r[1]===a.uid&&x.r[2]===name&&['待審核','核准'].includes(x.r[9])),'已有申請');append('試訓申請',[id(),a.uid,name,age,contact,phone,text(p.experience),text(p.equipment),text(p.date,30),'待審核','','',now()]);return true}
  const ps=players(),ss=sessions(),s=ss.find(x=>x.id===p.sessionId),pl=ps.find(x=>x.id===p.playerId);
  if(act==='register'){need(s&&pl&&pl.active,'場次或球員不存在');need(s.status!=='取消','場次取消');need(a.admin||(!s.closed&&a.bound.some(x=>x.id===pl.id&&x.canRegister)&&eligible(ps,s).some(x=>x.id===pl.id)),'無權限或已截止');need(['出席','請假'].includes(p.status),'狀態錯誤');if(a.admin)need(text(p.reason),'請填寫代登記原因');const old=registrations().get(s.id+'|'+pl.id);const r=[now(),s.id,s.date+' '+s.slot,a.uid,a.name,pl.number,pl.name,pl.group,pl.position,p.status,text(p.note),pl.id];audit(a.uid,act,{before:old||null,after:r,reason:text(p.reason)});old?write('登記紀錄',old.row,r):append('登記紀錄',r);return true}
  if(act==='attendanceView'||act==='attendanceSave'){need(a.coach&&s,'無點名權限');need(s.status!=='取消'&&s.date<=today(),'尚未到訓練日期或已取消');const start=String(s.time).match(/^([0-2]\d):([0-5]\d)/);need(start&&Date.now()>=dateMs(s.date)+(+start[1]*60+ +start[2])*60000,'尚未開始訓練');snapshot(ps,s);const list=eligible(ps,s);const old=rows('點名紀錄').filter(x=>x.r[0]===s.id);if(act==='attendanceView')return list.map(x=>({...x,actual:old.find(y=>y.r[1]===x.id)?.r[2]||'',planned:registrations().get(s.id+'|'+x.id)?.status||'尚未登記'}));need(a.admin||!old.length,'已完成點名，僅管理員可修改');need(Array.isArray(p.items)&&p.items.length===list.length&&new Set(p.items.map(x=>x.id)).size===list.length&&list.every(x=>p.items.some(y=>y.id===x.id&&['實到','遲到','缺席','請假'].includes(y.status))),'請完成全部點名');audit(a.uid,act,{session:s.id,old,items:p.items});p.items.forEach(x=>{const r=[s.id,x.id,x.status,now(),a.uid],o=old.find(y=>y.r[1]===x.id);o?write('點名紀錄',o.i,r):append('點名紀錄',r)});return true}
