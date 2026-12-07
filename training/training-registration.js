@@ -145,9 +145,9 @@ function reg(){
    registrationReasonDraft={model:data,sessionId:session.id,playerId:child.id,value:''};
   }
   const draft=registrationReasonDraft;
-  reason=el('input',{type:'text',id:'registration-reason',required:'',maxlength:'200',
+  reason=el('input',{type:'text',id:'registration-reason',maxlength:'200',
    value:draft.value,disabled:saving,placeholder:'簡短說明這次代登的原因',
-   input:e=>{draft.value=e.target.value;e.target.setCustomValidity('')}});
+   input:e=>{draft.value=e.target.value}});
  }
 
  const savedLabel=familyMember
@@ -157,12 +157,6 @@ function reg(){
  const save=btn(saveLabel,()=>run(async()=>{
   const model=data;
   const registrationReason=reason?.value.trim();
-  if(reason&&!registrationReason){
-   reason.setCustomValidity('請填寫代登記原因');
-   reason.reportValidity();
-   reason.focus();
-   return;
-  }
   const payload={sessionId:session.id,playerId:child.id,status,note,
    ...(reason?{reason:registrationReason}:{})};
   const attempt={model,sessionId:session.id,playerId:child.id,state:'saving',
@@ -205,7 +199,7 @@ function reg(){
    status===option?(option==='出席'?'good':'bad'):'',blocked||saving))),
   el('details',result?.notesOpen?{class:'registration-notes',open:''}:{class:'registration-notes'},el('summary',{text:'個人備註'+(note?'（已有）':'')}),notes),
   reason?el('label',{class:'registration-reason',for:'registration-reason'},
-   el('span',{text:'代登記原因（必填）'}),reason):null,
+   el('span',{text:'代登記原因（選填）'}),reason):null,
   blockReason?div('hint',blockReason):null,feedback,save));
  return root;
 }
