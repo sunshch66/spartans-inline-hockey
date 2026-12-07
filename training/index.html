@@ -159,7 +159,7 @@ header .team-home-logo img{width:28px;height:28px;object-fit:contain}
 }
 .team-home-logo:disabled{cursor:default}
 .team-home-logo:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-</style><link rel="stylesheet" href="home-overview.css?v=2"></head><body><header><button id="team-home-logo" class="team-home-logo" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""><span class="team-home-label">首頁</span></button><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="home-overview.js?v=4"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=3"></head><body><header><button id="team-home-logo" class="team-home-logo" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""><span class="team-home-label">首頁</span></button><div><small>SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="home-overview.js?v=4"></script><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
 const API='https://script.google.com/macros/s/AKfycbz_MuAyecVx8EZgZiEroNAnYrFx4atqGNeaZ8CuJyufsJE_zHVLAX9izKJqSQwvgcCR/exec';
@@ -609,7 +609,7 @@ async function init(){
 $('role-preview').addEventListener('click',()=>{
  if(!data?.admin)return;
  const frame=$('preview-frame');
- const previewUrl='preview/family-registration.html?embedded=1&v=dashboard-role-overview';
+ const previewUrl='preview/family-registration.html?embedded=1&v=dashboard-readable';
  if(frame.getAttribute('src')!==previewUrl)frame.src=previewUrl;
  $('preview-dialog').showModal();
 });
