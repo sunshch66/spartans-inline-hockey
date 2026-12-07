@@ -21,7 +21,39 @@ function registrationAttendance(session,child) {
  return pill;
 }
 
-function registrationSlotCards(sessions,showNames) {
+let registrationSave=null;
+
+function registrationSaveResult(session,child){
+ const result=registrationSave;
+ return result?.model===data&&result.sessionId===session.id&&result.playerId===child.id?result:null;
+}
+
+function restoreRegistrationDraft(){
+ const result=registrationSave;
+ if(result?.state==='failed'&&result.model===data&&result.sessionId===slot&&result.playerId===player){
+  choice=result.draft.status;
+  note=result.draft.note;
+ }
+}
+
+function updateRegistrationRoster(model,{sessionId,playerId,status,note}){
+ const roster=model.roster[sessionId];
+ const record=roster?.list.find(p=>p.id===playerId);
+ if(!record)return;
+ // The preview API can update the same record before it returns.
+ if(record.status!==status&&roster.counts){
+  const keys=record.category==='臨時試訓'?{出席:'trial'}:
+   {出席:'attend',請假:'leave',尚未登記:'pending'};
+  const before=keys[record.status||'尚未登記'];
+  const after=keys[status];
+  if(before)roster.counts[before]=Math.max(0,(roster.counts[before]||0)-1);
+  if(after)roster.counts[after]=(roster.counts[after]||0)+1;
+ }
+ record.status=status;
+ record.note=note.trim();
+}
+
+function registrationSlotCards(sessions,showNames,saving) {
  const items=sessions.map(session=>{
   const {item,note}=trainingContent(session);
   return {session,item,note,wide:note.includes('\n')||Array.from(note).length>24};
@@ -37,9 +69,10 @@ function registrationSlotCards(sessions,showNames) {
   const counts=data.roster[session.id]?.counts;
   const selected=session.id===slot;
   const children=showNames?data.bound:data.bound.filter(child=>child.id===player);
+  const successful=children.find(child=>registrationSaveResult(session,child)?.state==='saved');
   return el('button',{
    type:'button',class:'training-slot'+(selected?' is-current':'')+(wide?' training-slot-wide':''),
-   'aria-pressed':String(selected), click:()=>{slot=session.id;select()}
+   'aria-pressed':String(selected),disabled:saving,click:()=>{slot=session.id;select()}
   },
    el('span',{class:'training-slot-title'},
     el('strong',{text:session.slot||'訓練'}),
@@ -53,6 +86,7 @@ function registrationSlotCards(sessions,showNames) {
      showNames?el('span',{class:'training-child'},el('b',{text:child.name}),
       child.canRegister===false?txt('僅查看','training-view-only'):null):null,
      registrationAttendance(session,child))),
+    successful?txt(registrationSave.message,'registration-feedback registration-saved'):null,
     txt('出席 '+((counts?.attend||0)+(counts?.trial||0))+' 人','training-slot-count'),
     session.closed&&session.status!=='取消'?txt('已截止','danger'):null)
   );
@@ -66,18 +100,22 @@ function reg(){
   data.family?.some(link=>link.playerId===child.id&&link.mode)||child.canRegister===false);
  const root=div(session?'registration-screen':'registration-screen registration-empty');
  const sessions=sessionsForDay(day);
+ const result=session&&child?registrationSaveResult(session,child):null;
+ const saving=registrationSave?.model===data&&registrationSave.state==='saving';
+ const datePicker=dateButtons();
+ if(saving)for(const button of datePicker.querySelectorAll('button'))button.disabled=true;
  const deadline=sessions.length
   ?new Date(new Date(day.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000):null;
  const dateTime=deadline?.toLocaleString('zh-TW',{
   timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
  });
  const schedule=el('section',{class:'registration-schedule'},div('registration-schedule-heading',
-  el('h2',{text:'近期訓練'}),dateTime?txt('截止 '+dateTime,'hint'):null),dateButtons());
+  el('h2',{text:'近期訓練'}),dateTime?txt('截止 '+dateTime,'hint'):null),datePicker);
  if(sessions.length){
   schedule.append(el('p',{class:'training-status-note date-legend'},
    el('span',{class:'date-dot attendance-pending'}),'未登記',
    el('span',{class:'date-dot attendance-yes'}),'出席',
-   el('span',{class:'date-dot attendance-leave'}),'請假'),registrationSlotCards(sessions,familyMember));
+   el('span',{class:'date-dot attendance-leave'}),'請假'),registrationSlotCards(sessions,familyMember,saving));
  }else schedule.append(txt('目前沒有場次'));
  root.append(schedule);
  if(!session||!child)return root;
@@ -87,7 +125,7 @@ function reg(){
   text:sessionLabel+'｜目前：'+registrationState(session,record)});
  const picker=data.bound.length>1?el('div',{class:'player-strip','role':'group','aria-label':'選擇代登記對象'},
   ...data.bound.map(p=>el('button',{type:'button',class:p.id===player?'selected':'',
-   'aria-pressed':String(p.id===player),text:p.name+(p.canRegister===false?'（僅查看）':''),
+   'aria-pressed':String(p.id===player),disabled:saving,text:p.name+(p.canRegister===false?'（僅查看）':''),
    click:()=>{player=p.id;select()}}))):null;
  const heading=el('h2',{text:familyMember?'替 '+child.name+' 登記':'出席登記'});
  if(child.canRegister===false){
@@ -99,23 +137,51 @@ function reg(){
  const status=choice||saved;
  const blocked=session.closed||session.status==='取消'||!record;
  const validStatus=['出席','請假'].includes(status);
- const saveLabel=familyMember
+ const savedLabel=familyMember
   ?'確認替 '+child.name+' 登記 '+sessionLabel+(validStatus?' '+status:'')
   :saved==='尚未登記'?'確認送出登記':'確認更新登記';
+ const saveLabel=saving?'儲存中…':result?.state==='failed'?'重試 · '+savedLabel:savedLabel;
  const save=btn(saveLabel,()=>run(async()=>{
-  await api('register',{sessionId:session.id,playerId:child.id,status,note});
-  await refresh();
-  msg('登記成功');
- }),'primary full',blocked||!validStatus);
+  const model=data;
+  const payload={sessionId:session.id,playerId:child.id,status,note};
+  const attempt={model,sessionId:session.id,playerId:child.id,state:'saving',
+   notesOpen:notes.closest('details').open,draft:payload};
+  registrationSave=attempt;
+  render();
+  try{
+   await api('register',payload);
+  }catch(error){
+   attempt.state='failed';
+   attempt.message='無法確認已儲存，已保留本次填寫內容。'+(error.message?' '+error.message:'');
+   if(data===model&&view==='register')render();
+   return;
+  }
+  updateRegistrationRoster(model,payload);
+  attempt.state='saved';
+  attempt.message=(familyMember?'已替 '+child.name+' 登記 ':'已登記 ')+sessionLabel+' '+status;
+  if(data===model&&view==='register')render();
+ }),'primary full',saving||blocked||!validStatus);
+ const feedback=result?.message?el('p',{
+  class:'registration-feedback '+(result.state==='saved'?'registration-saved':'registration-failed'),
+  role:result.state==='failed'?'alert':'status',text:result.message
+ }):null;
  const notes=el('textarea',{placeholder:'個人備註（選填，僅本人及管理人員）',maxlength:'200',
-  disabled:blocked,input:e=>note=e.target.value});
+  disabled:blocked||saving,input:e=>{
+   note=e.target.value;
+   if(result?.state==='failed')result.draft.note=note;
+  }});
  notes.value=note;
  const blockReason=session.status==='取消'?('訓練取消'+(session.reason?'：'+session.reason:'')):
   session.closed?'已截止，請聯絡管理員':!record?'此球員無法登記這個場次':'';
  root.append(el('section',{class:'registration-form'},heading,picker,summary,
-  grid(2,...['出席','請假'].map(option=>btn(option,()=>{choice=option;render()},
-   status===option?(option==='出席'?'good':'bad'):'',blocked))),
-  el('details',{class:'registration-notes'},el('summary',{text:'個人備註'+(note?'（已有）':'')}),notes),
-  blockReason?div('hint',blockReason):null,save));
+  grid(2,...['出席','請假'].map(option=>btn(option,()=>{choice=option;
+   if(result?.state==='failed'){
+    result.draft.status=option;
+    result.notesOpen=notes.closest('details').open;
+   }
+   render()},
+   status===option?(option==='出席'?'good':'bad'):'',blocked||saving))),
+  el('details',result?.notesOpen?{class:'registration-notes',open:''}:{class:'registration-notes'},el('summary',{text:'個人備註'+(note?'（已有）':'')}),notes),
+  blockReason?div('hint',blockReason):null,feedback,save));
  return root;
 }
