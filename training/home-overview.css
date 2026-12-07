@@ -159,3 +159,7 @@ body:not(.home-page) main .registration-slots .training-slot.is-current{backgrou
 .roster-counts{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;padding:0;margin:8px 0}
 .roster-check-in{padding:8px 0;margin-top:10px;border-block:1px solid var(--overview-divider)}
 .roster-player-status{display:grid;gap:4px;text-align:right}
+
+.registration-feedback{margin:0;padding:8px 10px;border:1px solid;border-radius:8px;font-weight:750;line-height:1.4}
+.registration-saved{background:#203d32;color:#c6f3de;border-color:#598774}
+.registration-failed{background:#421d1d;color:#ffc0bd;border-color:#a86460}
