@@ -11,7 +11,7 @@ h2{color:#f5c542}
 button{background:#1a2720}
 button.primary,button.selected{background:#f5c542;color:#102419;border-color:#e4ac15}
 button.good{background:#1f5638;color:white}
-button.bad{background:#9e2524;color:white}
+button.bad{background:var(--leave-red);color:white;border-color:#e0605a}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
 input,select,textarea{background:#0f1613;border-color:#415749}
 .slot.selected{background:#292412;color:#f4f6f5}
@@ -74,7 +74,7 @@ main{width:100%;max-width:720px;margin-inline:auto}
 .date-dot,.training-date .date-dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;margin:0;box-shadow:0 0 0 1px #141a16}
 .attendance-pending{background:#a8b2af}
 .attendance-yes{background:#45cf81}
-.attendance-leave{background:#ffab64}
+.attendance-leave{background:var(--leave-red);box-shadow:0 0 0 1px #ffb3ad}
 .attendance-na{background:transparent}
 .date-legend{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0;font-size:11px}
 .date-legend .date-dot:not(:first-child){margin-inline-start:6px}
@@ -146,7 +146,7 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a){padding:0;border:0;border-radius:0;background:transparent;color:transparent}
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
-</style><link rel="stylesheet" href="home-overview.css?v=11"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><small class="team-eyebrow">SPARTANS INLINE HOCKEY</small><h1>斯巴達曲棍球隊</h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="home-overview.js?v=7"></script><script src="training-registration.js?v=4"></script><script src="training-roster.js?v=6"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=12"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="home-overview.js?v=7"></script><script src="training-registration.js?v=5"></script><script src="training-roster.js?v=7"></script><script>
 'use strict';
 const LIFF_ID='2012985625-SudKaUNl';
 const API='https://script.google.com/macros/s/AKfycbz_MuAyecVx8EZgZiEroNAnYrFx4atqGNeaZ8CuJyufsJE_zHVLAX9izKJqSQwvgcCR/exec';
@@ -156,8 +156,10 @@ const div=(c,...x)=>el('div',{class:c},...x),txt=(t,c='')=>el('span',{class:c,te
 function msg(t,err=false){$('status').textContent=t;$('status').className=err?'warn':''}
 async function api(action,p={}){if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p})});const r=await res.json();if(!r.ok)throw Error(r.error||'操作失敗');return r.data}
 async function run(f){if(busy)return;busy=true;try{await f()}catch(e){msg(e.message,true)}finally{busy=false}}
-async function refresh(){data=await api('state');adminHomeRequest=null;$('role-preview').hidden=!data.admin;$('identity').textContent=data.name||'LINE 隊員';if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
+function roleLabel(d){if(d.admin)return '管理員';if(d.coach)return '教練';if(d.family?.some(link=>link.mode))return '家長';if(d.bound.length)return '隊員';return '訪客'}
+async function refresh(){data=await api('state');adminHomeRequest=null;$('role-preview').hidden=!data.admin;$('identity').textContent='身分：'+roleLabel(data);if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
+$('env-tag').hidden=LIFF_ID==='2012985625-SudKaUNl';
 const homeButton=$('team-home-logo');
 function updateHomeButton(atHome) {
  homeButton.disabled=atHome;
@@ -286,9 +288,11 @@ function homePage(member) {
  });
 }
 function render(){updateHomeButton(view==='home');document.body.classList.toggle('home-page',view==='home');nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home')a.append(homePage(true));else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&(data.bound.length||data.coach))a.append(roster());else if(view==='attendance-admin'&&data.admin)a.append(staffAttendance(true));else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&data.admin)a.append(dashboard());else if(view==='family'&&data.family)a.append(familyHome());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
-function statePill(status){
+const stateDot={出席:'attendance-yes',請假:'attendance-leave',尚未登記:'attendance-pending'};
+function dotFor(status){return el('span',{class:'date-dot '+(stateDot[status||'尚未登記']||'attendance-na'),'aria-hidden':'true'})}
+function statePill(status,label=status||'尚未登記'){
  const tone={出席:'att',請假:'leave',尚未登記:'pending'};
- return txt(status||'尚未登記','pill '+(tone[status||'尚未登記']||'neutral'));
+ return el('span',{class:'pill '+(tone[status||'尚未登記']||'neutral')},stateDot[status||'尚未登記']?dotFor(status):null,label);
 }
 function sessionsForDay(date){
  const order={早上:0,下午:1,晚上:2};
