@@ -1,11 +1,13 @@
 const trainingIcons = {'長桿訓練':'🏒','短桿訓練':'🏑'};
 
+// 訓練項目寫在第一行（長桿、短桿或自訂的短名稱），第二行以後是提醒
+function isTrainingItemName(t){return Object.hasOwn(trainingIcons,t)||(Array.from(t).length<=8&&!/[，。、！？!?,.：:；;\s0-9]/.test(t))}
 function trainingContent(session) {
  const note=(session.note||'').trim();
  const [firstLine,...rest]=note.split(/\r?\n/);
  const legacyItem=firstLine.trim();
  if(Object.hasOwn(trainingIcons,session.item))return {item:session.item,note};
- if(Object.hasOwn(trainingIcons,legacyItem))return {item:legacyItem,note:rest.join('\n').trim()};
+ if(legacyItem&&isTrainingItemName(legacyItem))return {item:legacyItem,note:rest.join('\n').trim()};
  return {item:'',note};
 }
 
@@ -15,12 +17,13 @@ function registrationIconLine(icon,text,className) {
 }
 
 function trainingItemLine(item) {
- return registrationIconLine(trainingIcons[item],item,'training-item '+(item==='短桿訓練'?'item-short':'item-long'));
+ return registrationIconLine(trainingIcons[item]||'🎯',item,'training-item '+(item==='短桿訓練'?'item-short':'item-long'));
 }
 
 function registrationAttendance(session,child) {
- const status=registrationState(session,currentRecord(session.id,child.id));
- return statePill(status,({出席:'已出席',請假:'已請假',尚未登記:'未登記'})[status]||status);
+ const record=currentRecord(session.id,child.id);
+ const status=registrationState(session,record);
+ return statePill(status,record?.late&&status==='請假'?'臨時請假':({出席:'已出席',請假:'已請假',尚未登記:'未登記'})[status]||status);
 }
 
 let registrationSave=null;
@@ -54,6 +57,7 @@ function updateRegistrationRoster(model,{sessionId,playerId,status,note}){
  }
  record.status=status;
  record.note=note.trim();
+ if(status==='請假'&&model.sessions.find(s=>s.id===sessionId)?.closed)record.late=true;
 }
 
 function registrationSlotCards(sessions,showNames,saving) {
@@ -83,7 +87,7 @@ function registrationSlotCards(sessions,showNames,saving) {
      session.type?txt(session.type,'training-item'):null),
    session.time?registrationIconLine('🕒',session.time,'training-time'):null,
    session.location?registrationIconLine('📍',session.location,'training-location'):null,
-   note?el('span',{class:'training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),el('span',{},el('b',{class:'visually-hidden',text:'備註：'}),note)):null,
+   note?el('span',{class:'training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),el('span',{},el('b',{class:'visually-hidden',text:'提醒：'}),note)):null,
    el('span',{class:'training-slot-footer'},
     ...children.map(child=>el('span',{class:'training-attendance'},
      showNames?el('span',{class:'training-child'},el('b',{text:child.name}),
@@ -91,7 +95,7 @@ function registrationSlotCards(sessions,showNames,saving) {
      registrationAttendance(session,child))),
     successful?txt(registrationSave.message,'registration-feedback registration-saved'):null,
     txt('出席'+((counts?.attend||0)+(counts?.trial||0))+'・請假'+(counts?.leave||0),'training-slot-count'),
-    session.closed&&session.status!=='取消'?txt('已截止','danger'):null)
+    session.closed&&session.status!=='取消'?txt(session.late?'已截止・可臨時請假':'已截止','danger'):null)
   );
  }));
 }
@@ -138,9 +142,10 @@ function reg(){
   return root;
  }
  const saved=record?.status||'尚未登記';
- const status=choice||saved;
- const blocked=session.closed||session.status==='取消'||!record;
- const validStatus=['出席','請假'].includes(status);
+ const lateLeave=!!(session.closed&&session.late&&session.status!=='取消'&&record);
+ const status=choice||(lateLeave&&saved!=='請假'?'':saved);
+ const blocked=(session.closed&&!lateLeave)||session.status==='取消'||!record;
+ const validStatus=lateLeave?status==='請假':['出席','請假'].includes(status);
  let reason=null;
  if(data.admin&&!blocked){
   if(registrationReasonDraft?.model!==data||registrationReasonDraft.sessionId!==session.id||
@@ -191,7 +196,7 @@ function reg(){
   }});
  notes.value=note;
  const blockReason=session.status==='取消'?('訓練取消'+(session.reason?'：'+session.reason:'')):
-  session.closed?'已截止，請聯絡管理員':!record?'此球員無法登記這個場次':'';
+  lateLeave?'已過登記截止時間，只能臨時請假；臨時有事不能來請按「請假」。':session.closed?'已截止，請聯絡管理員':!record?'此球員無法登記這個場次':'';
  root.append(el('section',{class:'registration-form'},heading,picker,summary,
   grid(2,...['出席','請假'].map(option=>btn(option,()=>{choice=option;
    if(result?.state==='failed'){
@@ -199,7 +204,7 @@ function reg(){
     result.notesOpen=notes.closest('details').open;
    }
    render()},
-   status===option?(option==='出席'?'good':'bad'):validStatus?'choice-dim':'',blocked||saving))),
+   status===option?(option==='出席'?'good':'bad'):validStatus?'choice-dim':'',blocked||saving||(lateLeave&&option==='出席')))),
   el('details',result?.notesOpen?{class:'registration-notes',open:''}:{class:'registration-notes'},el('summary',{text:'✏️ 個人備註'+(note?'（已有）':'')}),notes),
   reason?el('label',{class:'registration-reason',for:'registration-reason'},
    el('span',{text:'代登記原因（選填）'}),reason):null,
