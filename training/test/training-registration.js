@@ -20,7 +20,7 @@ function trainingItemLine(item) {
 
 function registrationAttendance(session,child) {
  const status=registrationState(session,currentRecord(session.id,child.id));
- return statePill(status,({出席:'已登記出席',請假:'已登記請假',尚未登記:'尚未登記'})[status]||status);
+ return statePill(status,({出席:'已出席',請假:'已請假',尚未登記:'未登記'})[status]||status);
 }
 
 let registrationSave=null;
@@ -90,7 +90,7 @@ function registrationSlotCards(sessions,showNames,saving) {
       child.canRegister===false?txt('僅查看','training-view-only'):null):null,
      registrationAttendance(session,child))),
     successful?txt(registrationSave.message,'registration-feedback registration-saved'):null,
-    txt('出席 '+((counts?.attend||0)+(counts?.trial||0))+' 人','training-slot-count'),
+    txt('出席 '+((counts?.attend||0)+(counts?.trial||0))+'・請假 '+(counts?.leave||0),'training-slot-count'),
     session.closed&&session.status!=='取消'?txt('已截止','danger'):null)
   );
  }));
@@ -177,7 +177,7 @@ function reg(){
   if(reason)registrationReasonDraft=null;
   updateRegistrationRoster(model,payload);
   attempt.state='saved';
-  attempt.message=(familyMember?'已替 '+child.name+' 登記 ':'已登記 ')+sessionLabel+' '+status;
+  attempt.message='✓ '+(familyMember?'已替 '+child.name+' 登記 ':'已登記 ')+sessionLabel+' '+status;
   if(data===model&&view==='register')render();
  }),'primary full',saving||blocked||!validStatus);
  const feedback=result?.message?el('p',{
@@ -199,7 +199,7 @@ function reg(){
     result.notesOpen=notes.closest('details').open;
    }
    render()},
-   status===option?(option==='出席'?'good':'bad'):'',blocked||saving))),
+   status===option?(option==='出席'?'good':'bad'):validStatus?'choice-dim':'',blocked||saving))),
   el('details',result?.notesOpen?{class:'registration-notes',open:''}:{class:'registration-notes'},el('summary',{text:'✏️ 個人備註'+(note?'（已有）':'')}),notes),
   reason?el('label',{class:'registration-reason',for:'registration-reason'},
    el('span',{text:'代登記原因（選填）'}),reason):null,

@@ -279,3 +279,23 @@ a.button-link{display:flex;align-items:center;justify-content:center;min-height:
 .service-news h3{display:flex;align-items:center;gap:6px;margin:0 0 2px;font-size:16px}
 .service-news p{margin:6px 0 0;white-space:pre-wrap}
 .service-new{font-size:12px;font-weight:800;color:#13241a;background:#f5c542;border-radius:6px;padding:1px 6px}
+
+/* 2026-12 batch 3: registration & roster polish */
+.training-slot{overflow-wrap:anywhere;min-height:9.5em}
+.training-slot-footer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.training-slot-footer .training-slot-count{color:var(--overview-muted,#aabbaf);font-size:13px}
+.registration-form .choice-dim{opacity:.45}
+.registration-form button.good,.registration-form button.bad{box-shadow:0 0 0 2px rgba(255,255,255,.18) inset;font-weight:800}
+.registration-feedback.registration-saved{font-weight:800;color:#7ee2a8}
+.registration-form textarea{margin-top:8px}
+.registration-form > button.full:last-child{min-height:52px;margin-top:12px}
+.roster-pills{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:6px 0 10px;list-style:none}
+.roster-pill{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--overview-divider,#3d5145);border-radius:999px;padding:3px 10px;font-size:14px;white-space:nowrap}
+.roster-filter-grid{display:flex!important;flex-wrap:wrap;gap:6px}
+.roster-filter-grid > button{flex:1 1 auto;min-height:36px;border-radius:999px;padding:4px 10px;font-size:14px;white-space:nowrap}
+.roster-group{border-top:1.5px solid var(--overview-divider,#3d5145);margin-top:8px;padding-top:4px}
+.roster-group > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-weight:800;padding:6px 0}
+.roster-group > summary::-webkit-details-marker{display:none}
+.roster-group > summary::before{content:'▾';font-size:.9em;opacity:.7}
+.roster-group:not([open]) > summary::before{content:'▸'}
+.roster .pill.pending,.roster-player-status .pill.pending{background:#29332c;color:#d7ded9}
