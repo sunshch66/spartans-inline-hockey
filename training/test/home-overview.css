@@ -249,3 +249,17 @@ body:not(.home-page) main .roster-category{
 .date-legend .date-dot:not(:first-child){margin-inline-start:0}
 .roster-session{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin:8px 0 2px}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* 2026-12 batch 2: member team services */
+.member-service{display:grid;gap:var(--space-md,12px)}
+.member-service > section{margin:0}
+.member-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.member-stat{border:1.5px solid var(--overview-divider,#3d5145);border-radius:12px;padding:8px 4px}
+.member-stat b{display:block;font-size:24px;line-height:1.2}
+.member-stat small{display:inline-flex;align-items:center;gap:4px;font-size:13px}
+.member-stat .date-dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.member-bar{height:10px;border-radius:99px;background:#2b3a31;overflow:hidden;margin:10px 0 4px}
+.member-bar i{display:block;height:100%;background:#45cf81}
+.member-history + .member-history{margin-top:12px;padding-top:12px;border-top:1px solid var(--overview-divider,#3d5145)}
+.member-history h3{margin:0 0 6px}
+a.button-link{display:flex;align-items:center;justify-content:center;min-height:44px;border:2px solid var(--line,#304237);border-radius:12px;text-decoration:none;font-weight:700;color:inherit}
