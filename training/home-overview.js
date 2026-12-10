@@ -5,7 +5,7 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
  const visitorLink=(label,route)=>openVisitorService
   ?btn(label,()=>openVisitorService(route))
   :el('a',{href:entry+'?view='+route,text:label});
- const publicSection=(label,id)=>el('a',{href:clubSite+'#'+id,target:'_blank',rel:'noopener',text:label});
+ const publicSection=(label,id)=>el('a',{href:clubSite+'?section='+id+'#'+id,target:'_blank',rel:'noopener',text:label});
  const menu=visitor?el('nav',{class:'home-links','aria-label':'球隊首頁'},
   publicSection('球隊介紹','why'),
   publicSection('賽事成果','achievements'),
@@ -34,9 +34,9 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
   const cards=[];
   if(member&&model.admin) cards.push(homeAdminCard(details,openAdmin));
   if(member&&!model.admin&&model.bound.length&&details?.history) cards.push(homeHistoryCard(details.history));
-  if(!member||(!model.bound.length&&!model.coach&&!model.admin)){
-   cards.push(sec('球隊服務',el('p',{text:member?'完成家庭或隊員綁定後即可查看訓練資訊。':'登入 LINE 後可查看隊員功能與訓練資訊。'}),
-    member?btn(model.family?'家庭綁定':'隊員綁定',()=>go(model.family?'family':'public')):el('a',{href:entry+'?view=home',text:'隊員登入'})));
+  if(!member){
+   cards.push(sec('球隊服務',el('p',{text:'登入 LINE 後可查看隊員功能與訓練資訊。'}),
+    el('a',{href:entry+'?view=home',text:'隊員登入'})));
   }
   if(status==='loading') cards.push(el('p',{class:'muted',role:'status',text:'正在載入最新資訊…'}));
   if(status==='error') cards.push(sec('最新資訊暫時無法載入',btn('重試',load)));
@@ -87,7 +87,7 @@ function nextTrainingCard(model,openTraining) {
    const record=roster?.list.find(item=>item.id===player.id);
    const pending=upcoming.filter(session=>!session.closed&&model.roster[session.id]?.list.some(item=>item.id===player.id&&item.status==='尚未登記'));
    const status=registrationState(next,record);
-   return div('home-line',div('',el('strong',{text:player.name}),el('p',{text:status+(player.canRegister===false?' · 僅查看':'')}),
+   return div('home-line',div('',el('strong',{text:player.name}),el('p',{text:(record?.late&&status==='請假'?'臨時請假':status)+(player.canRegister===false?' · 僅查看':'')}),
     player.canRegister!==false&&pending.length?el('p',{class:'muted',text:'近期有 '+pending.length+' 場可登記但尚未回覆'}):null),
     record||pending.length?btn(player.canRegister===false?'查看':pending.length?'去登記':'查看登記',
      ()=>openTraining(player.canRegister!==false&&pending.length?pending[0]:next,player,'register'),
@@ -102,7 +102,7 @@ function homeAdminCard(details,openAdmin) {
  const actual=details?.actual;
  return sec('管理總覽',
   div('home-lines',
-   div('home-line',el('span',{text:'訓練出席與點名'}),btn('查看出席狀況',()=>openAdmin('出席管理'),'primary')),
+   div('home-line',el('span',{text:'訓練出席與點名'}),btn('點名管理',()=>openAdmin('點名'),'primary')),
    div('home-line',el('span',{text:'訓練場次與時間'}),btn('管理場次',()=>openAdmin('場次管理')))),
   pending?div('home-lines',
    div('home-line',el('span',{text:'待審核試訓 '+pending.trials+' 件'}),btn('查看試訓',()=>openAdmin('試訓審核'))),
