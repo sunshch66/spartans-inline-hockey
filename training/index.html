@@ -148,8 +148,12 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
 </style><link rel="stylesheet" href="home-overview.css?v=12"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="home-overview.js?v=7"></script><script src="training-registration.js?v=5"></script><script src="training-roster.js?v=7"></script><script>
 'use strict';
-const LIFF_ID='2012985625-SudKaUNl';
-const API='https://script.google.com/macros/s/AKfycbz_MuAyecVx8EZgZiEroNAnYrFx4atqGNeaZ8CuJyufsJE_zHVLAX9izKJqSQwvgcCR/exec';
+// 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
+const IS_TEST=/\/training\/test\//.test(location.pathname);
+const LIFF_ID=IS_TEST?'2013069462-sNztxmlw':'2012985625-SudKaUNl';
+const API=IS_TEST
+ ?'https://script.google.com/macros/s/AKfycbwuunm3pyhaYNiS_MlJhKhfXi1dOGIJZv79V1OBqAq7G1SGwDvJRXGPwKsz5u8pwm1_/exec'
+ :'https://script.google.com/macros/s/AKfycbz_MuAyecVx8EZgZiEroNAnYrFx4atqGNeaZ8CuJyufsJE_zHVLAX9izKJqSQwvgcCR/exec';
 const $=id=>document.getElementById(id);let data=null,admin=null,player='',day='',slot='',choice='',note='',view='register',busy=false;
 function el(tag,props={},...children){const n=document.createElement(tag);Object.entries(props).forEach(([k,v])=>{if(k==='class')n.className=v;else if(k==='style')n.style.cssText=v;else if(k==='click')n.addEventListener('click',v);else if(k==='change')n.addEventListener('change',v);else if(k==='input')n.addEventListener('input',v);else if(k==='text')n.textContent=v;else if(k==='value')n.value=v;else if(k==='disabled')n.disabled=v;else n.setAttribute(k,v)});children.flat().filter(x=>x!==null&&x!==undefined).forEach(x=>n.append(x instanceof Node?x:document.createTextNode(String(x))));return n}
 const div=(c,...x)=>el('div',{class:c},...x),txt=(t,c='')=>el('span',{class:c,text:t}),h=(t)=>el('h2',{text:t}),sec=(t,...x)=>el('section',{},h(t),...x),grid=(n,...x)=>el('div',{class:'grid',style:'--cols:'+n},...x),btn=(t,f,c='',disabled=false)=>el('button',{class:c,click:f,disabled,text:t});
@@ -159,7 +163,7 @@ async function run(f){if(busy)return;busy=true;try{await f()}catch(e){msg(e.mess
 function roleLabel(d){if(d.admin)return '管理員';if(d.coach)return '教練';if(d.family?.some(link=>link.mode))return '家長';if(d.bound.length)return '隊員';return '訪客'}
 async function refresh(){data=await api('state');adminHomeRequest=null;$('role-preview').hidden=!data.admin;$('identity').textContent='身分：'+roleLabel(data);if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
-$('env-tag').hidden=LIFF_ID==='2012985625-SudKaUNl';
+$('env-tag').hidden=!IS_TEST;
 const homeButton=$('team-home-logo');
 function updateHomeButton(atHome) {
  homeButton.disabled=atHome;
