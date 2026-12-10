@@ -3,6 +3,15 @@
    ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
+  // 從 LINE 球隊服務點進來時，直接捲到指定段落（等圖片載入完再對一次位置）
+  const section = new URLSearchParams(location.search).get('section') || location.hash.slice(1);
+  if (section && /^[a-z-]+$/.test(section)) {
+    const jump = () => document.getElementById(section)?.scrollIntoView({ block: 'start' });
+    jump();
+    window.addEventListener('load', jump);
+    setTimeout(jump, 800);
+  }
+
   // 1. Navbar scroll state & mobile toggle
   const navbar = document.getElementById('navbar');
   const navToggle = document.getElementById('navToggle');

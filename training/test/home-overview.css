@@ -338,3 +338,32 @@ main .training-slot-footer .training-slot-count{font-size:12px;flex:none}
 .card.checkin-pending{border-color:#f5c542}
 .stale-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;background:#2a2412;color:#f5c542;border:1px solid #f5c542;border-radius:999px;padding:4px 14px;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
 .stale-banner[hidden]{display:none}
+
+/* batch 5：管理中心說明、場次人數、分享到 LINE、點名工具、輸入框不超出外框 */
+input,select,textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;display:block;min-height:44px;text-align:left}
+input[type="checkbox"]{width:auto}
+label{display:block;min-width:0}
+label input[hidden]{display:none}
+label select+input{margin-top:6px}
+.module-help{margin:6px 0 10px;color:#aabbaf;font-size:13px;line-height:1.5}
+.module-help-box{background:#161f1b;border:1px dashed #415749;border-radius:10px;padding:10px 12px;margin:10px 0}
+.slot-button{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2;padding:6px 4px}
+.slot-button .slot-count{font-size:12px;font-weight:600;opacity:.85}
+.button-link.line-share{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;text-decoration:none}
+.roster-copy{display:grid;gap:0;margin:10px 0}
+.staff-attendance .checkin-load{margin:10px 0 14px}
+.staff-attendance section{margin-top:14px;border:1px solid var(--line)}
+.checkin-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;margin:10px 0 4px}
+.checkin-tools button{margin:0}
+.checkin-filter{border:1px solid #415749}
+.checkin-filter.selected{background:#f5c542;color:#102419;border-color:#e4ac15;font-weight:700}
+.binding-way{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+.binding-way h3{margin:0 0 4px;font-size:15px;color:#f5c542}
+.binding-way code{display:block;margin:6px 0;padding:8px;border-radius:8px;background:#0f1613}
+.session-pick{text-align:left}
+.session-pick.is-cancelled{opacity:.6;text-decoration:line-through}
+.session-share:empty{display:none}
+.session-share{background:#161f1b;border:1px solid #f5c542;border-radius:12px;padding:10px 12px;margin:10px 0}
+section+section{margin-top:12px}
+.slot-button.selected .slot-count{opacity:1;color:#102419}
