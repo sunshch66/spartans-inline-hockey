@@ -263,3 +263,19 @@ body:not(.home-page) main .roster-category{
 .member-history + .member-history{margin-top:12px;padding-top:12px;border-top:1px solid var(--overview-divider,#3d5145)}
 .member-history h3{margin:0 0 6px}
 a.button-link{display:flex;align-items:center;justify-content:center;min-height:44px;border:2px solid var(--line,#304237);border-radius:12px;text-decoration:none;font-weight:700;color:inherit}
+
+/* 2026-12 service v2 */
+.service-todo{display:flex;align-items:center;justify-content:space-between;gap:12px;border-color:#f5c542!important;background:#2a2412!important}
+.service-todo-text{margin:0;font-size:16px}
+.service-todo-text b{color:#f5c542;font-size:20px}
+.service-todo button{flex:none}
+.service-players{display:grid;gap:8px;margin-bottom:10px}
+.service-player{display:flex;align-items:center;gap:10px}
+.service-player-number{width:44px;height:44px;border-radius:10px;background:#20362a;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.service-player-info{flex:1;min-width:0;display:grid}
+.service-player-info small{color:var(--overview-muted,#aabbaf)}
+.service-range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.service-range button{min-height:38px;font-size:14px}
+.service-news h3{display:flex;align-items:center;gap:6px;margin:0 0 2px;font-size:16px}
+.service-news p{margin:6px 0 0;white-space:pre-wrap}
+.service-new{font-size:12px;font-weight:800;color:#13241a;background:#f5c542;border-radius:6px;padding:1px 6px}
