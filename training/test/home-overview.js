@@ -70,7 +70,7 @@ function nextTrainingCard(model,openTraining) {
   el('p',{},el('strong',{text:[next.date,next.slot,next.time].filter(Boolean).join('　')})),
   el('p',{text:next.location||'地點待公布'}));
  const deadline=new Date(Date.parse(next.date.replaceAll('/','-')+'T00:00:00+08:00')-7200000);
- if(Number.isFinite(deadline.getTime())) panel.append(el('p',{class:'muted',text:'登記截止 '+deadline.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})+(next.closed?' · 已截止':'')}));
+ if(Number.isFinite(deadline.getTime())) panel.append(el('p',{class:'muted',text:'登記截止 '+deadline.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+(next.closed?' · 已截止':'')}));
  if(model.admin||model.coach){
   const counts=roster?.counts;
   const all=btn('查看出席名單',()=>openTraining(next,null,'roster'));
