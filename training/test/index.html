@@ -370,14 +370,14 @@ async function saveFamily(action,payload){
 // 綁定只有一個入口：有邀請代碼自己綁，沒有就把 LINE 代碼交給管理員
 function bindingPanel(){
  const copyCode=btn('複製我的 LINE 代碼',()=>run(async()=>{await navigator.clipboard.writeText(data.uid);msg('已複製，請傳給球隊管理員')}),'full');
- const byAdmin=div('binding-way',el('h3',{text:'方法一：請管理員幫我綁'}),
+ const byAdmin=div('binding-way',el('h3',{text:'方法二：請管理員幫我綁'}),
   el('p',{class:'module-help',text:'複製下面的代碼，用 LINE 傳給球隊管理員，並告訴他你是哪位球員本人或家長。'}),
   el('code',{id:'binding-code',text:data.uid}),copyCode);
  let byCode=null;
  if(data.family){
   const code=field('邀請代碼');
   const confirmation=div('');
-  byCode=div('binding-way',el('h3',{text:'方法二：我有邀請代碼（家長）'}),
+  byCode=div('binding-way',el('h3',{text:'方法一：我有邀請代碼（家長）'}),
    el('p',{class:'module-help',text:'輸入管理員給的邀請代碼，確認是你的孩子後送出，管理員核准後就能幫孩子登記。'}),
    code.node,btn('確認孩子',()=>run(async()=>{
     const entered=code.get().trim();

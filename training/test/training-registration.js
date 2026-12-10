@@ -23,7 +23,7 @@ function trainingItemLine(item) {
 function registrationAttendance(session,child) {
  const record=currentRecord(session.id,child.id);
  const status=registrationState(session,record);
- return statePill(status,record?.late&&status==='請假'?'臨時請假':({出席:'已出席',請假:'已請假',尚未登記:'未登記'})[status]||status);
+ return statePill(status,({出席:'已出席',請假:'已請假',尚未登記:'未登記'})[status]||status);
 }
 
 let registrationSave=null;
@@ -95,7 +95,7 @@ function registrationSlotCards(sessions,showNames,saving) {
      registrationAttendance(session,child))),
     successful?txt(registrationSave.message,'registration-feedback registration-saved'):null,
     txt('出席'+((counts?.attend||0)+(counts?.trial||0))+'・請假'+(counts?.leave||0),'training-slot-count'),
-    session.closed&&session.status!=='取消'?txt(session.late?'已截止・可臨時請假':'已截止','danger'):null)
+    session.closed&&session.status!=='取消'?txt('已截止','danger'):null)
   );
  }));
 }
@@ -130,7 +130,7 @@ function reg(){
  const sessionLabel=session.date.slice(5)+' '+session.slot;
  const record=currentRecord();
  const summary=el('p',{class:'training-summary',
-  text:sessionLabel+'｜目前：'+registrationState(session,record)});
+  text:sessionLabel+'｜目前：'+(record?.late&&record.status==='請假'?'臨時請假':registrationState(session,record))});
  const picker=data.bound.length>1?el('div',{class:'player-strip','role':'group','aria-label':'選擇代登記對象'},
   ...data.bound.map(p=>el('button',{type:'button',class:p.id===player?'selected':'',
    'aria-pressed':String(p.id===player),disabled:saving,text:p.name+(p.canRegister===false?'（僅查看）':''),

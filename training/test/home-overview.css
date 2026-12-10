@@ -366,3 +366,4 @@ label select+input{margin-top:6px}
 .session-share:empty{display:none}
 .session-share{background:#161f1b;border:1px solid #f5c542;border-radius:12px;padding:10px 12px;margin:10px 0}
 section+section{margin-top:12px}
+.slot-button.selected .slot-count{opacity:1;color:#102419}
