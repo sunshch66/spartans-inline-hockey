@@ -430,7 +430,7 @@ function memberServicePage(){
     el('p',{class:'muted',text:total?'本月已點名 '+total+' 場'+(p['缺席']?'，缺席 '+p['缺席']+' 場':'')+(p['遲到']?'，遲到 '+p['遲到']+' 場':''):'本月還沒有已確認的點名紀錄'}));
   });
   historyBody.replaceChildren(...(rows.length?rows:[el('p',{class:'muted',text:'本月還沒有已確認的點名紀錄'})]));
- }).catch(()=>{if(history.isConnected)historyBody.replaceChildren(el('p',{class:'muted',text:'出席紀錄暫時無法載入，請稍後再試。'}))});
+ }).catch(()=>{if(history.isConnected)history.remove()});
  const family=data.family?sec('家庭綁定',el('p',{class:'muted',text:'查看或管理已綁定的球員。'}),btn('管理家庭綁定',()=>{view='family';render()},'primary full')):null;
  const events=homeEventsCard(data.sessions.filter(s=>s.type==='比賽'),showMemberPage);
  getPublicInfo('events').then(info=>{if(events.isConnected&&info?.sessions)events.replaceWith(homeEventsCard(info.sessions,showMemberPage))}).catch(()=>{});

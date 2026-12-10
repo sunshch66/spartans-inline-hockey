@@ -11,14 +11,16 @@ function trainingContent(session) {
 
 function registrationIconLine(icon,text,className) {
  return el('span',{class:'training-icon-line '+className},
-  el('span',{'aria-hidden':'true',text:icon}),txt(text));
+  el('span',{class:'line-icon','aria-hidden':'true',text:icon}),txt(text));
+}
+
+function trainingItemLine(item) {
+ return registrationIconLine(trainingIcons[item],item,'training-item '+(item==='短桿訓練'?'item-short':'item-long'));
 }
 
 function registrationAttendance(session,child) {
  const status=registrationState(session,currentRecord(session.id,child.id));
- const pill=statePill(status);
- pill.textContent=({出席:'✓ 已登記出席',請假:'已登記請假',尚未登記:'○ 尚未登記'})[status]||status;
- return pill;
+ return statePill(status,({出席:'已登記出席',請假:'已登記請假',尚未登記:'尚未登記'})[status]||status);
 }
 
 let registrationSave=null;
@@ -77,11 +79,11 @@ function registrationSlotCards(sessions,showNames,saving) {
   },
    el('span',{class:'training-slot-title'},
     el('strong',{text:session.slot||'訓練'}),
-    item?registrationIconLine(trainingIcons[item],item,'training-item'):
+    item?trainingItemLine(item):
      session.type?txt(session.type,'training-item'):null),
    session.time?registrationIconLine('🕒',session.time,'training-time'):null,
    session.location?registrationIconLine('📍',session.location,'training-location'):null,
-   note?el('span',{class:'training-note'},el('b',{text:'備註：'}),note):null,
+   note?el('span',{class:'training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),el('span',{},el('b',{class:'visually-hidden',text:'備註：'}),note)):null,
    el('span',{class:'training-slot-footer'},
     ...children.map(child=>el('span',{class:'training-attendance'},
      showNames?el('span',{class:'training-child'},el('b',{text:child.name}),
@@ -111,12 +113,13 @@ function reg(){
   timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
  });
  const schedule=el('section',{class:'registration-schedule'},div('registration-schedule-heading',
-  el('h2',{text:'近期訓練'}),dateTime?txt('截止 '+dateTime,'hint'):null),datePicker);
+  el('h2',{text:'近期訓練'}),dateTime?el('span',{class:'hint deadline'},el('span',{class:'line-icon','aria-hidden':'true',text:'⏳'}),'截止 '+dateTime):null),datePicker);
  if(sessions.length){
+  const now=session&&child?registrationState(session,currentRecord()):'';
   schedule.append(el('p',{class:'training-status-note date-legend'},
-   el('span',{class:'date-dot attendance-pending'}),'未登記',
-   el('span',{class:'date-dot attendance-yes'}),'出席',
-   el('span',{class:'date-dot attendance-leave'}),'請假'),registrationSlotCards(sessions,familyMember,saving));
+   ...['尚未登記','出席','請假'].map(status=>el('span',{class:'legend-item'+(status===now?' is-now':''),
+    ...(status===now?{'aria-current':'true'}:{})},dotFor(status),status==='尚未登記'?'未登記':status))),
+   registrationSlotCards(sessions,familyMember,saving));
  }else schedule.append(txt('目前沒有場次'));
  root.append(schedule);
  if(!session||!child)return root;
@@ -197,7 +200,7 @@ function reg(){
    }
    render()},
    status===option?(option==='出席'?'good':'bad'):'',blocked||saving))),
-  el('details',result?.notesOpen?{class:'registration-notes',open:''}:{class:'registration-notes'},el('summary',{text:'個人備註'+(note?'（已有）':'')}),notes),
+  el('details',result?.notesOpen?{class:'registration-notes',open:''}:{class:'registration-notes'},el('summary',{text:'✏️ 個人備註'+(note?'（已有）':'')}),notes),
   reason?el('label',{class:'registration-reason',for:'registration-reason'},
    el('span',{text:'代登記原因（選填）'}),reason):null,
   blockReason?div('hint',blockReason):null,feedback,save));
