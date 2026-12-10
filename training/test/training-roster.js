@@ -82,6 +82,20 @@ function roster(){
      }
     },value?dotFor(value):null,countLabel(label,key))))
   :el('ul',{class:'roster-counts roster-pills'},...rosterFilters.slice(1).map(([value,,key])=>el('li',{class:'roster-pill'},dotFor(value),countLabel({出席:'出席',請假:'請假',尚未登記:'未登記'}[value],key)))));
+ if(staff){
+  const waiting=record.list.filter(p=>p.category!=='臨時試訓'&&(p.status||'尚未登記')==='尚未登記');
+  const copyNote=el('p',{class:'muted',role:'status'});
+  if(waiting.length)root.append(div('roster-copy',btn('📋 複製未登記名單（'+waiting.length+' 人）',async()=>{
+   const deadline=new Date(new Date(session.date.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000)
+    .toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+   const text=session.date.slice(5)+' '+session.slot+'訓練，還沒登記的有 '+waiting.length+' 位：\n'+
+    waiting.map(p=>(p.number?p.number+' ':'')+p.name).join('、')+
+    '\n請在 '+deadline+' 前到 LINE 選單「訓練登記」回覆出席或請假，謝謝！';
+   try{await navigator.clipboard.writeText(text);copyNote.textContent='已複製，可以直接貼到 LINE 群組。'}
+   catch{const box=el('textarea',{class:'roster-copy-text',readonly:''});box.value=text;
+    copyNote.replaceChildren('無法自動複製，請長按下面文字複製：',box);box.select()}
+  },'full'),copyNote));
+ }
  if(record.counts.trial)root.append(el('p',{class:'muted',text:'另有 '+record.counts.trial+' 位試訓球員登記出席'}));
  const actual=rosterCheckIn?.id===session.id?new Map(rosterCheckIn.records.map(p=>[p.id,p.actual])):null;
  const list=record.list.filter(p=>!selectedFilter||
@@ -175,6 +189,14 @@ function staffAttendance(manage=false){
   const search=manage?el('input',{type:'search',placeholder:'搜尋球員姓名或背號','aria-label':'搜尋球員姓名或背號',
    input:()=>drawPlayers()}):null;
   const canEdit=hasStarted&&(manage||!finalized);
+  let onlyPending=false;
+  const pendingToggle=el('button',{type:'button',class:'checkin-filter','aria-pressed':'false',text:'只看未點名',
+   click:()=>{onlyPending=!onlyPending;pendingToggle.setAttribute('aria-pressed',String(onlyPending));
+    pendingToggle.classList.toggle('selected',onlyPending);drawPlayers()}});
+  const fillAll=canEdit?btn('一鍵帶入未點名（實到；事前請假帶入請假）',()=>{
+   for(const p of records)if(!statusOf(p))changes.set(p.id,p.planned==='請假'?'請假':'實到');
+   drawPlayers();updateProgress();
+  },'checkin-fill full'):null;
   const save=btn(manage&&finalized?'儲存修正':'儲存已點名',()=>commit(finalized?'confirm':'draft'),'primary full',true);
   const confirm=manage&&canEdit&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
   function updateProgress(){
@@ -188,7 +210,7 @@ function staffAttendance(manage=false){
   }
   function drawPlayers(){
    const query=search?.value.trim().toLowerCase()||'';
-   const matches=records.filter(p=>!query||String(p.name).toLowerCase().includes(query)||String(p.number||'').includes(query));
+   const matches=records.filter(p=>(!onlyPending||!statusOf(p))&&(!query||String(p.name).toLowerCase().includes(query)||String(p.number||'').includes(query)));
    list.replaceChildren(...matches.map(p=>{
     const buttons=attendanceChoices.map((status,i)=>el('button',{type:'button',text:status,disabled:!canEdit,
      class:statusOf(p)===status?'selected':'','aria-pressed':String(statusOf(p)===status),
@@ -197,10 +219,11 @@ function staffAttendance(manage=false){
       buttons.forEach((b,j)=>{b.className=j===i?'selected':'';b.setAttribute('aria-pressed',String(j===i))});
       updateProgress();
      }}));
-    return div('card',el('strong',{text:p.name}),txt('｜事前：'+p.planned),
+    return div('card'+(statusOf(p)?'':' checkin-pending'),el('strong',{text:(p.number?p.number+' ':'')+p.name}),
+     el('span',{class:'checkin-planned'},dotFor(p.planned||'尚未登記'),'事前：'+(p.planned||'尚未登記')),
      hasStarted?grid(4,...buttons):null);
    }));
-   if(records.length&&!matches.length)list.append(txt('沒有符合的球員','muted'));
+   if(records.length&&!matches.length)list.append(txt(onlyPending?'全部都點完了 ✓':'沒有符合的球員','muted'));
   }
   function commit(mode){
    return run(async()=>{
@@ -223,7 +246,8 @@ function staffAttendance(manage=false){
   }
   updateProgress();
   drawPlayers();
-  content.replaceChildren(sec('出缺狀況',txt(session.date+' '+session.slot),progress,summary,search,list,
+  content.replaceChildren(sec('出缺狀況',txt(session.date+' '+session.slot),progress,summary,
+   hasStarted&&records.length?div('checkin-tools',pendingToggle,fillAll):null,search,list,
    canEdit?save:null,confirm));
  }
  selected.node.addEventListener('change',load);

@@ -146,7 +146,7 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a){padding:0;border:0;border-radius:0;background:transparent;color:transparent}
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
-</style><link rel="stylesheet" href="test/home-overview.css?v=19"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="test/home-overview.js?v=7"></script><script src="test/training-registration.js?v=7"></script><script src="test/training-roster.js?v=8"></script><script>
+</style><link rel="stylesheet" href="test/home-overview.css?v=20"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="test/home-overview.js?v=7"></script><script src="test/training-registration.js?v=8"></script><script src="test/training-roster.js?v=9"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -161,7 +161,13 @@ function msg(t,err=false){$('status').textContent=t;$('status').className=err?'w
 async function api(action,p={}){if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p})});const r=await res.json();if(!r.ok)throw Error(r.error||'操作失敗');return r.data}
 async function run(f){if(busy)return;busy=true;try{await f()}catch(e){msg(e.message,true)}finally{busy=false}}
 function roleLabel(d){if(d.admin)return '管理員';if(d.coach)return '教練';if(d.family?.some(link=>link.mode))return '家長';if(d.bound.length)return '隊員';return '訪客'}
-async function refresh(){data=await api('state');adminHomeRequest=null;$('role-preview').hidden=!data.admin;$('identity').textContent='身分：'+roleLabel(data);if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';render()}
+// 先顯示手機上次存的資料，背景再更新（只存在這支手機）
+let stateCacheKey='';
+function readStateCache(){try{const c=JSON.parse(localStorage.getItem(stateCacheKey)||'null');return c&&Date.now()-c.t<12*3600000?c.data:null}catch{return null}}
+function saveStateCache(d){try{if(stateCacheKey)localStorage.setItem(stateCacheKey,JSON.stringify({t:Date.now(),data:d}))}catch{}}
+function setStale(on){window.spartansStale=on;let b=$('stale-banner');if(!b){b=el('div',{id:'stale-banner',class:'stale-banner',role:'status',text:'資料更新中…'});document.body.append(b)}b.hidden=!on}
+function prepareData(){adminHomeRequest=null;$('role-preview').hidden=!data.admin;$('identity').textContent='身分：'+roleLabel(data);if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';}
+async function refresh(){const fresh=await api('state');data=fresh;saveStateCache(fresh);prepareData();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 $('env-tag').hidden=!IS_TEST;
 const homeButton=$('team-home-logo');
@@ -589,13 +595,19 @@ async function init(){
    return;
   }
   const route=new URLSearchParams(location.search).get('view');
-  msg('正在載入球隊資料…');
+  const pickView=()=>{
+   const canSeeRoster=data.bound.length>0||data.coach;
+   const available={home:true,register:data.bound.length>0,roster:canSeeRoster,announcements:true,events:true};
+   view=Object.hasOwn(available,route)&&available[route]?route:'home';
+   if(['trial','bind','contact'].includes(route))view='public';
+   if(route==='bind'&&data.family)view='family';
+  };
+  try{stateCacheKey='spartans-state:'+LIFF_ID+':'+(liff.getDecodedIDToken()?.sub||'')}catch{stateCacheKey=''}
+  const cached=stateCacheKey?readStateCache():null;
+  if(cached){data=cached;prepareData();pickView();setStale(true);render()}
+  else msg('正在載入球隊資料…');
   await refresh();
-  const canSeeRoster=data.bound.length>0||data.coach;
-  const available={home:true,register:data.bound.length>0,roster:canSeeRoster,announcements:true,events:true};
-  view=Object.hasOwn(available,route)&&available[route]?route:'home';
-  if(['trial','bind','contact'].includes(route))view='public';
-  if(route==='bind'&&data.family)view='family';
+  pickView();
   render();
   if(route==='contact'){
    const contact=sec('聯絡球隊',el('a',{href:'https://line.me/R/ti/p/%40438aofpc',text:'開啟官方 LINE 聊天室'}));
@@ -604,7 +616,7 @@ async function init(){
   }else if(route==='trial'||(route==='bind'&&!data.family)){
    $(route==='trial'?'trial-form':'binding-code')?.scrollIntoView({block:'center'});
   }
-  msg(route==='register'&&!data.bound.length?(data.family?'請從球隊服務開啟家庭綁定，或聯絡管理員。':'請先將隊員綁定代碼交給管理員。'):route==='roster'&&!canSeeRoster?'完成隊員綁定後即可查看出席名單。':'');
+  msg(route==='register'&&!data.bound.length?(data.family?'請從球隊服務開啟家庭綁定，或聯絡管理員。':'請先將隊員綁定代碼交給管理員。'):route==='roster'&&!(data.bound.length>0||data.coach)?'完成隊員綁定後即可查看出席名單。':'');
  }catch(e){
   msg(e.message,true);
   const expired=e.message==='LINE 登入已失效'||e.message==='請設定 openid 權限並重新登入';
