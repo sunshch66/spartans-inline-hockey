@@ -179,7 +179,7 @@ function reg(){
   attempt.state='saved';
   attempt.message='✓ '+(familyMember?'已替 '+child.name+' 登記 ':'已登記 ')+sessionLabel+' '+status;
   if(data===model&&view==='register')render();
- }),'primary full',saving||blocked||!validStatus);
+ }),'primary full',saving||blocked||!validStatus||!!window.spartansStale);
  const feedback=result?.message?el('p',{
   class:'registration-feedback '+(result.state==='saved'?'registration-saved':'registration-failed'),
   role:result.state==='failed'?'alert':'status',text:result.message
