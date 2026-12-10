@@ -146,7 +146,7 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a){padding:0;border:0;border-radius:0;background:transparent;color:transparent}
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
-</style><link rel="stylesheet" href="test/home-overview.css?v=14"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="test/home-overview.js?v=7"></script><script src="test/training-registration.js?v=5"></script><script src="test/training-roster.js?v=7"></script><script>
+</style><link rel="stylesheet" href="test/home-overview.css?v=15"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="test/home-overview.js?v=7"></script><script src="test/training-registration.js?v=5"></script><script src="test/training-roster.js?v=7"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -412,11 +412,39 @@ function familyAdmin(){
     })))));
   }):[txt('目前沒有待審核申請或生效綁定')])));
 }
+let serviceRange='month';
 function memberServicePage(){
- const month=new Date().toLocaleDateString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric'});
+ const now=Date.now();
+ // 1. 待辦：還沒登記且未截止的場次
+ const todo=[];
+ for(const session of data.sessions){
+  if(session.closed||session.status==='取消'||session.type==='比賽')continue;
+  for(const child of data.bound){
+   if(child.canRegister===false)continue;
+   const record=data.roster[session.id]?.list.find(item=>item.id===child.id);
+   if(record&&(record.status||'尚未登記')==='尚未登記')todo.push({session,child});
+  }
+ }
+ const todoCard=todo.length?el('section',{class:'service-todo'},
+  el('p',{class:'service-todo-text'},el('span',{'aria-hidden':'true',text:'🔔 '}),
+   '還有 ',el('b',{text:String(todo.length)}),' 場訓練沒登記'),
+  btn('去登記',()=>openHomeTraining(todo[0].session,todo[0].child,'register'),'primary')):null;
+ // 2. 我的球員（家庭綁定合併在這裡）
+ const players=sec(data.bound.length>1?'我的球員':'我的球員卡',
+  div('service-players',...data.bound.map(child=>div('service-player',
+   div('service-player-number',txt(child.number||'—')),
+   div('service-player-info',el('strong',{text:child.name}),
+    el('small',{text:[child.group,child.position,child.category].filter(Boolean).join('・')})),
+   child.canRegister===false?txt('僅查看','pill neutral'):null))),
+  data.family?btn('管理家庭綁定',()=>{view='family';render()},'full'):null);
+ // 3. 出席紀錄（本月／上月／近三個月）
+ const ranges=[['month','本月'],['last','上月'],['season','近三個月']];
  const historyBody=div('',el('p',{class:'muted',role:'status',text:'正在載入出席紀錄…'}));
- const history=sec('我的出席紀錄・'+month,historyBody);
- api('myHistory').then(list=>{
+ const tabs=div('service-range',...ranges.map(([key,label])=>el('button',{type:'button',
+  class:key===serviceRange?'selected':'','aria-pressed':String(key===serviceRange),text:label,
+  click:()=>{serviceRange=key;render()}})));
+ const history=sec('我的出席紀錄',tabs,historyBody);
+ api('myHistory',{range:serviceRange}).then(list=>{
   if(!history.isConnected)return;
   const rows=(list||[]).map(p=>{
    const attend=(p['實到']||0)+(p['遲到']||0),leave=p['請假']||0,total=p.total||0;
@@ -427,18 +455,30 @@ function memberServicePage(){
      div('member-stat',el('b',{text:String(leave)}),el('small',{},dotFor('請假'),'請假')),
      div('member-stat',el('b',{text:rate===null?'—':rate+'%'}),el('small',{text:'出席率'}))),
     div('member-bar',el('i',{style:'width:'+(rate||0)+'%'})),
-    el('p',{class:'muted',text:total?'本月已點名 '+total+' 場'+(p['缺席']?'，缺席 '+p['缺席']+' 場':'')+(p['遲到']?'，遲到 '+p['遲到']+' 場':''):'本月還沒有已確認的點名紀錄'}));
+    el('p',{class:'muted',text:total?'已點名 '+total+' 場'+(p['缺席']?'，缺席 '+p['缺席']+' 場':'')+(p['遲到']?'，遲到 '+p['遲到']+' 場':''):'這段期間還沒有已確認的點名紀錄'}));
   });
-  historyBody.replaceChildren(...(rows.length?rows:[el('p',{class:'muted',text:'本月還沒有已確認的點名紀錄'})]));
+  historyBody.replaceChildren(...(rows.length?rows:[el('p',{class:'muted',text:'這段期間還沒有已確認的點名紀錄'})]));
  }).catch(()=>{if(history.isConnected)history.remove()});
- const family=data.family?sec('家庭綁定',el('p',{class:'muted',text:'查看或管理已綁定的球員。'}),btn('管理家庭綁定',()=>{view='family';render()},'primary full')):null;
- const events=homeEventsCard(data.sessions.filter(s=>s.type==='比賽'),showMemberPage);
- getPublicInfo('events').then(info=>{if(events.isConnected&&info?.sessions)events.replaceWith(homeEventsCard(info.sessions,showMemberPage))}).catch(()=>{});
+ // 4. 最新公告 1 則（7 天內標「新」，直接顯示內容）
+ const latest=[...(data.announcements||[])].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+ const fresh=latest?.date&&now-Date.parse(String(latest.date).slice(0,10).replaceAll('/','-')+'T00:00:00+08:00')<7*86400000;
+ const news=sec('最新公告',latest?div('service-news',
+   el('h3',{},fresh?txt('新','service-new'):null,latest.title),
+   latest.date?el('small',{class:'muted',text:String(latest.date).slice(0,10)}):null,
+   el('p',{text:latest.body})):el('p',{class:'muted',text:'目前沒有公告。'}),
+  btn('查看全部公告',()=>showMemberPage('announcements')));
+ // 5. 近期賽事 1 場
+ const eventBox=sec('近期賽事',el('p',{class:'muted',text:'目前沒有已公布的賽事。'}),btn('查看賽事行程',()=>showMemberPage('events')));
+ const showEvent=list=>{const next=(list||[]).filter(s=>s.status!=='取消')[0];if(!next)return;
+  eventBox.replaceChildren(el('h2',{text:'近期賽事'}),div('service-news',el('h3',{text:next.title||next.type||'比賽'}),
+   el('p',{text:[next.date,next.time||next.slot,next.location].filter(Boolean).join('　')})),btn('查看賽事行程',()=>showMemberPage('events')))};
+ showEvent(data.sessions.filter(s=>s.type==='比賽'));
+ getPublicInfo('events').then(info=>{if(eventBox.isConnected)showEvent(info?.sessions)}).catch(()=>{});
+ // 6. 聯絡與官網
  const contact=sec('聯絡與官網',grid(2,
   el('a',{class:'button-link',href:'https://line.me/R/oaMessage/%40438aofpc/',target:'_blank',rel:'noopener',text:'💬 聯絡球隊'}),
   el('a',{class:'button-link',href:'https://sunshch66.github.io/spartans-inline-hockey/',target:'_blank',rel:'noopener',text:'🌐 球隊官網'})));
- return div('member-service',history,family,
-  homeAnnouncementsCard(data.announcements,showMemberPage,item=>openHomeAnnouncement(item,true)),events,contact);
+ return div('member-service',todoCard,players,history,news,eventBox,contact);
 }
 function publicPage(){if(data.bound.length)return memberServicePage();const consent=el('input',{type:'checkbox',style:'width:auto'});return div('',sec('認識斯巴達',data.family?btn('家庭綁定',()=>{view='family';render()},'primary full'):null,el('p',{text:'歡迎加入斯巴達曲棍球隊，了解球隊與試訓資訊。'}),el('a',{href:'https://sunshch66.github.io/spartans-inline-hockey/',target:'_blank',rel:'noopener',text:'前往球隊官網'}),el('p',{text:'隊員綁定：將以下代碼交給管理員'}),el('code',{id:'binding-code',text:data.uid}),btn('複製代碼',()=>run(async()=>{await navigator.clipboard.writeText(data.uid);msg('已複製')}))),sec('球隊公告',...data.announcements.map(x=>div('card',el('h3',{text:x.title}),el('p',{text:x.body})))),form('線上試訓申請',{name:field('球員姓名'),age:field('年齡或年級'),contact:field('聯絡人'),phone:field('聯絡電話','','tel'),experience:dropdown('運動經驗',['無經驗','直排輪基礎','曲棍球經驗']),equipment:field('裝備需求'),date:field('希望試訓日期','','date'),consent:{node:el('label',{},consent,' 同意資料僅供試訓安排及聯絡'),get:()=>consent.checked}},'trial'),sec('我的試訓申請',...data.trials.map(x=>div('card',x.name+'｜'+x.status))))}
 function coach(){return staffAttendance()}
