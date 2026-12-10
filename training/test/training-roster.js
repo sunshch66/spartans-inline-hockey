@@ -81,7 +81,7 @@ function roster(){
       document.querySelector('.roster-filter-grid button[aria-pressed="true"]')?.focus({preventScroll:true});
      }
     },value?dotFor(value):null,countLabel(label,key))))
-  :el('ul',{class:'roster-counts'},...rosterFilters.slice(1).map(([value,label,key])=>el('li',{},dotFor(value),countLabel(label,key)))));
+  :el('ul',{class:'roster-counts roster-pills'},...rosterFilters.slice(1).map(([value,,key])=>el('li',{class:'roster-pill'},dotFor(value),countLabel({出席:'出席',請假:'請假',尚未登記:'未登記'}[value],key)))));
  if(record.counts.trial)root.append(el('p',{class:'muted',text:'另有 '+record.counts.trial+' 位試訓球員登記出席'}));
  const actual=rosterCheckIn?.id===session.id?new Map(rosterCheckIn.records.map(p=>[p.id,p.actual])):null;
  const list=record.list.filter(p=>!selectedFilter||
@@ -91,11 +91,13 @@ function roster(){
   for(const category of ['正式球員','外隊合訓','臨時試訓']){
    const players=entries.filter(p=>p.category===category);
    if(!players.length)continue;
-   root.append(el(headingTag,{class:headingTag==='h4'?'roster-category':'',text:category}));
+   const group=el('details',{class:'roster-group',open:''},
+    el('summary',{class:'roster-category'},category+' '+players.length+' 人'));
+   root.append(group);
    for(const p of players){
     const status=p.status||'尚未登記';
     const badge=statePill(status,rosterFilters.find(([value])=>value===status)?.[1]||status);
-    root.append(div('roster',txt(p.number||'—','number'),
+    group.append(div('roster',txt(p.number||'—','number'),
      div('',txt(p.name),el('div',{class:'muted',text:p.group})),
      div('roster-player-status',badge,staff&&actual?
       txt('點名 '+(actual.get(p.id)||'未點名'),'muted'):null)));
@@ -103,7 +105,7 @@ function roster(){
   }
  };
  if(!selectedFilter){
-  for(const [value,label] of rosterFilters.slice(1)){
+  for(const [value,label] of [rosterFilters[3],rosterFilters[1],rosterFilters[2]]){
    const members=list.filter(p=>(p.status||'尚未登記')===value);
    if(!members.length)continue;
    root.append(el('h3',{class:'roster-status-heading'},dotFor(value),label+' '+members.length+' 人'));
