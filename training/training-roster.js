@@ -60,13 +60,14 @@ function roster(){
   el('button',{type:'button',text:s.slot,class:s.id===slot?'selected':'',
    'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}}))));
  if(!session)return root;
- const activeLabel=rosterFilters.find(([value])=>value===selectedFilter)?.[1]||'全部';
- root.append(el('p',{class:'hint roster-context',text:session.date.slice(5)+' '+session.slot+'・'+activeLabel}));
+ const {item,note:sessionNote}=trainingContent(session);
+ root.append(div('roster-session',item?trainingItemLine(item):null,
+  session.time?registrationIconLine('🕒',session.time,'training-time'):null));
  if(!record){
   root.append(txt('目前沒有可顯示的登記名單','muted'));
   return root;
  }
- if(session.note)root.append(el('p',{class:'muted',text:session.note}));
+ if(sessionNote)root.append(el('p',{class:'muted training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),txt(sessionNote)));
  const counts=record.counts;
  const total=counts.attend+counts.leave+counts.pending;
  const countLabel=(label,key)=>label+(key?' '+counts[key]+' 人':data.admin?' '+total+' 人':'');
@@ -74,13 +75,13 @@ function roster(){
   ?el('div',{class:'roster-filter-grid',role:'group','aria-label':'篩選事前登記'},
     ...rosterFilters.map(([value,label,key])=>el('button',{
      type:'button',class:value===selectedFilter?'selected':'','aria-pressed':String(value===selectedFilter),
-     text:countLabel(label,key),click:()=>{
+     click:()=>{
       rosterFilter=value;
       render();
       document.querySelector('.roster-filter-grid button[aria-pressed="true"]')?.focus({preventScroll:true});
      }
-    })))
-  :el('ul',{class:'roster-counts'},...rosterFilters.slice(1).map(([,label,key])=>el('li',{text:countLabel(label,key)}))));
+    },value?dotFor(value):null,countLabel(label,key))))
+  :el('ul',{class:'roster-counts'},...rosterFilters.slice(1).map(([value,label,key])=>el('li',{},dotFor(value),countLabel(label,key)))));
  if(record.counts.trial)root.append(el('p',{class:'muted',text:'另有 '+record.counts.trial+' 位試訓球員登記出席'}));
  const actual=rosterCheckIn?.id===session.id?new Map(rosterCheckIn.records.map(p=>[p.id,p.actual])):null;
  const list=record.list.filter(p=>!selectedFilter||
@@ -93,8 +94,7 @@ function roster(){
    root.append(el(headingTag,{class:headingTag==='h4'?'roster-category':'',text:category}));
    for(const p of players){
     const status=p.status||'尚未登記';
-    const badge=statePill(status);
-    badge.textContent=rosterFilters.find(([value])=>value===status)?.[1]||status;
+    const badge=statePill(status,rosterFilters.find(([value])=>value===status)?.[1]||status);
     root.append(div('roster',txt(p.number||'—','number'),
      div('',txt(p.name),el('div',{class:'muted',text:p.group})),
      div('roster-player-status',badge,staff&&actual?
@@ -106,7 +106,7 @@ function roster(){
   for(const [value,label] of rosterFilters.slice(1)){
    const members=list.filter(p=>(p.status||'尚未登記')===value);
    if(!members.length)continue;
-   root.append(el('h3',{class:'roster-status-heading',text:label+' '+members.length+' 人'}));
+   root.append(el('h3',{class:'roster-status-heading'},dotFor(value),label+' '+members.length+' 人'));
    renderPlayers(members,'h4');
   }
   const other=list.filter(p=>p.status&&!rosterFilters.some(([value])=>value===p.status));
