@@ -198,12 +198,12 @@ function staffAttendance(manage=false){
    drawPlayers();updateProgress();
   },'checkin-fill full'):null;
   const save=btn(manage&&finalized?'儲存修正':'儲存已點名',()=>commit(finalized?'confirm':'draft'),'primary full',true);
-  const confirm=manage&&canEdit&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
+  const confirm=canEdit&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
   function updateProgress(){
    const left=pending();
    progress.textContent=!records.length?'本場沒有應點球員':!hasStarted
     ?(time?'本場 '+time+' 開始，目前可查看名單，開訓後可儲存點名。':'本場未設定有效開始時間，目前可查看名單。')
-    :finalized?'本場點名已確認':left?'還有 '+left+' 人待點名':'本場已點齊，待管理員確認';
+    :finalized?'本場點名已確認':left?'還有 '+left+' 人待點名':'本場已點齊，請按「確認本場點名」';
    if(hasStarted&&records.length)summary.replaceChildren(rosterCheckInSummary(records.map(p=>({actual:statusOf(p)}))));
    save.disabled=!changes.size;
    if(confirm)confirm.disabled=left>0||!records.length;
