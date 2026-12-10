@@ -279,3 +279,50 @@ a.button-link{display:flex;align-items:center;justify-content:center;min-height:
 .service-news h3{display:flex;align-items:center;gap:6px;margin:0 0 2px;font-size:16px}
 .service-news p{margin:6px 0 0;white-space:pre-wrap}
 .service-new{font-size:12px;font-weight:800;color:#13241a;background:#f5c542;border-radius:6px;padding:1px 6px}
+
+/* 2026-12 batch 3: registration & roster polish */
+.training-slot{overflow-wrap:anywhere;min-height:9.5em}
+.training-slot-footer{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px}
+.training-slot-footer .training-slot-count{color:var(--overview-muted,#aabbaf);font-size:12.5px;white-space:nowrap}
+.training-slot-footer .training-attendance{flex:0 1 auto;min-width:0}
+main .training-slot-footer .pill{font-size:12px;line-height:1.3;padding:1px 5px;gap:3px;white-space:nowrap;font-weight:700}
+main .training-slot-footer .pill .date-dot{width:7px;height:7px}
+main .training-slot-footer .training-slot-count{font-size:12px;flex:none}
+.registration-form .choice-dim{opacity:.45}
+.registration-form button.good,.registration-form button.bad{box-shadow:0 0 0 2px rgba(255,255,255,.18) inset;font-weight:800}
+.registration-feedback.registration-saved{font-weight:800;color:#7ee2a8}
+.registration-form textarea{margin-top:8px}
+.registration-form > button.full:last-child{min-height:52px;margin-top:12px}
+.roster-pills{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:6px 0 10px;list-style:none}
+.roster-pill{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--overview-divider,#3d5145);border-radius:999px;padding:3px 10px;font-size:14px;white-space:nowrap}
+.roster-filter-grid{display:flex!important;flex-wrap:wrap;gap:6px}
+.roster-filter-grid > button{flex:1 1 auto;min-height:36px;border-radius:999px;padding:4px 10px;font-size:14px;white-space:nowrap}
+.roster-group{border-top:1.5px solid var(--overview-divider,#3d5145);margin-top:8px;padding-top:4px}
+.roster-group > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-weight:800;padding:6px 0}
+.roster-group > summary::-webkit-details-marker{display:none}
+.roster-group > summary::before{content:'▾';font-size:.9em;opacity:.7}
+.roster-group:not([open]) > summary::before{content:'▸'}
+.roster .pill.pending,.roster-player-status .pill.pending{background:#29332c;color:#d7ded9}
+
+/* 2026-12 batch 4: team services polish */
+.member-service > section{min-height:6.5rem}
+.service-todo .service-todo-go{min-height:48px;padding:0 18px;font-size:16px;font-weight:800;border-radius:12px}
+.service-player{padding:4px 0}
+.service-player-number{width:52px;height:52px;font-size:22px}
+.service-player-name{font-size:18px;line-height:1.3}
+.service-player-info small{font-size:13px;margin-top:2px}
+.service-family-button{margin-top:14px}
+.member-history-body{min-height:9.5rem}
+.member-skeleton .member-stats{margin-bottom:12px}
+.skeleton-block{height:68px}
+.skeleton-block,.skeleton-line{background:linear-gradient(90deg,#24342b 0%,#2f4237 50%,#24342b 100%);background-size:200% 100%;animation:sk 1.2s ease-in-out infinite}
+.skeleton-line{height:10px;border-radius:99px;margin:10px 0}
+.skeleton-line.short{width:55%}
+@keyframes sk{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.skeleton-block,.skeleton-line{animation:none}}
+.service-empty{display:flex;align-items:center;gap:10px;min-height:3.5rem;color:var(--overview-muted,#aabbaf)}
+.service-empty p{margin:0}
+.service-empty-icon{font-size:26px;opacity:.85}
+.service-contact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
+.service-contact a.button-link{min-height:52px;padding:0 12px;font-size:16px}
+.member-service > section:last-child{margin-top:8px}
