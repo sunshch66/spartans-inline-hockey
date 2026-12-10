@@ -90,7 +90,7 @@ function registrationSlotCards(sessions,showNames,saving) {
       child.canRegister===false?txt('僅查看','training-view-only'):null):null,
      registrationAttendance(session,child))),
     successful?txt(registrationSave.message,'registration-feedback registration-saved'):null,
-    txt('出席 '+((counts?.attend||0)+(counts?.trial||0))+'・請假 '+(counts?.leave||0),'training-slot-count'),
+    txt('出席'+((counts?.attend||0)+(counts?.trial||0))+'・請假'+(counts?.leave||0),'training-slot-count'),
     session.closed&&session.status!=='取消'?txt('已截止','danger'):null)
   );
  }));

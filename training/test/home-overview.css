@@ -282,8 +282,12 @@ a.button-link{display:flex;align-items:center;justify-content:center;min-height:
 
 /* 2026-12 batch 3: registration & roster polish */
 .training-slot{overflow-wrap:anywhere;min-height:9.5em}
-.training-slot-footer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
-.training-slot-footer .training-slot-count{color:var(--overview-muted,#aabbaf);font-size:13px}
+.training-slot-footer{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px}
+.training-slot-footer .training-slot-count{color:var(--overview-muted,#aabbaf);font-size:12.5px;white-space:nowrap}
+.training-slot-footer .training-attendance{flex:0 1 auto;min-width:0}
+main .training-slot-footer .pill{font-size:12px;line-height:1.3;padding:1px 5px;gap:3px;white-space:nowrap;font-weight:700}
+main .training-slot-footer .pill .date-dot{width:7px;height:7px}
+main .training-slot-footer .training-slot-count{font-size:12px;flex:none}
 .registration-form .choice-dim{opacity:.45}
 .registration-form button.good,.registration-form button.bad{box-shadow:0 0 0 2px rgba(255,255,255,.18) inset;font-weight:800}
 .registration-feedback.registration-saved{font-weight:800;color:#7ee2a8}
