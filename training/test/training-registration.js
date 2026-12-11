@@ -90,8 +90,7 @@ function registrationSlotCards(sessions,showNames,saving) {
    note?el('span',{class:'training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),el('span',{},el('b',{class:'visually-hidden',text:'提醒：'}),note)):null,
    el('span',{class:'training-slot-footer'},
     ...children.map(child=>el('span',{class:'training-attendance'},
-     showNames?el('span',{class:'training-child'},el('b',{text:child.name}),
-      child.canRegister===false?txt('僅查看','training-view-only'):null):null,
+     showNames?el('span',{class:'training-child'},el('b',{text:child.name})):null,
      registrationAttendance(session,child))),
     successful?txt(registrationSave.message,'registration-feedback registration-saved'):null,
     txt('出席'+((counts?.attend||0)+(counts?.trial||0))+'・請假'+(counts?.leave||0),'training-slot-count'),
@@ -104,7 +103,7 @@ function reg(){
  const session=current();
  const child=data.bound.find(p=>p.id===player);
  const familyMember=!!child&&(data.bound.length>1||
-  data.family?.some(link=>link.playerId===child.id&&link.mode)||child.canRegister===false);
+  data.family?.some(link=>link.playerId===child.id&&link.mode));
  const root=div(session?'registration-screen':'registration-screen registration-empty');
  const sessions=sessionsForDay(day);
  const result=session&&child?registrationSaveResult(session,child):null;
@@ -133,14 +132,9 @@ function reg(){
   text:sessionLabel+'｜目前：'+(record?.late&&record.status==='請假'?'臨時請假':registrationState(session,record))});
  const picker=data.bound.length>1?el('div',{class:'player-strip','role':'group','aria-label':'選擇代登記對象'},
   ...data.bound.map(p=>el('button',{type:'button',class:p.id===player?'selected':'',
-   'aria-pressed':String(p.id===player),disabled:saving,text:p.name+(p.canRegister===false?'（僅查看）':''),
+   'aria-pressed':String(p.id===player),disabled:saving,text:p.name,
    click:()=>{player=p.id;select()}}))):null;
  const heading=el('h2',{text:familyMember?'替 '+child.name+' 登記':'出席登記'});
- if(child.canRegister===false){
-  heading.textContent=child.name+'｜僅查看';
-  root.append(el('section',{class:'registration-form'},heading,picker,summary));
-  return root;
- }
  const saved=record?.status||'尚未登記';
  const lateLeave=!!(session.closed&&session.late&&session.status!=='取消'&&record);
  const status=choice||(lateLeave&&saved!=='請假'?'':saved);
