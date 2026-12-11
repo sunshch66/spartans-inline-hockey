@@ -95,12 +95,48 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
+    // 報名資料送到 Google 表單（回應存進 Google 試算表「2027 寒假菁英營報名資料」）
+    const GFORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSeXLqC9lvqTcSp16T3iZ2xlTfHSHHRIqt4SIz3ozo4uDRRCNw/formResponse';
+    const GFORM_FIELDS = {
+      playerName: 'entry.1234077472',
+      contact: 'entry.1959109945',
+      session: 'entry.1128790365',
+      role: 'entry.2076802620',
+      stay: 'entry.495396837',
+      jersey: 'entry.2093392959',
+      notes: 'entry.1388543045',
+      total: 'entry.517137667'
+    };
+    const campSubmitBtn = document.getElementById('campSubmitBtn');
+    const campResultTitle = document.getElementById('campResultTitle');
+    const campResultHint = document.getElementById('campResultHint');
+    let campSubmitting = false;
+
+    function submitToGoogleForm(data) {
+      const body = new URLSearchParams();
+      Object.keys(GFORM_FIELDS).forEach(k => body.append(GFORM_FIELDS[k], data[k] || ''));
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+      return fetch(GFORM_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: body.toString(),
+        signal: ctrl ? ctrl.signal : undefined
+      }).finally(() => { if (timer) clearTimeout(timer); });
+    }
+
     campForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (campSubmitting) return;
       const playerName = document.getElementById('campPlayerName').value.trim();
       const contact = document.getElementById('campContact').value.trim();
       const notes = document.getElementById('campNotes').value.trim();
       const summary = calcCampTotal();
+
+      const stayText = summary.stayDays > 0 ? `${summary.stayDays} 日（+NT$${summary.stayFee.toLocaleString()}）` : '不需要';
+      const jerseyText = summary.jerseyQty > 0 ? `${summary.jerseyQty} 件（+NT$${summary.jerseyFee.toLocaleString()}）` : '不加購';
+      const totalText = `NT$${summary.total.toLocaleString()}`;
 
       const lines = [
         '您好！我要報名【2027 SPARTANS ELITE HOCKEY CAMP 斯巴達第二屆寒假菁英競技訓練營】：',
@@ -108,23 +144,48 @@ document.addEventListener('DOMContentLoaded', () => {
         `• 聯絡資訊／所屬球隊：${contact}`,
         `• 報名梯次：${summary.sessionInfo.label}`,
         `• 報名身分：${summary.roleLabel}（含每日午餐，NT$${summary.baseFee.toLocaleString()}）`,
-        `• 外縣市住宿及交通：${summary.stayDays > 0 ? `${summary.stayDays} 日（+NT$${summary.stayFee.toLocaleString()}）` : '不需要'}`,
-        `• 專屬球衣加購：${summary.jerseyQty > 0 ? `${summary.jerseyQty} 件（+NT$${summary.jerseyFee.toLocaleString()}）` : '不加購'}`,
-        `• 預估總費用：NT$${summary.total.toLocaleString()}`
+        `• 外縣市住宿及交通：${stayText}`,
+        `• 專屬球衣加購：${jerseyText}`,
+        `• 預估總費用：${totalText}`
       ];
       if (notes) lines.push(`• 備註：${notes}`);
       lines.push('再麻煩小編協助確認名額與匯款資訊，謝謝！');
-
       const msgText = lines.join('\n');
-      campGeneratedMsg.textContent = msgText;
-      campFormResult.classList.add('show');
 
-      campFormResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      campSubmitting = true;
+      const btnLabel = campSubmitBtn ? campSubmitBtn.textContent : '';
+      if (campSubmitBtn) { campSubmitBtn.disabled = true; campSubmitBtn.textContent = '報名資料送出中…'; }
 
-      copyText(msgText).then(() => {
-        copyCampMsgBtn.textContent = '✅ 已自動複製報名訊息！';
-        setTimeout(() => { copyCampMsgBtn.textContent = '📋 複製報名訊息'; }, 2800);
-      }).catch(() => {});
+      submitToGoogleForm({
+        playerName,
+        contact,
+        session: summary.sessionInfo.label,
+        role: `${summary.roleLabel}（NT$${summary.baseFee.toLocaleString()}）`,
+        stay: stayText,
+        jersey: jerseyText,
+        notes,
+        total: totalText
+      }).then(() => {
+        campFormResult.classList.remove('is-error');
+        if (campResultTitle) campResultTitle.textContent = '✅ 報名資料已送出！';
+        if (campResultHint) campResultHint.textContent = '小編收到後會盡快與您聯繫確認名額與匯款資訊。以下是您的報名內容，可以截圖或複製留存：';
+        campForm.reset();
+        calcCampTotal();
+      }).catch(() => {
+        campFormResult.classList.add('is-error');
+        if (campResultTitle) campResultTitle.textContent = '⚠️ 報名資料沒有送出成功';
+        if (campResultHint) campResultHint.textContent = '可能是網路不穩，請再按一次「送出報名」；或複製下方報名訊息，私訊 FB／IG 粉專完成報名：';
+        copyText(msgText).then(() => {
+          copyCampMsgBtn.textContent = '✅ 已自動複製報名訊息！';
+          setTimeout(() => { copyCampMsgBtn.textContent = '📋 複製報名訊息'; }, 2800);
+        }).catch(() => {});
+      }).finally(() => {
+        campSubmitting = false;
+        if (campSubmitBtn) { campSubmitBtn.disabled = false; campSubmitBtn.textContent = btnLabel; }
+        campGeneratedMsg.textContent = msgText;
+        campFormResult.classList.add('show');
+        campFormResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     });
 
     if (copyCampMsgBtn) {

@@ -154,7 +154,7 @@
         <div class="camp-register-card" id="campRegisterBox">
             <h3 style="font-size:1.45rem;font-weight:900;margin-bottom:6px;color:#ecfccb;">⚡ 2027 寒假菁英營｜快速報名試算</h3>
             <p style="color:var(--text-secondary);font-size:0.92rem;margin-bottom:18px;">
-              選擇梯次、身分與加購項目即可即時試算費用，送出後自動產生完整報名訊息並複製，一鍵私訊粉專即可完成卡位！
+              選擇梯次、身分與加購項目即可即時試算費用，填好按「送出報名」就完成報名，小編會再與您聯繫確認名額與匯款資訊！
             </p>
 
             <form id="campForm">
@@ -221,13 +221,14 @@
                 <div class="camp-total-price" id="campTotalPrice">NT$5,500</div>
               </div>
 
-              <button type="submit" class="btn btn-lime" style="width:100%;">
-                產生訓練營報名單並前往私訊 ➔
+              <button type="submit" id="campSubmitBtn" class="btn btn-lime" style="width:100%;">
+                送出報名 ➔
               </button>
             </form>
 
             <div class="form-result" id="campFormResult">
-              <strong style="color:var(--camp-lime);">✅ 已為您整理好 2027 寒假菁英營報名訊息！</strong>
+              <strong id="campResultTitle" style="color:var(--camp-lime);">✅ 報名資料已送出！</strong>
+              <p id="campResultHint" style="color:var(--text-secondary);font-size:0.88rem;margin:6px 0 0;"></p>
               <pre id="campGeneratedMsg"></pre>
               <div style="display:flex;flex-wrap:wrap;gap:10px;">
                 <button type="button" id="copyCampMsgBtn" class="btn btn-teal" style="padding:9px 18px;font-size:0.88rem;">📋 複製報名訊息</button>
