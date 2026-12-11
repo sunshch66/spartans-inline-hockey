@@ -380,7 +380,7 @@ body:not(.home-page) main .admin-modules button.selected{background:#22352b;colo
 body:not(.home-page) main button.add-toggle{background:#1a2b22;color:#f5c542;border:2px dashed #e4ac15;font-weight:800;margin:4px 0 0}
 body:not(.home-page) main button.add-toggle[aria-expanded="true"]{border-style:solid;color:#f4f6f5}
 .add-block{margin:12px 0}
-.add-body>section,.add-body>div>section{margin-top:8px;border:1px solid #e4ac15}
+.add-body>section,.add-body>div>section{margin-top:16px;border:1px solid #e4ac15}
 main [hidden]{display:none!important}
 /* 收合區塊 */
 details.fold{border:1px solid var(--line,#304237);border-radius:12px;margin:8px 0;background:#121a16}
@@ -411,3 +411,19 @@ details.fold.module-help-box>summary{font-size:14px;min-height:40px}
 .roster-group{margin:4px 0 14px}
 .roster-group h3{margin:6px 0 6px;padding-bottom:4px;border-bottom:1px solid #304237;color:#f5c542}
 .roster-group .roster-pick,details.fold .roster-pick{text-align:left;margin-top:6px}
+
+/* 按下回饋：球隊綠金配色，按下去要一眼看得出來 */
+body:not(.home-page) main button:not(.primary,.selected,.good,.bad,.is-current,:disabled):is(:active,.is-pressing),#nav button:not(:disabled):is(:active,.is-pressing){background:#e4ac15;color:#10251a;border-color:#f5c542}
+body:not(.home-page) main :is(button.primary,button.selected):not(:disabled):is(:active,.is-pressing){background:#8a6508;color:#fff;border-color:#f5c542}
+:is(main button,#nav button,header button):not(:disabled):is(:active,.is-pressing){transform:translateY(2px) scale(.95);box-shadow:inset 0 3px 8px #0009,0 0 0 3px #e4ac1566;filter:none}
+/* 送出中：變深色、轉圈、鎖住 */
+button.is-busy,button.is-busy:disabled{opacity:1;cursor:progress;background:#0d1f16!important;color:#f5c542!important;border-color:#e4ac15!important;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.is-busy.full{display:flex}
+.btn-spinner{width:1em;height:1em;border:3px solid #e4ac1555;border-top-color:#f5c542;border-radius:50%;display:inline-block;flex:none;animation:btn-spin .7s linear infinite}
+@keyframes btn-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.btn-spinner{animation-duration:1.6s}}
+/* 底部提示條：處理中／完成／失敗 */
+.app-toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,140%);max-width:calc(100% - 32px);display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:14px;background:#163626;color:#f4f6f5;border:2px solid #e4ac15;font-weight:700;box-shadow:0 6px 20px #0008;z-index:9999;opacity:0;transition:transform .2s,opacity .2s;pointer-events:none}
+.app-toast.show{transform:translate(-50%,0);opacity:1}
+.app-toast.ok{border-color:#e4ac15;color:#f5c542}
+.app-toast.error{border-color:#d9534f;background:#3a1514;color:#fff}

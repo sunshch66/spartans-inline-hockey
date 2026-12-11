@@ -147,7 +147,7 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
 .title-count{display:block;font-weight:400;color:var(--muted);margin:-6px 0 10px}.title-count.over{color:var(--red);font-weight:700}button.delete-session{color:var(--red);border-color:var(--red);background:#fff}
-</style><link rel="stylesheet" href="test/home-overview.css?v=22"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="test/home-overview.js?v=11"></script><script src="test/training-registration.js?v=10"></script><script src="test/training-roster.js?v=11"></script><script>
+</style><link rel="stylesheet" href="test/home-overview.css?v=23"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="test/home-overview.js?v=11"></script><script src="test/training-registration.js?v=10"></script><script src="test/training-roster.js?v=11"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -158,9 +158,23 @@ const API=IS_TEST
 const $=id=>document.getElementById(id);let data=null,admin=null,player='',day='',slot='',choice='',note='',view='register',busy=false;
 function el(tag,props={},...children){const n=document.createElement(tag);Object.entries(props).forEach(([k,v])=>{if(k==='class')n.className=v;else if(k==='style')n.style.cssText=v;else if(k==='click')n.addEventListener('click',v);else if(k==='change')n.addEventListener('change',v);else if(k==='input')n.addEventListener('input',v);else if(k==='text')n.textContent=v;else if(k==='value')n.value=v;else if(k==='disabled')n.disabled=v;else n.setAttribute(k,v)});children.flat().filter(x=>x!==null&&x!==undefined).forEach(x=>n.append(x instanceof Node?x:document.createTextNode(String(x))));return n}
 const div=(c,...x)=>el('div',{class:c},...x),txt=(t,c='')=>el('span',{class:c,text:t}),h=(t)=>el('h2',{text:t}),sec=(t,...x)=>el('section',{},h(t),...x),grid=(n,...x)=>el('div',{class:'grid',style:'--cols:'+n},...x),btn=(t,f,c='',disabled=false)=>el('button',{class:c,click:f,disabled,text:t});
-function msg(t,err=false){$('status').textContent=t;$('status').className=err?'warn':''}
-async function api(action,p={}){if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p})});const r=await res.json();if(!r.ok)throw Error(r.error||'操作失敗');return r.data}
-async function run(f){if(busy)return;busy=true;try{await f()}catch(e){msg(e.message,true)}finally{busy=false}}
+function msg(t,err=false){$('status').textContent=t;$('status').className=err?'warn':'';lastMsg={t,err}}
+// 按下送資料的按鈕：按鈕變深色、轉圈、鎖住；結果用底部提示條顯示
+let lastMsg=null,pressedButton=null,pressedAt=0,apiCount=0,toastTimer=0;
+document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b){pressedButton=b;pressedAt=Date.now()}},true);
+function toast(text,kind=''){let t=$('app-toast');if(!t){t=el('div',{id:'app-toast',role:'status','aria-live':'polite'});document.body.append(t)}
+ clearTimeout(toastTimer);t.className='app-toast show '+kind;t.replaceChildren(...(kind==='busy'?[el('span',{class:'btn-spinner','aria-hidden':'true'})]:[]),el('span',{text}));
+ if(kind!=='busy')toastTimer=setTimeout(()=>{t.className='app-toast '+kind},kind==='error'?4500:2200)}
+function markBusy(b){const kids=[...b.childNodes],was=b.disabled,w=b.style.minWidth,label=b.textContent.trim();
+ b.style.minWidth=b.offsetWidth+'px';b.classList.add('is-busy');b.setAttribute('aria-busy','true');b.disabled=true;
+ b.replaceChildren(el('span',{class:'btn-spinner','aria-hidden':'true'}),/儲存|新增|送出|更新|登記|發布|修改/.test(label)?'儲存中…':'處理中…');
+ return()=>{if(!b.isConnected||!b.classList.contains('is-busy'))return;b.classList.remove('is-busy');b.removeAttribute('aria-busy');b.replaceChildren(...kids);b.disabled=was;b.style.minWidth=w}}
+async function api(action,p={}){apiCount++;if(busy)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p})});const r=await res.json();if(!r.ok)throw Error(r.error||'操作失敗');return r.data}
+async function run(f){if(busy){toast('上一個動作還在處理中，請稍候','busy');return}busy=true;
+ const b=pressedButton&&Date.now()-pressedAt<1500&&pressedButton.isConnected?pressedButton:null;pressedButton=null;
+ const done=b?markBusy(b):null,calls=apiCount;lastMsg=null;
+ try{await f();if(apiCount>calls)toast(lastMsg?.err?lastMsg.t:'✓ '+(lastMsg?.t||'已完成'),lastMsg?.err?'error':'ok');else if($('app-toast')?.classList.contains('busy'))$('app-toast').className='app-toast'}
+ catch(e){msg(e.message,true);toast(e.message||'操作失敗，請再試一次','error')}finally{busy=false;done?.()}}
 function roleLabel(d){if(d.admin)return d.superAdmin?'總管理員':'管理員';if(d.staff)return d.staff;if(d.coach)return '教練';if(d.family?.some(link=>link.mode)||d.bound.some(p=>p.relation==='家長'))return '家長';if(d.bound.length){const c=catName(d.bound[0].category);return c==='合訓球員'?'合訓球員':c==='臨時試訓'?'試訓球員':'隊員'}return '訪客'}
 // 先顯示手機上次存的資料，背景再更新（只存在這支手機）
 let stateCacheKey='';
@@ -181,7 +195,7 @@ document.addEventListener('pointerdown',e=>{
  if(!b||b.disabled)return;
  b.classList.add('is-pressing');
  const t0=Date.now();
- const off=()=>{setTimeout(()=>b.classList.remove('is-pressing'),Math.max(0,140-(Date.now()-t0)));['pointerup','pointercancel','pointerleave'].forEach(n=>b.removeEventListener(n,off))};
+ const off=()=>{setTimeout(()=>b.classList.remove('is-pressing'),Math.max(0,220-(Date.now()-t0)));['pointerup','pointercancel','pointerleave'].forEach(n=>b.removeEventListener(n,off))};
  ['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off));
 },{passive:true});
 const homeButton=$('team-home-logo');
