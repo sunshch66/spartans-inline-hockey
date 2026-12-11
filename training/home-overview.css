@@ -367,3 +367,47 @@ label select+input{margin-top:6px}
 .session-share{background:#161f1b;border:1px solid #f5c542;border-radius:12px;padding:10px 12px;margin:10px 0}
 section+section{margin-top:12px}
 .slot-button.selected .slot-count{opacity:1;color:#102419}
+
+/* ===== 第六批（測試版）===== */
+/* 按鈕按下回饋：變深、往下縮；只用球隊綠與金黃 */
+button,a.button-link,#nav a{-webkit-tap-highlight-color:transparent;transition:transform .08s ease,filter .08s ease,background-color .12s ease,box-shadow .08s ease}
+:is(main button,main a.button-link,#nav button,#nav a,header button,.preview-bar button):not(:disabled,.home-links *):is(:active,.is-pressing){transform:translateY(2px) scale(.97);filter:brightness(.78);box-shadow:inset 0 2px 6px #0007}
+body:not(.home-page) main button:not(.primary,.selected,.good,.bad,.is-current,:disabled):is(:active,.is-pressing){background:#163626;border-color:#e4ac15}
+body:not(.home-page) main :is(button.primary,button.selected):not(:disabled):is(:active,.is-pressing){background:#c99412}
+/* 管理功能九格：選中改黃框加粗，不整塊變黃 */
+body:not(.home-page) main .admin-modules button.selected{background:#22352b;color:#f5c542;border:3px solid #f5c542;font-weight:800;box-shadow:inset 0 0 0 1px #f5c542}
+/* 「＋新增」按鈕與展開區 */
+body:not(.home-page) main button.add-toggle{background:#1a2b22;color:#f5c542;border:2px dashed #e4ac15;font-weight:800;margin:4px 0 0}
+body:not(.home-page) main button.add-toggle[aria-expanded="true"]{border-style:solid;color:#f4f6f5}
+.add-block{margin:12px 0}
+.add-body>section,.add-body>div>section{margin-top:8px;border:1px solid #e4ac15}
+main [hidden]{display:none!important}
+/* 收合區塊 */
+details.fold{border:1px solid var(--line,#304237);border-radius:12px;margin:8px 0;background:#121a16}
+details.fold>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;padding:8px 12px;font-weight:700;color:#f5c542}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:'▸';transition:transform .15s ease;color:#e4ac15}
+details.fold[open]>summary::before{transform:rotate(90deg)}
+details.fold>summary:active{filter:brightness(.8)}
+details.fold>:not(summary){margin-inline:10px}
+details.fold>:last-child{margin-bottom:10px}
+details.fold.module-help-box{padding:0;margin:10px 0}
+details.fold.module-help-box>summary{font-size:14px;min-height:40px}
+/* 場次時間滾輪 */
+.field-label{display:block;font-size:14px;font-weight:600}
+.time-picker{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin:4px 0 2px}
+.time-col small{display:block;text-align:center;margin-bottom:2px}
+.time-dash{font-size:20px;color:#aabbaf;padding-top:18px}
+.time-range{margin:2px 0 10px}
+.wheel-wrap{position:relative}
+.wheel-wrap::after{content:'';position:absolute;left:4px;right:4px;top:36px;height:36px;border-top:2px solid #e4ac15;border-bottom:2px solid #e4ac15;pointer-events:none;border-radius:4px}
+.wheel{height:108px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;border:2px solid #415749;border-radius:10px;background:#0f1613;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.wheel::-webkit-scrollbar{display:none}
+.wheel:focus-visible{outline:3px solid #f5c542;outline-offset:2px}
+.wheel-list{padding:36px 0}
+.wheel-item{height:36px;line-height:36px;text-align:center;scroll-snap-align:center;font-variant-numeric:tabular-nums;font-size:17px;color:#6f8379;cursor:pointer;user-select:none}
+.wheel-item.on{color:#f5c542;font-size:21px;font-weight:800}
+/* 球員名冊分段 */
+.roster-group{margin:4px 0 14px}
+.roster-group h3{margin:6px 0 6px;padding-bottom:4px;border-bottom:1px solid #304237;color:#f5c542}
+.roster-group .roster-pick,details.fold .roster-pick{text-align:left;margin-top:6px}

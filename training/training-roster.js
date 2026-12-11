@@ -60,7 +60,7 @@ function rosterCheckInSection(session){
 function roster(){
  const session=current();
  const record=data.roster[slot];
- const staff=data.admin||data.coach;
+ const staff=data.admin||data.coach||!!data.staff;
  const selectedFilter=staff?rosterFilter:'';
  const title='出席名單';
  const root=sec(title,dateButtons(!staff),grid(3,...sessionsForDay(day).map(s=>{
