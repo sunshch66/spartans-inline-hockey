@@ -19,6 +19,9 @@
   --gold-bright: #ffd54f;
   --gold-glow: rgba(245, 184, 46, 0.28);
   --crimson: #e11d48;
+  --camp-lime: #a3e635;
+  --camp-lime-dark: #65a30d;
+  --camp-lime-glow: rgba(163, 230, 53, 0.28);
 
   --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
@@ -1518,5 +1521,580 @@ button {
   }
   .section {
     padding: 72px 0;
+  }
+}
+
+/* ==========================================================================
+   2027 SPARTANS ELITE HOCKEY CAMP — Seamless Hero Spotlight & Flagship Section
+   ========================================================================== */
+.nav-camp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(163, 230, 53, 0.14);
+  border: 1px solid rgba(163, 230, 53, 0.45);
+  color: #d9f99d !important;
+  font-weight: 700 !important;
+  font-size: 0.86rem !important;
+  transition: var(--transition);
+}
+
+.nav-camp-pill:hover {
+  background: rgba(163, 230, 53, 0.24);
+  border-color: var(--camp-lime);
+  color: #fff !important;
+  transform: translateY(-1px);
+}
+
+.camp-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--camp-lime);
+  box-shadow: 0 0 10px var(--camp-lime);
+  flex-shrink: 0;
+  animation: campPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes campPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.65;
+  }
+}
+
+.btn-lime {
+  background: linear-gradient(135deg, #bef264 0%, #84cc16 100%);
+  color: #071005;
+  box-shadow: 0 8px 28px var(--camp-lime-glow);
+}
+
+.btn-lime:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 34px rgba(163, 230, 53, 0.45);
+  filter: brightness(1.05);
+}
+
+/* ---------- Hero Above-the-Fold Camp Spotlight ---------- */
+.hero-camp-spotlight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  max-width: 860px;
+  margin: 0 auto 28px;
+  padding: 14px 20px;
+  border-radius: 18px;
+  background:
+    linear-gradient(135deg, rgba(163, 230, 53, 0.14) 0%, rgba(11, 18, 33, 0.9) 48%, rgba(245, 184, 46, 0.12) 100%);
+  border: 1px solid rgba(163, 230, 53, 0.45);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), 0 0 28px rgba(163, 230, 53, 0.12);
+  backdrop-filter: blur(14px);
+  text-align: left;
+  transition: var(--transition);
+}
+
+.hero-camp-spotlight:hover {
+  transform: translateY(-3px);
+  border-color: var(--camp-lime);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6), 0 0 34px rgba(163, 230, 53, 0.26);
+}
+
+.hero-camp-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.hero-camp-thumb {
+  width: 64px;
+  height: 80px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: center top;
+  border: 1px solid rgba(163, 230, 53, 0.55);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  flex-shrink: 0;
+}
+
+.hero-camp-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hero-camp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #d9f99d;
+}
+
+.hero-camp-title {
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.25;
+}
+
+.hero-camp-dates {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.hero-camp-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #bef264 0%, #84cc16 100%);
+  color: #071005;
+  font-size: 0.88rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 6px 20px rgba(163, 230, 53, 0.3);
+}
+
+/* ---------- Flagship Winter Camp Section ---------- */
+.camp-section {
+  background:
+    radial-gradient(ellipse 65% 45% at 15% 18%, rgba(163, 230, 53, 0.11), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 88% 75%, rgba(245, 184, 46, 0.1), transparent 60%),
+    linear-gradient(180deg, rgba(9, 15, 28, 0.96) 0%, rgba(6, 10, 19, 0.98) 100%);
+  border-top: 1px solid rgba(163, 230, 53, 0.28);
+  border-bottom: 1px solid rgba(163, 230, 53, 0.22);
+}
+
+.camp-eyebrow {
+  color: #d9f99d;
+  background: rgba(163, 230, 53, 0.12);
+  border-color: rgba(163, 230, 53, 0.35);
+}
+
+.section-title .lime {
+  color: var(--camp-lime);
+}
+
+.camp-tagline {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(245, 184, 46, 0.12);
+  border: 1px solid var(--border-gold);
+  color: var(--gold-bright);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.camp-showcase {
+  display: grid;
+  grid-template-columns: minmax(300px, 430px) 1fr;
+  gap: 36px;
+  align-items: start;
+  margin-bottom: 42px;
+}
+
+.camp-poster-card {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #070b14;
+  border: 1px solid rgba(163, 230, 53, 0.42);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65), 0 0 36px rgba(163, 230, 53, 0.14);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.camp-poster-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--camp-lime);
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.72), 0 0 42px rgba(163, 230, 53, 0.25);
+}
+
+.camp-poster-card img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.camp-poster-zoom {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(6, 10, 19, 0.82);
+  border: 1px solid rgba(163, 230, 53, 0.5);
+  color: #ecfccb;
+  font-size: 0.76rem;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+
+.camp-poster-motto {
+  padding: 14px 18px;
+  background: linear-gradient(90deg, rgba(163, 230, 53, 0.14), rgba(245, 184, 46, 0.12));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #ecfccb;
+  text-align: center;
+}
+
+.camp-content-col {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.camp-lead-quote {
+  padding: 24px 26px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(155deg, rgba(16, 26, 46, 0.94), rgba(9, 15, 28, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 4px solid var(--camp-lime);
+  box-shadow: var(--shadow-card);
+}
+
+.camp-lead-quote h3 {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #fff;
+  margin-bottom: 10px;
+}
+
+.camp-lead-quote p {
+  color: var(--text-secondary);
+  font-size: 0.96rem;
+  line-height: 1.75;
+}
+
+.camp-lead-quote p + p {
+  margin-top: 10px;
+}
+
+.camp-modules-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.camp-module-card {
+  padding: 24px 22px;
+  border-radius: var(--radius-md);
+  background: rgba(16, 26, 46, 0.88);
+  border: 1px solid var(--border-subtle);
+  transition: var(--transition);
+}
+
+.camp-module-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(163, 230, 53, 0.45);
+}
+
+.camp-module-card h4 {
+  font-size: 1.12rem;
+  font-weight: 900;
+  color: #ecfccb;
+  margin-bottom: 8px;
+}
+
+.camp-module-sub {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+  line-height: 1.55;
+}
+
+.camp-check-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.camp-check-list li {
+  position: relative;
+  padding-left: 22px;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.camp-check-list li::before {
+  content: "✔";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--camp-lime);
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+
+/* ---------- Sessions & Pricing ---------- */
+.camp-sessions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.camp-session-card {
+  position: relative;
+  padding: 30px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(155deg, rgba(16, 26, 46, 0.94), rgba(9, 15, 28, 0.98));
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.camp-session-card.featured {
+  border-color: rgba(163, 230, 53, 0.55);
+  background: linear-gradient(155deg, rgba(22, 36, 24, 0.35), rgba(16, 26, 46, 0.95) 45%, rgba(9, 15, 28, 0.98));
+}
+
+.camp-session-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.camp-session-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(163, 230, 53, 0.14);
+  border: 1px solid rgba(163, 230, 53, 0.4);
+  color: #d9f99d;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.camp-session-card h3 {
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: #fff;
+  margin-top: 6px;
+}
+
+.camp-session-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.94rem;
+  color: var(--text-secondary);
+}
+
+.camp-session-info strong {
+  color: var(--gold-bright);
+}
+
+.camp-price-pair {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.camp-price-box {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(6, 10, 19, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: center;
+}
+
+.camp-price-role {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.camp-price-num {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--camp-lime);
+  line-height: 1.1;
+}
+
+.camp-lunch-note {
+  font-size: 0.86rem;
+  color: var(--teal);
+  font-weight: 600;
+}
+
+/* ---------- Add-ons Strip ---------- */
+.camp-addons-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 36px;
+}
+
+.camp-addon-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  background: rgba(16, 26, 46, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.camp-addon-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.camp-addon-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.camp-addon-desc {
+  font-size: 0.85rem;
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+/* ---------- Rallying Banner & Camp Registration Card ---------- */
+.camp-bottom-grid {
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.camp-open-banner {
+  padding: 32px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(155deg, rgba(16, 26, 46, 0.92), rgba(7, 11, 20, 0.98));
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.camp-open-banner h3 {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--gold-bright);
+}
+
+.camp-open-banner p {
+  font-size: 0.96rem;
+  color: var(--text-secondary);
+  line-height: 1.78;
+}
+
+.camp-motto-stack {
+  padding: 18px 20px;
+  border-radius: var(--radius-md);
+  background: rgba(163, 230, 53, 0.08);
+  border: 1px solid rgba(163, 230, 53, 0.3);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.45;
+  color: #ecfccb;
+}
+
+.camp-motto-stack span {
+  display: block;
+  color: var(--camp-lime);
+}
+
+.camp-register-card {
+  padding: 34px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, #132238 0%, #0b1221 100%);
+  border: 1px solid rgba(163, 230, 53, 0.45);
+  box-shadow: var(--shadow-card), 0 0 30px rgba(163, 230, 53, 0.1);
+}
+
+.camp-total-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-md);
+  background: rgba(6, 10, 19, 0.78);
+  border: 1px solid rgba(163, 230, 53, 0.35);
+}
+
+.camp-total-label {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.camp-total-breakdown {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.camp-total-price {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--camp-lime);
+  white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+  .camp-showcase,
+  .camp-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+  .camp-modules-grid,
+  .camp-sessions-grid,
+  .camp-addons-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 820px) {
+  .hero-camp-spotlight {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 16px;
+  }
+  .hero-camp-cta {
+    justify-content: center;
+  }
+  .camp-register-card,
+  .camp-open-banner,
+  .camp-session-card {
+    padding: 24px 20px;
   }
 }
