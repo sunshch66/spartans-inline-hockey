@@ -591,26 +591,33 @@ function wheel(values,value,label){
  requestAnimationFrame(place);
  return {node:div('wheel-wrap',box),get:()=>cur};
 }
+// 後端只收 00:00–23:59，所以滾輪上的 24:00 送出時寫成 23:59，讀回來再顯示成 24:00
+const MIDNIGHT='24:00',MIDNIGHT_SAVED='23:59';
+const insertTime=(list,t)=>t&&!list.includes(t)?[...list,t].sort((x,y)=>toMinutes(x)-toMinutes(y)):list;
 function timeRangePicker(slotName,timeText){
  const m=String(timeText||'').match(/(\d{1,2}):(\d{2})\s*[-–~～至]\s*(\d{1,2}):(\d{2})/);
  const pad=(h,mm)=>String(h).padStart(2,'0')+':'+mm;
  let start=m?pad(m[1],m[2]):'',end=m?pad(m[3],m[4]):'';
+ if(end===MIDNIGHT_SAVED)end=MIDNIGHT;
+ // 修改舊場次：原本的時間不在格子上或超出範圍時，也放進滾輪，不要偷偷改掉
+ const keepOld=!!(m&&toMinutes(end)>toMinutes(start));
  const wrap=div('time-picker'),range=el('p',{class:'module-help time-range'});
  let s,e;
- const build=name=>{
+ const build=(name,keep)=>{
   const r=SLOT_TIMES[name]||SLOT_TIMES.早上;
   const steps=timeSteps(r.from,r.to);
-  const okStart=steps.slice(0,-1).includes(start),okEnd=steps.slice(1).includes(end)&&toMinutes(end)>toMinutes(okStart?start:r.start);
-  s=wheel(steps.slice(0,-1),okStart?start:r.start,'開始時間');
-  e=wheel(steps.slice(1),okEnd?end:r.end,'結束時間');
+  const starts=keep?insertTime(steps.slice(0,-1),start):steps.slice(0,-1);
+  const ends=keep?insertTime(steps.slice(1),end):steps.slice(1);
+  s=wheel(starts,keep?start:r.start,'開始時間');
+  e=wheel(ends,keep?end:r.end,'結束時間');
   wrap.replaceChildren(div('time-col',el('small',{text:'開始'}),s.node),el('span',{class:'time-dash',text:'–'}),div('time-col',el('small',{text:'結束'}),e.node));
   range.textContent=name+'可選 '+r.from+'–'+r.to+'，上下滑動調整';
  };
- build(slotName);
+ build(slotName,keepOld);
  return {
   node:div('field-block',el('span',{class:'field-label',text:'時間'}),wrap,range),
-  reset(name){start='';end='';build(name)},
-  get(){return s.get()+' - '+e.get()},
+  reset(name){build(name,false)},
+  get(){return s.get()+' - '+(e.get()===MIDNIGHT?MIDNIGHT_SAVED:e.get())},
   valid(){return toMinutes(e.get())>toMinutes(s.get())}
  };
 }
