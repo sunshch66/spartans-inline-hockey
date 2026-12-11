@@ -87,11 +87,11 @@ function nextTrainingCard(model,openTraining) {
    const record=roster?.list.find(item=>item.id===player.id);
    const pending=upcoming.filter(session=>!session.closed&&model.roster[session.id]?.list.some(item=>item.id===player.id&&item.status==='尚未登記'));
    const status=registrationState(next,record);
-   return div('home-line',div('',el('strong',{text:player.name}),el('p',{text:(record?.late&&status==='請假'?'臨時請假':status)+(player.canRegister===false?' · 僅查看':'')}),
-    player.canRegister!==false&&pending.length?el('p',{class:'muted',text:'近期有 '+pending.length+' 場可登記但尚未回覆'}):null),
-    record||pending.length?btn(player.canRegister===false?'查看':pending.length?'去登記':'查看登記',
-     ()=>openTraining(player.canRegister!==false&&pending.length?pending[0]:next,player,'register'),
-     player.canRegister!==false&&pending.length?'primary':''):null);
+   return div('home-line',div('',el('strong',{text:player.name}),el('p',{text:(record?.late&&status==='請假'?'臨時請假':status)}),
+    pending.length?el('p',{class:'muted',text:'近期有 '+pending.length+' 場可登記但尚未回覆'}):null),
+    record||pending.length?btn(pending.length?'去登記':'查看登記',
+     ()=>openTraining(pending.length?pending[0]:next,player,'register'),
+     pending.length?'primary':''):null);
   }));
   panel.append(lines);
  }
