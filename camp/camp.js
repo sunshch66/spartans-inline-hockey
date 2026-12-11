@@ -170,18 +170,14 @@ document.addEventListener('DOMContentLoaded', () => {
         campFormResult.classList.remove('is-error');
         if (campResultTitle) campResultTitle.textContent = '✅ 報名資料已送出！';
         if (campResultHint) campResultHint.textContent = '小編收到後會盡快與您聯繫確認名額與匯款資訊。以下是您的報名內容，可以截圖或複製留存：';
-        if (campResultActions) campResultActions.style.display = 'none';
+        if (campResultActions) campResultActions.style.display = 'flex';
         campForm.reset();
         calcCampTotal();
       }).catch(() => {
         campFormResult.classList.add('is-error');
-        if (campResultActions) campResultActions.style.display = 'flex';
+        if (campResultActions) campResultActions.style.display = 'none';
         if (campResultTitle) campResultTitle.textContent = '⚠️ 報名資料沒有送出成功';
-        if (campResultHint) campResultHint.textContent = '可能是網路不穩，請再按一次「送出報名」；或複製下方報名訊息，私訊 FB／IG 粉專完成報名：';
-        copyText(msgText).then(() => {
-          copyCampMsgBtn.textContent = '✅ 已自動複製報名訊息！';
-          setTimeout(() => { copyCampMsgBtn.textContent = '📋 複製報名訊息'; }, 2800);
-        }).catch(() => {});
+        if (campResultHint) campResultHint.textContent = '可能是網路不穩，請確認網路後再按一次「送出報名」。以下是您這次填寫的內容：';
       }).finally(() => {
         campSubmitting = false;
         if (campSubmitBtn) { campSubmitBtn.disabled = false; campSubmitBtn.textContent = btnLabel; }
@@ -197,10 +193,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!text) return;
         copyText(text).then(() => {
           copyCampMsgBtn.textContent = '✅ 複製成功！';
-          setTimeout(() => { copyCampMsgBtn.textContent = '📋 複製報名訊息'; }, 2400);
+          setTimeout(() => { copyCampMsgBtn.textContent = '📋 複製報名內容'; }, 2400);
         }).catch(() => {
           copyCampMsgBtn.textContent = '請長按上方訊息複製';
-          setTimeout(() => { copyCampMsgBtn.textContent = '📋 複製報名訊息'; }, 2800);
+          setTimeout(() => { copyCampMsgBtn.textContent = '📋 複製報名內容'; }, 2800);
         });
       });
     }
