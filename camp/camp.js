@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (campForm && campSessionEl && campRoleEl && campStayEl && campJerseyEl) {
     const CAMP_PRICES = {
       junior: { short: '國中菁英組', label: '國中菁英組（2027/1/21－1/23，共三天）', player: 5500, goalie: 3500 },
-      senior: { short: '高中暨公開菁英組', label: '高中暨公開菁英組（2027/1/24－1/27，共四天）', player: 6700, goalie: 4500 }
+      senior: { short: '高中暨公開菁英組', label: '高中暨公開菁英組（2027/1/26－1/29，共四天）', player: 6700, goalie: 4500 }
     };
     const STAY_PER_DAY = 1200;
     const JERSEY_UNIT = 1000;
