@@ -147,7 +147,7 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
 .title-count{display:block;font-weight:400;color:var(--muted);margin:-6px 0 10px}.title-count.over{color:var(--red);font-weight:700}button.delete-session{color:var(--red);border-color:var(--red);background:#fff}
-</style><link rel="stylesheet" href="home-overview.css?v=22"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="home-overview.js?v=10"></script><script src="training-registration.js?v=9"></script><script src="training-roster.js?v=11"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=22"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><nav id="nav" class="grid nav" style="--cols:3"></nav><div id="app"></div></main><script src="home-overview.js?v=11"></script><script src="training-registration.js?v=10"></script><script src="training-roster.js?v=11"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -433,7 +433,6 @@ function memberServicePage(){
  for(const session of data.sessions){
   if(session.closed||session.status==='取消'||session.type==='比賽')continue;
   for(const child of data.bound){
-   if(child.canRegister===false)continue;
    const record=data.roster[session.id]?.list.find(item=>item.id===child.id);
    if(record&&(record.status||'尚未登記')==='尚未登記')todo.push({session,child});
   }
@@ -447,8 +446,7 @@ function memberServicePage(){
   div('service-players',...data.bound.map(child=>div('service-player',
    div('service-player-number',txt(child.number||'—')),
    div('service-player-info',el('strong',{class:'service-player-name',text:child.name}),
-    el('small',{text:[child.group,child.position,child.category].filter(Boolean).join('・')})),
-   child.canRegister===false?txt('僅查看','pill neutral'):null))),
+    el('small',{text:[child.group,child.position,child.category].filter(Boolean).join('・')}))))),
   data.family?btn('管理家庭綁定',()=>{view='family';render()},'full service-family-button'):null);
  // 3. 出席紀錄（本月／上月／近三個月）
  const ranges=[['month','本月'],['last','上月'],['season','近三個月']];
