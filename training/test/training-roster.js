@@ -159,7 +159,7 @@ function staffAttendance(manage=false){
  const content=div('');
  const loadButton=btn('載入本場名單',load,'primary full checkin-load');
  const selectInput=selected.node.querySelector('select');
- const root=sec(title,el('p',{class:'module-help',text:manage?'選場次後按「載入本場名單」。訓練開始後才能點名；管理員可在訓練當天晚上 12 點前修正。':'選場次後按「載入本場名單」。訓練開始後才能點名，點完按「確認本場點名」。'}),selected.node,loadButton,content);
+ const root=sec(title,el('p',{class:'module-help',text:manage?'選場次後按「載入本場名單」。訓練開始後才能點名；管理員可在訓練當天晚上 12 點前修正。確認後，「次繳」的球員會自動記一筆費用（實到、遲到才收），改成請假或缺席會自動作廢。':'選場次後按「載入本場名單」。訓練開始後才能點名，點完按「確認本場點名」。確認後，繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node,loadButton,content);
  root.classList.add('staff-attendance');
  function lockControls(locked){
   loadButton.disabled=locked;

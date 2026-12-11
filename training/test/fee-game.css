@@ -1,0 +1,42 @@
+/* 收費管理、比賽報名 */
+.fee-tabs{margin:12px 0}
+.fee-big{font-size:22px}
+.fee-player{margin-top:10px}
+.fee-player-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.fee-player-head h3{margin:0}
+.fee-due{color:var(--red);font-weight:700}
+.fee-clear{color:var(--green);font-weight:700}
+.fee-row{border-top:1px solid var(--line);padding:8px 0}
+.fee-row:first-of-type{border-top:0}
+.fee-line{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:6px 0}
+.fee-item{display:flex;flex-direction:column;min-width:0;flex:1}
+.fee-item small{font-size:13px}
+.fee-amount{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+.fee-pill{display:inline-block;min-width:4.5em;padding:2px 8px}
+.fee-actions{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}
+.fee-actions button{flex:1 1 8em;min-height:40px;padding:6px 10px}
+.fee-void{opacity:.6}
+.fee-void .fee-item span{text-decoration:line-through}
+.fee-remind{margin-top:10px}
+.fee-sample{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--mint);border-radius:8px;padding:10px;margin:6px 0}
+.fee-plan-row{border-top:1px solid var(--line);padding:10px 0}
+.fee-plan-row.changed{background:var(--pale);border-radius:8px;padding:10px 8px}
+.fee-plan-name{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fee-plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.fee-plan-grid label{font-size:13px;font-weight:600}
+.fee-plan-grid :is(select,input){margin:2px 0 6px;padding:8px}
+.fee-save{z-index:1}
+.game-card{margin-top:10px}
+.game-note{white-space:pre-wrap}
+.game-group-list{margin:6px 0;padding-left:20px}
+.game-section{margin-top:8px}
+.game-reg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:8px 0}
+.game-reg .fee-actions{flex-basis:100%}
+.game-group-row{margin:8px 0}
+.game-group-row input{margin:2px 0 6px}
+.game-checks{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.game-check{display:flex;align-items:center;gap:10px;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:10px}
+.game-check input{width:22px;height:22px;margin:0;flex:none}
+.game-check span{flex:1}
+.game-check.done{opacity:.75}
+.game-register{margin-top:8px}
