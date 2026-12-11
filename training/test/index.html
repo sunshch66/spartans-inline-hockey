@@ -168,7 +168,8 @@ function readStateCache(){try{const c=JSON.parse(localStorage.getItem(stateCache
 function saveStateCache(d){try{if(stateCacheKey)localStorage.setItem(stateCacheKey,JSON.stringify({t:Date.now(),data:d}))}catch{}}
 function setStale(on){window.spartansStale=on;let b=$('stale-banner');if(!b){b=el('div',{id:'stale-banner',class:'stale-banner',role:'status',text:'資料更新中…'});document.body.append(b)}b.hidden=!on}
 function prepareData(){adminHomeRequest=null;$('role-preview').hidden=!data.admin;$('identity').textContent='身分：'+roleLabel(data);if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';}
-async function refresh(){const fresh=await api('state');data=fresh;saveStateCache(fresh);prepareData();setStale(false);render()}
+async function reloadState(){const fresh=await api('state');data=fresh;saveStateCache(fresh);prepareData()}
+async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 $('env-tag').hidden=!IS_TEST;
 // 使用者在畫面上點過任何東西，就記下來（背景更新完不再自動換頁）
@@ -653,6 +654,7 @@ function sessionManager(){
    await api('saveSession',payload);
    msg(s?'已儲存修改':'已新增場次');
    admin=await api('admin');
+   await reloadState();
    render();
    if(payload.status==='取消'&&s?.status!=='取消'){
     const text=payload.date.replaceAll('-','/').slice(5)+' '+payload.slot+'訓練取消'+(payload.reason?'，原因：'+payload.reason:'')+'。';
@@ -664,6 +666,7 @@ function sessionManager(){
    await api('deleteSession',{id:s.id});
    msg('已刪除場次');
    admin=await api('admin');
+   await reloadState();
    slotForm.close();
    render();
   }),'full delete-session'):null;
@@ -806,6 +809,7 @@ function sessionNoteEditor(){
     if(!item.get())throw Error('請輸入訓練項目');
     await api('saveSessionNote',{id:s.id,note:[item.get(),r].filter(Boolean).join('\n')});
     msg('已儲存修改');
+    await reloadState();
     await reloadAdmin();
    }),'primary full'),btn('取消修改',()=>slotForm.close(),'full'));
  };
