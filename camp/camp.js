@@ -110,6 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const campSubmitBtn = document.getElementById('campSubmitBtn');
     const campResultTitle = document.getElementById('campResultTitle');
     const campResultHint = document.getElementById('campResultHint');
+    const campResultActions = document.getElementById('campResultActions');
     let campSubmitting = false;
 
     function submitToGoogleForm(data) {
@@ -169,10 +170,12 @@ document.addEventListener('DOMContentLoaded', () => {
         campFormResult.classList.remove('is-error');
         if (campResultTitle) campResultTitle.textContent = '✅ 報名資料已送出！';
         if (campResultHint) campResultHint.textContent = '小編收到後會盡快與您聯繫確認名額與匯款資訊。以下是您的報名內容，可以截圖或複製留存：';
+        if (campResultActions) campResultActions.style.display = 'none';
         campForm.reset();
         calcCampTotal();
       }).catch(() => {
         campFormResult.classList.add('is-error');
+        if (campResultActions) campResultActions.style.display = 'flex';
         if (campResultTitle) campResultTitle.textContent = '⚠️ 報名資料沒有送出成功';
         if (campResultHint) campResultHint.textContent = '可能是網路不穩，請再按一次「送出報名」；或複製下方報名訊息，私訊 FB／IG 粉專完成報名：';
         copyText(msgText).then(() => {
