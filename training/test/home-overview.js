@@ -27,7 +27,7 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
  menu.prepend(artwork);
 
  const overview=div('home-overview');
- const next=member&&(model.bound.length||model.coach||model.admin)?nextTrainingCard(model,openTraining):null;
+ const next=member&&(model.bound.length||model.coach||model.admin||model.staff)?nextTrainingCard(model,openTraining):null;
  const detailsRegion=div('home-details');
  const root=div('',menu,overview,el('footer',{class:'home-foot',text:'SPARTANS INLINE HOCKEY'}));
  const showDetails=(details,status)=>{
@@ -71,7 +71,7 @@ function nextTrainingCard(model,openTraining) {
   el('p',{text:next.location||'地點待公布'}));
  const deadline=new Date(Date.parse(next.date.replaceAll('/','-')+'T00:00:00+08:00')-7200000);
  if(Number.isFinite(deadline.getTime())) panel.append(el('p',{class:'muted',text:'登記截止 '+deadline.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+(next.closed?' · 已截止':'')}));
- if(model.admin||model.coach){
+ if(model.admin||model.coach||model.staff){
   const counts=roster?.counts;
   const all=btn('查看出席名單',()=>openTraining(next,null,'roster'));
   if(counts) {
@@ -114,10 +114,12 @@ function homeHistoryCard(history) {
   ...(player.records.length?player.records.map(record=>el('p',{text:record.date+' '+record.slot+'｜'+record.status})):
    [el('p',{class:'muted',text:'目前沒有點名紀錄。'})])))));
 }
+// 公告標題前帶類別標籤，例如【訓練異動】
+function annTitle(x){return (x&&x.category?'【'+x.category+'】':'')+(x?.title||'')}
 function homeAnnouncementsCard(announcements,go,openAnnouncement) {
  const latest=[...announcements].reverse().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,3);
  return sec('最新球隊公告',...(latest.length?latest.map(item=>div('home-line',
-  btn(item.title,()=>openAnnouncement(item)),item.date?el('time',{text:item.date.slice(0,10)}):null)):
+  btn(annTitle(item),()=>openAnnouncement(item)),item.date?el('time',{text:item.date.slice(0,10)}):null)):
   [el('p',{class:'muted',text:'目前沒有公告。'})]),btn('查看全部公告',()=>go('announcements')));
 }
 function homeEventsCard(events,go) {
