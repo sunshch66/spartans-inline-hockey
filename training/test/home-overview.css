@@ -427,3 +427,27 @@ button.is-busy.full{display:flex}
 .app-toast.show{transform:translate(-50%,0);opacity:1}
 .app-toast.ok{border-color:#e4ac15;color:#f5c542}
 .app-toast.error{border-color:#d9534f;background:#3a1514;color:#fff}
+/* ===== 第十批：首頁宮格（6／9／12 格，一排 3 格，同一種圖示風格）===== */
+.home-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:2px solid #e4ac15;border-radius:12px;overflow:hidden;background:#e4ac15}
+.home-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.5vw,8px);
+ aspect-ratio:1/0.92;min-width:0;min-height:0;margin:0;padding:clamp(6px,2vw,12px) 4px;border:0;border-radius:0;
+ outline:1px solid #e4ac15;text-decoration:none;touch-action:manipulation;color:#16422a;cursor:pointer}
+.home-tile.tile-cream{background:#fbf1dc}
+.home-tile.tile-mint{background:#d4e7d3}
+.home-tile .tile-icon{display:block;width:clamp(42px,15vw,74px);aspect-ratio:1}
+.home-tile .tile-icon svg{display:block;width:100%;height:100%}
+.home-tile .tile-label{display:block;font-weight:900;font-size:clamp(15px,4.4vw,21px);line-height:1.15;letter-spacing:.04em;color:#16422a;white-space:nowrap}
+.home-tile:active,.home-tile.is-pressing{filter:brightness(.9)}
+.home-tile:focus-visible{outline:3px solid #174b33;outline-offset:-5px}
+.home-tile .tile-badge{position:absolute;top:6px;right:6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#b42318;color:#fff;font-size:13px;font-weight:800;line-height:24px;text-align:center;box-shadow:0 0 0 2px #fff}
+@media(max-width:360px){.home-tile .tile-label{font-size:14px;letter-spacing:0}}
+/* 公告放在宮格正下方 */
+.home-news{padding:var(--space-sm) 0;border-bottom:1px solid var(--overview-divider)}
+.home-news h3{margin:0 0 2px;font-size:17px;line-height:1.4;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.home-news time{font-size:13px;color:var(--overview-muted)}
+.home-news .news-body{margin:4px 0;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.home-news.important{border-left:4px solid #f5c542;padding-left:10px}
+.news-tag{display:inline-block;padding:1px 7px;border-radius:6px;background:#f5c542;color:#102419;font-size:12px;font-weight:800}
+.news-tag.new{background:#2a7a46;color:#fff}
+.home-news-more{margin-top:var(--space-xs)}
+.home-news-more .home-line button{flex:1 1 60%;text-align:left}
