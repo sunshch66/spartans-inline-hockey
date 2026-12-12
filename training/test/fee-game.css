@@ -89,7 +89,23 @@
 .admin-modules{align-items:stretch}
 .admin-modules button{min-height:48px;height:100%;padding:6px 4px;line-height:1.25}
 /* 測試身分切換 */
-.preview-banner{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;padding:8px 12px;background:#f5c542;color:#102419;font-weight:700}
+.preview-banner{position:static;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;padding:8px 12px;background:#f5c542;color:#102419;font-weight:700}
 .preview-banner button{min-height:36px;padding:4px 10px;background:#102419;color:#f5c542;border-color:#102419}
 .preview-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .preview-picker button{min-height:48px}
+
+/* ===== 第十一批 ===== */
+/* 統計方塊同一排一樣高、上緣對齊（取消卡片之間的上邊距） */
+main .stat-row>.card,main .stat-row>.card+.card{margin:0}
+.stat-row{grid-auto-rows:1fr}
+/* 繳費方式：場地費、訓練費兩欄同寬、同高 */
+.fee-plan-grid{grid-auto-rows:auto}
+.fee-plan-grid label{margin:0}
+main .grid>button{height:100%}
+/* 金額不折行 */
+.fee-money{white-space:nowrap}
+.game-check{align-items:center}
+.game-check .game-check-text{flex:1;min-width:0;display:grid;gap:2px}
+.game-check .fee-money{flex:none;font-weight:700}
+/* 測試橫幅：放在標題列下面，不蓋住內容 */
+.preview-banner{margin:0;border-bottom:2px solid #102419}

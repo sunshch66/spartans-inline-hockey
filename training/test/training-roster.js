@@ -82,8 +82,9 @@ function roster(){
  const counts=record.counts;
  const total=counts.attend+counts.leave+counts.pending;
  const countLabel=(label,key)=>label+(key?' '+counts[key]+' 人':data.admin?' '+total+' 人':'');
- root.append(el('h3',{text:'事前登記'}),staff
-  ?el('div',{class:'roster-filter-grid',role:'group','aria-label':'篩選事前登記'},
+ // 第十一批：一般成員不再顯示上方人數小標籤，人數只在下面分組標題出現一次
+ root.append(el('h3',{text:'事前登記'}));
+ if(staff)root.append(el('div',{class:'roster-filter-grid',role:'group','aria-label':'篩選事前登記'},
     ...rosterFilters.map(([value,label,key])=>el('button',{
      type:'button',class:value===selectedFilter?'selected':'','aria-pressed':String(value===selectedFilter),
      click:()=>{
@@ -91,8 +92,7 @@ function roster(){
       render();
       document.querySelector('.roster-filter-grid button[aria-pressed="true"]')?.focus({preventScroll:true});
      }
-    },value?dotFor(value):null,countLabel(label,key))))
-  :el('ul',{class:'roster-counts roster-pills'},...rosterFilters.slice(1).map(([value,,key])=>el('li',{class:'roster-pill'},dotFor(value),countLabel({出席:'出席',請假:'請假',尚未登記:'未登記'}[value],key)))));
+    },value?dotFor(value):null,countLabel(label,key)))));
  if(staff){
   const waiting=record.list.filter(p=>p.category!=='臨時試訓'&&(p.status||'尚未登記')==='尚未登記');
   const copyNote=el('p',{class:'muted',role:'status'});

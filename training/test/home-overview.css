@@ -451,3 +451,36 @@ button.is-busy.full{display:flex}
 .news-tag.new{background:#2a7a46;color:#fff}
 .home-news-more{margin-top:var(--space-xs)}
 .home-news-more .home-line button{flex:1 1 60%;text-align:left}
+
+/* ===== 第十一批：每種資訊一個地方、卡片不疊字 ===== */
+/* 訓練登記卡：狀態一行、人數和截止一行；同一排兩張一樣高 */
+body:not(.home-page) main .registration-slots{align-items:stretch}
+.training-slot-footer{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;margin-top:auto;padding-top:6px}
+.training-slot-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.training-slot-status .registration-feedback{margin:0;font-size:13px;white-space:nowrap}
+.training-slot-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+.training-slot-meta .training-slot-closed{font-size:13px;font-weight:700}
+.deadline-note{font-size:14px;color:var(--overview-muted,#aabbaf);white-space:nowrap}
+/* 球隊服務：一列一個功能 */
+.service-rows{display:grid;gap:8px}
+body:not(.home-page) main .service-row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 12px;text-align:left;border:2px solid var(--overview-border,#3d5145);border-radius:12px;background:#22352b;color:inherit;text-decoration:none}
+.service-row-icon{font-size:22px;width:28px;text-align:center;flex:none}
+.service-row-text{flex:1;min-width:0;display:grid;gap:2px}
+.service-row-text b{font-size:16px}
+.service-row-text small{font-size:13px;color:var(--overview-muted,#aabbaf)}
+.service-row-go{font-size:22px;color:#f5c542;flex:none}
+/* 球員卡：背號和名字同一行置中，摘要一行可點 */
+.player-card{display:grid;gap:8px;padding:10px 0;border-bottom:1.5px solid var(--overview-divider,#3d5145)}
+.player-card:last-child{border-bottom:0}
+.player-card-head{display:flex;align-items:center;gap:12px}
+.player-card-head .service-player-number{width:52px;height:52px;font-size:22px;line-height:1}
+.player-card-head .service-player-info{align-content:center}
+.card-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body:not(.home-page) main .card-line .card-link{min-height:44px;padding:6px 8px;font-size:15px;white-space:nowrap;font-weight:700}
+body:not(.home-page) main .card-line .card-link.due{color:#ff9b9b}
+/* 課程報名最上面的球員資料 */
+.course-who{display:grid;gap:2px}
+.course-who small{font-size:13px;color:var(--overview-muted,#aabbaf)}
+.course-who b{font-size:17px}
+/* 管理中心單一功能頁標題 */
+.module-title{margin:12px 0 4px}

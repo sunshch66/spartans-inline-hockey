@@ -88,13 +88,16 @@ function registrationSlotCards(sessions,showNames,saving) {
    session.time?registrationIconLine('🕒',session.time,'training-time'):null,
    session.location?registrationIconLine('📍',session.location,'training-location'):null,
    note?el('span',{class:'training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),el('span',{},el('b',{class:'visually-hidden',text:'提醒：'}),note)):null,
+   // 第十一批：狀態一行、人數和截止一行，不再擠在一起
    el('span',{class:'training-slot-footer'},
-    ...children.map(child=>el('span',{class:'training-attendance'},
-     showNames?el('span',{class:'training-child'},el('b',{text:child.name})):null,
-     registrationAttendance(session,child))),
-    successful?txt(registrationSave.message,'registration-feedback registration-saved'):null,
-    txt('出席'+((counts?.attend||0)+(counts?.trial||0))+'・請假'+(counts?.leave||0),'training-slot-count'),
-    session.closed&&session.status!=='取消'?txt('已截止','danger'):null)
+    el('span',{class:'training-slot-status'},
+     ...children.map(child=>el('span',{class:'training-attendance'},
+      showNames?el('span',{class:'training-child'},el('b',{text:child.name})):null,
+      registrationAttendance(session,child))),
+     successful?txt(registrationSave.short||'✓ 已登記','registration-feedback registration-saved'):null),
+    el('span',{class:'training-slot-meta'},
+     txt('出席'+((counts?.attend||0)+(counts?.trial||0))+'・請假'+(counts?.leave||0),'training-slot-count'),
+     session.closed&&session.status!=='取消'?txt('已截止','danger training-slot-closed'):null))
   );
  }));
 }
@@ -116,7 +119,7 @@ function reg(){
   timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
  });
  const schedule=el('section',{class:'registration-schedule'},div('registration-schedule-heading',
-  el('h2',{text:'近期訓練'}),dateTime?el('span',{class:'hint deadline'},el('span',{class:'line-icon','aria-hidden':'true',text:'⏳'}),'截止 '+dateTime):null),datePicker);
+  el('h2',{text:'近期訓練'}),dateTime?el('span',{class:'deadline-note'},dateTime+' 截止'):null),datePicker);
  if(sessions.length){
   const now=session&&child?registrationState(session,currentRecord()):'';
   schedule.append(el('p',{class:'training-status-note date-legend'},
@@ -177,6 +180,7 @@ function reg(){
   updateRegistrationRoster(model,payload);
   attempt.state='saved';
   attempt.message='✓ '+(familyMember?'已替 '+child.name+' 登記 ':'已登記 ')+sessionLabel+' '+status;
+  attempt.short='✓ 已登記'+status;
   if(data===model&&view==='register')render();
  }),'primary full',saving||blocked||!validStatus||!!window.spartansStale);
  const feedback=result?.message?el('p',{
