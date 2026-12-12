@@ -18,21 +18,21 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
   visitor:[
    ext('球隊介紹','intro',clubSite+'?section=why#why'),
    ext('賽事成果','medal',clubSite+'?section=achievements#achievements'),
-   A.service?tile('課程資訊','course',()=>A.service('my-courses')):ext('課程資訊','course',entry+'?view=courses'),
+   A.service?tile('課程資訊','course',()=>A.service('courses')):ext('課程資訊','course',entry+'?view=courses'),
    openVisitorService?tile('預約試訓','trial',()=>openVisitorService('trial')):ext('預約試訓','trial',entry+'?view=trial'),
    openVisitorService?tile('隊員綁定','bind',()=>openVisitorService('bind')):ext('隊員綁定','bind',entry+'?view=bind'),
    contact],
   member:[
    tile('訓練登記','register',()=>go('register')),
    tile('出席名單','roster',()=>go('roster')),
-   tile('課程報名','course',()=>A.service('my-courses')),
-   tile('我的費用','fee',()=>A.service('my-fees'),b.unpaid),
-   tile('球員卡','card',()=>A.service('my-card')),
+   tile('課程報名','course',()=>A.service('courses')),
+   tile('我的費用','fee',()=>A.service('fees'),b.unpaid),
+   tile('球員卡','card',()=>A.service('card')),
    tile('賽事行程','trophy',()=>go('events'))],
   general:[
-   tile('課程報名','course',()=>A.service('my-courses')),
-   tile('我的費用','fee',()=>A.service('my-fees'),b.unpaid),
-   tile('球員卡','card',()=>A.service('my-card')),
+   tile('課程報名','course',()=>A.service('courses')),
+   tile('我的費用','fee',()=>A.service('fees'),b.unpaid),
+   tile('球員卡','card',()=>A.service('card')),
    tile('賽事行程','trophy',()=>go('events')),
    tile('球隊公告','announce',()=>go('announcements')),
    contact],
@@ -41,16 +41,16 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
    tile('全隊出席','roster',()=>go('roster')),
    tile('球隊公告','announce',()=>go('announcements')),
    tile('訓練登記','register',()=>go('register')),
-   tile('課程報名','course',()=>A.service('my-courses')),
-   tile('我的費用','fee',()=>A.service('my-fees'),b.unpaid),
-   tile('球員卡','card',()=>A.service('my-card')),
+   tile('課程報名','course',()=>A.service('courses')),
+   tile('我的費用','fee',()=>A.service('fees'),b.unpaid),
+   tile('球員卡','card',()=>A.service('card')),
    tile('賽事行程','trophy',()=>go('events')),
    contact]:[
    tile('發公告','compose',()=>A.admin('球隊公告')),
    tile('全隊出席','roster',()=>go('roster')),
    tile('球隊公告','announce',()=>go('announcements')),
    tile('賽事行程','trophy',()=>go('events')),
-   tile('課程資訊','course',()=>A.service('my-courses')),
+   tile('課程資訊','course',()=>A.service('courses')),
    tile('綁定球員','bind',()=>openVisitorService?openVisitorService('bind'):go('public')),
    ext('賽事成果','medal',clubSite+'?section=achievements#achievements'),
    contact,site],
@@ -61,7 +61,7 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
    tile('發公告','compose',()=>A.admin('球隊公告')),
    tile('球隊公告','announce',()=>go('announcements')),
    tile('賽事行程','trophy',()=>go('events')),
-   tile('課程資訊','course',()=>A.service('my-courses')),
+   tile('課程資訊','course',()=>A.service('courses')),
    contact,site],
   admin:[
    tile('點名','rollcall',()=>A.admin('點名')),
@@ -95,15 +95,14 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
   const cards=[];
   const announcements=details?.announcements||model.announcements||[];
   newsRegion.replaceChildren(homeAnnouncementsCard(announcements,go,openAnnouncement));
-  if(member&&model.admin) cards.push(homeAdminCard(details,openAdmin));
-  if(member&&!model.admin&&model.bound.length&&details?.history) cards.push(homeHistoryCard(details.history));
+  // 第十一批：待審核看宮格右上角數字、出席紀錄在球員卡、賽事在「賽事行程」，首頁不再重複
   if(!member){
    cards.push(sec('球隊服務',el('p',{text:'登入 LINE 後可查看隊員功能與訓練資訊。'}),
     el('a',{href:entry+'?view=home',text:'隊員登入'})));
   }
   if(status==='loading') cards.push(el('p',{class:'muted',role:'status',text:'正在載入最新資訊…'}));
   if(status==='error') cards.push(sec('最新資訊暫時無法載入',btn('重試',load)));
-  cards.push(homeEventsCard(homeUpcomingEvents(details?.events||model.sessions.filter(s=>s.type==='比賽'),model.courses),go));
+  if(!list.some(t=>t.label==='賽事行程')) cards.push(homeEventsCard(homeUpcomingEvents(details?.events||model.sessions.filter(s=>s.type==='比賽'),model.courses),go));
   detailsRegion.replaceChildren(...cards);
  };
  const load=async()=>{
