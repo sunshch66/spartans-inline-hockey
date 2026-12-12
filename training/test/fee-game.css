@@ -109,3 +109,11 @@ main .grid>button{height:100%}
 .game-check .fee-money{flex:none;font-weight:700}
 /* 測試橫幅：放在標題列下面，不蓋住內容 */
 .preview-banner{margin:0;border-bottom:2px solid #102419}
+/* 第十二批：上課者 LINE ID、依組別名單 */
+.game-line-id{display:grid;gap:4px;margin:8px 0}
+.game-line-id small{line-height:1.4}
+.game-roster{margin:10px 0}
+.game-roster h4{margin:6px 0}
+.game-roster-list{list-style:none;padding:0;margin:0 0 8px}
+.game-roster-list li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #eee}
+.game-roster-list .line-id{font-family:ui-monospace,Menlo,monospace;word-break:break-all}
