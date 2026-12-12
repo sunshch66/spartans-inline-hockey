@@ -106,7 +106,8 @@ document.addEventListener('DOMContentLoaded', () => {
       jersey: 'entry.2093392959',
       notes: 'entry.1388543045',
       total: 'entry.517137667',
-      email: 'entry.1235031705'
+      email: 'entry.1235031705',
+      lineId: 'entry.1131811026'
     };
     const campSubmitBtn = document.getElementById('campSubmitBtn');
     const campResultTitle = document.getElementById('campResultTitle');
@@ -134,6 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const playerName = document.getElementById('campPlayerName').value.trim();
       const contact = document.getElementById('campContact').value.trim();
       const email = document.getElementById('campEmail').value.trim();
+      const lineId = document.getElementById('campLineId').value.trim();
       const notes = document.getElementById('campNotes').value.trim();
       const summary = calcCampTotal();
 
@@ -146,6 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
         `• 球員姓名：${playerName}`,
         `• 聯絡資訊／所屬球隊：${contact}`,
         `• 聯絡 Email：${email}`,
+        `• 上課學員 LINE ID：${lineId}`,
         `• 報名梯次：${summary.sessionInfo.label}`,
         `• 報名身分：${summary.roleLabel}（含每日午餐，NT$${summary.baseFee.toLocaleString()}）`,
         `• 外縣市住宿及交通：${stayText}`,
@@ -164,6 +167,7 @@ document.addEventListener('DOMContentLoaded', () => {
         playerName,
         contact,
         email,
+        lineId,
         session: summary.sessionInfo.label,
         role: `${summary.roleLabel}（NT$${summary.baseFee.toLocaleString()}）`,
         stay: stayText,
