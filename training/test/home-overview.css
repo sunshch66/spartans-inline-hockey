@@ -487,3 +487,34 @@ body:not(.home-page) main .card-line .card-link.due{color:#ff9b9b}
 /* 第十三批：按鈕回饋提示改在畫面上方、標題列下面 */
 .app-toast{top:calc(var(--roster-header-height,72px) + 10px);bottom:auto;transform:translate(-50%,-140%)}
 .app-toast.show{transform:translate(-50%,0)}
+
+/* 第十四批：App 式底部導覽列（每一頁同一排，依身分 4 格） */
+:root{--tabbar-height:62px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(var(--tabs,4),minmax(0,1fr));
+ background:linear-gradient(180deg,#132b1f,#0d1712);border-top:2px solid #e4ac15;box-shadow:0 -4px 16px #0006;
+ padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left))}
+.tabbar:empty{display:none}
+.tabbar .tab{appearance:none;border:0;border-radius:0;background:transparent;color:#c9d6cd;min-height:var(--tabbar-height);height:var(--tabbar-height);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;font-size:12px;font-weight:600;line-height:1.1;text-decoration:none;position:relative;box-shadow:none}
+.tabbar .tab .tab-icon{display:block;width:24px;height:24px}
+.tabbar .tab .tab-icon svg{width:24px;height:24px;display:block}
+.tabbar .tab .tab-label{white-space:nowrap}
+.tabbar .tab.is-current{color:#f5c542;font-weight:800}
+.tabbar .tab.is-current::before{content:'';position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:#f5c542}
+.tabbar .tab:is(:active,.is-pressing){background:#ffffff14;transform:none;filter:none}
+body.has-tabbar{padding-bottom:calc(var(--tabbar-height) + env(safe-area-inset-bottom,0px))}
+body.has-tabbar .stale-banner{bottom:calc(var(--tabbar-height) + 10px + env(safe-area-inset-bottom,0px))}
+
+/* 第十四批：出席名單場次格，2 場、3 場平分撐滿；高度跟日期格一樣 */
+body:not(.home-page) main .roster-slots{margin-top:var(--space-sm)}
+body:not(.home-page) main .roster-slots .slot-button{min-height:49px;height:auto;padding:4px 2px;justify-content:center}
+
+/* 第十四批：球隊手冊 */
+.handbook-page details.handbook-chapter{margin:0 0 var(--space-sm)}
+.handbook-page details.handbook-chapter>summary{font-weight:800;font-size:16px;padding:12px 14px}
+.handbook-page .handbook-sub{font-size:15px;margin:14px 0 6px;color:#f5c542}
+.handbook-page .handbook-p{margin:6px 0;line-height:1.75}
+.handbook-page .handbook-list{margin:4px 0 8px;padding-left:1.5em;line-height:1.75}
+.handbook-page .handbook-list>li{margin:5px 0}
+.handbook-page .handbook-sublist{list-style:none;padding-left:.6em;margin:4px 0}
+.handbook-page .handbook-sublist li{margin:4px 0}

@@ -58,18 +58,23 @@ function rosterCheckInSection(session){
 }
 
 function roster(){
- const session=current();
- const record=data.roster[slot];
  const staff=data.admin||data.coach||!!data.staff;
  const selectedFilter=staff?rosterFilter:'';
  const title='出席名單';
- const root=sec(title,dateButtons(!staff),grid(3,...sessionsForDay(day).map(s=>{
+ // 第十四批：當天 2 場、3 場就平分撐滿一整列；只有 1 場不用選，整排拿掉
+ const daySessions=sessionsForDay(day);
+ if(daySessions.length===1&&slot!==daySessions[0].id)slot=daySessions[0].id;
+ const slotRow=daySessions.length>1?grid(Math.min(daySessions.length,3),...daySessions.map(s=>{
   const c=data.roster[s.id]?.counts;
   return el('button',{type:'button',class:'slot-button'+(s.id===slot?' selected':''),
    'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}},
    el('span',{text:s.slot}),
    s.status==='取消'?el('small',{class:'slot-count',text:'已取消'}):
-   c?el('small',{class:'slot-count',text:'出席 '+((c.attend||0)+(c.trial||0))+' 人'}):null)})));
+   c?el('small',{class:'slot-count',text:'出席 '+((c.attend||0)+(c.trial||0))+' 人'}):null)})):null;
+ slotRow?.classList.add('roster-slots');
+ const root=sec(title,dateButtons(!staff),slotRow);
+ const session=current();
+ const record=data.roster[slot];
  if(!session)return root;
  const {item,note:sessionNote}=trainingContent(session);
  root.append(div('roster-session',item?trainingItemLine(item):null,

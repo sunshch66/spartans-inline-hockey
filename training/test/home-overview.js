@@ -38,8 +38,8 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
    contact],
   staff:model.bound.length?[
    tile('發公告','compose',()=>A.admin('球隊公告')),
-   tile('全隊出席','roster',()=>go('roster')),
    tile('球隊公告','announce',()=>go('announcements')),
+   tile('全隊出席','roster',()=>go('roster')),
    tile('訓練登記','register',()=>go('register')),
    tile('課程報名','course',()=>A.service('courses')),
    tile('我的費用','fee',()=>A.service('fees'),b.unpaid),
@@ -47,8 +47,8 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
    tile('賽事行程','trophy',()=>go('events')),
    contact]:[
    tile('發公告','compose',()=>A.admin('球隊公告')),
-   tile('全隊出席','roster',()=>go('roster')),
    tile('球隊公告','announce',()=>go('announcements')),
+   tile('全隊出席','roster',()=>go('roster')),
    tile('賽事行程','trophy',()=>go('events')),
    tile('課程資訊','course',()=>A.service('courses')),
    tile('綁定球員','bind',()=>openVisitorService?openVisitorService('bind'):go('public')),
@@ -64,18 +64,13 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
    tile('課程資訊','course',()=>A.service('courses')),
    contact,site],
   admin:[
+   // 第十四批：管理員首頁只留常用 6 格；場次管理、球員名冊、代為登記、數據統計、訊息通知、系統管理收進管理中心
    tile('點名','rollcall',()=>A.admin('點名')),
    tile('待審核','pending',()=>A.admin(b.pendingModule||'家庭綁定'),b.pending),
+   tile('出席名單','roster',()=>go('roster')),
    tile('收費管理','fee',()=>A.admin('收費管理')),
    tile('課程報名','course',()=>A.admin('課程報名'),b.course),
-   tile('場次管理','sessions',()=>A.admin('場次管理')),
-   tile('球員名冊','players',()=>A.admin('球員名冊')),
-   tile('發公告','compose',()=>A.admin('球隊公告')),
-   tile('出席名單','roster',()=>go('roster')),
-   tile('代為登記','proxy',()=>A.admin('代為登記')),
-   tile('數據統計','stats',()=>A.admin('數據統計')),
-   tile('訊息通知','notify',()=>A.admin('訊息通知')),
-   tile('系統管理','system',()=>A.admin('系統管理'))]
+   tile('發公告','compose',()=>A.admin('球隊公告'))]
  };
  const list=sets[kind]||sets.member;
  const menu=el('nav',{class:'home-tiles','aria-label':'球隊首頁',style:'--rows:'+Math.ceil(list.length/3)});
