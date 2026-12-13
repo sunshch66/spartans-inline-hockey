@@ -117,3 +117,5 @@ main .grid>button{height:100%}
 .game-roster-list{list-style:none;padding:0;margin:0 0 8px}
 .game-roster-list li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #eee}
 .game-roster-list .line-id{font-family:ui-monospace,Menlo,monospace;word-break:break-all}
+/* 第十三批：金額待定（不算已繳、不算未繳） */
+.fee-tbd{color:#7a5a00;font-weight:700;white-space:nowrap}
