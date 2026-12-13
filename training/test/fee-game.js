@@ -6,10 +6,19 @@ const FEE_VENUE=['未設定','季繳','次繳','不收'],FEE_TRAIN=['未設定',
 const feeMoney=n=>n===null||n===undefined||n===''?'金額待定':'$'+Number(n).toLocaleString('en-US');
 const feeMoneyTag=n=>el('span',{class:'fee-money',text:feeMoney(n)});
 const feeSum=list=>list.reduce((s,c)=>s+(Number(c.amount)||0),0);
+// 第十三批：金額待定的費用不算已繳、也不算未繳金額，另外標出「金額待定」
+const feeTbd=c=>c.status==='未繳'&&(c.amount===null||c.amount===undefined||c.amount==='');
+function feeDueText(list){
+ const open=list.filter(c=>c.status==='未繳'),known=open.filter(c=>!feeTbd(c)),tbd=open.length-known.length,sum=feeSum(known);
+ const parts=[known.length?'未繳 '+feeMoney(sum):'',tbd?'金額待定 '+tbd+' 筆':''].filter(Boolean);
+ return {text:parts.length?parts.join('、'):'都繳清了',due:known.length>0,tbd,clear:!open.length};
+}
+function feeDueTag(list){const d=feeDueText(list);return txt(d.text,d.clear?'fee-clear':d.due?'fee-due':'fee-tbd')}
 const COURSE_TYPES=['比賽','精英班特訓','守門員特訓','外部教練課程'],MEMBER_TYPES=['正式球員','合訓球員','一般球員'];
 const courseDefaultOpen=t=>t==='比賽'?['正式球員','合訓球員']:MEMBER_TYPES.slice();
 const courseWord=g=>g?.type==='比賽'?'比賽':'課程';
-const feeStatusPill=s=>txt(s,'pill fee-pill '+({'已繳':'att','未繳':'leave','作廢':'neutral','已核准':'att','待審核':'pending','不符資格':'leave','已取消':'neutral'}[s]||'neutral'));
+const feeStatusPill=s=>txt(s,'pill fee-pill '+({'已繳':'att','未繳':'leave','作廢':'neutral','已核准':'att','待審核':'pending','不符資格':'leave','已取消':'neutral','金額待定':'pending'}[s]||'neutral'));
+const feeChargePill=c=>feeStatusPill(feeTbd(c)?'金額待定':c.status);
 const feeToDateInput=d=>String(d||'').replaceAll('/','-');
 function feeInput(label,value='',type='text',attrs={}){const n=el('input',{type,...attrs});n.value=value??'';return {node:el('label',{},label,n),input:n,get:()=>n.value}}
 async function feeReload(){feeData=await api('feeAdmin');render()}
@@ -37,10 +46,10 @@ function feeAdminPanel(){
  return div('fee-admin',tabs,warn,body);
 }
 function feeOverviewPage(){
- const all=feeData.charges,live=all.filter(c=>c.status!=='作廢'),unpaid=live.filter(c=>c.status==='未繳');
+ const all=feeData.charges,live=all.filter(c=>c.status!=='作廢'),unpaid=live.filter(c=>c.status==='未繳'&&!feeTbd(c));
  const month=todayTaipei().slice(0,7);
  const paidMonth=live.filter(c=>c.status==='已繳'&&String(c.paidAt).startsWith(month));
- const pending=unpaid.filter(c=>c.amount===null).length;
+ const pending=live.filter(feeTbd).length;
  const box=(v,l)=>div('card center stat-box',txt(v,'big fee-big'),el('div',{class:'stat-label',text:l}));
  const summary=sec('收費總覽',div('stat-row',box(feeMoney(feeSum(unpaid)),'未繳金額'),box(String(unpaid.length),'未繳筆數'),box(feeMoney(feeSum(paidMonth)),'本月已收')),
   pending?el('p',{class:'hint',text:pending+' 筆報名費金額還沒定：到「課程報名」把組別報名費填好，會自動補上；或在下方那筆直接填金額。'}):null,
@@ -55,8 +64,8 @@ function feeOverviewPage(){
  const order=feeSortedPlayers(true).map(p=>p.id);
  const cards=[...byPlayer.entries()].sort((a,b)=>(order.indexOf(a[0])+1||999)-(order.indexOf(b[0])+1||999)).map(([pid,list])=>{
   list.sort((x,y)=>String(y.period).localeCompare(String(x.period)));
-  const due=feeSum(list.filter(c=>c.status==='未繳'));
-  return div('card fee-player',div('fee-player-head',el('strong',{text:feePlayerName(pid)}),due?txt('未繳 '+feeMoney(due),'fee-due'):null),...list.map(feeChargeRow));
+  const open=list.some(c=>c.status==='未繳');
+  return div('card fee-player',div('fee-player-head',el('strong',{text:feePlayerName(pid)}),open?feeDueTag(list):null),...list.map(feeChargeRow));
  });
  return div('',summary,add.node,sec('費用明細',filters,el('label',{},'球員',who),...(cards.length?cards:[txt(feeFilter==='未繳'?'目前沒有未繳的費用':'沒有符合的費用','muted')])));
 }
@@ -76,7 +85,7 @@ function feeChargeRow(c){
    btn('作廢這筆費用',()=>run(async()=>{if(!confirm('作廢「'+c.player+' '+c.item+'」？作廢後家長看不到這筆。'))return;await api('feeEdit',{id:c.id,void:true});msg('已作廢');await feeReload()}),'full danger'));
  })():null;
  return div('fee-row'+(c.status==='作廢'?' fee-void':''),
-  div('fee-line',div('fee-item',el('span',{text:c.item}),el('small',{class:'muted',text:meta})),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(c.amount)}),feeStatusPill(c.status))),
+  div('fee-line',div('fee-item',el('span',{text:c.item}),el('small',{class:'muted',text:meta})),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(c.amount)}),feeChargePill(c))),
   actions,edit);
 }
 function feeAddForm(){
@@ -324,11 +333,11 @@ function feeMineBody(d){
  d.players.forEach(p=>{
   const list=d.charges.filter(c=>c.playerId===p.id);if(!list.length)return;
   const unpaid=list.filter(c=>c.status==='未繳'),paid=list.filter(c=>c.status==='已繳');
-  const line=c=>div('fee-line',div('fee-item',el('span',{text:c.item}),c.status==='已繳'?el('small',{class:'muted',text:'已付 '+String(c.paidAt).slice(0,10)}):c.note&&c.note!==feeMoney(c.amount)?el('small',{class:'muted',text:c.note}):null),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(c.amount)}),feeStatusPill(c.status)));
-  out.push(div('card fee-player',div('fee-player-head',el('strong',{text:p.name}),unpaid.length?txt('未繳 '+feeMoney(feeSum(unpaid)),'fee-due'):txt('都繳清了','fee-clear')),
+  const line=c=>div('fee-line',div('fee-item',el('span',{text:c.item}),c.status==='已繳'?el('small',{class:'muted',text:'已付 '+String(c.paidAt).slice(0,10)}):feeTbd(c)?el('small',{class:'muted',text:'金額還沒定，定了再繳'}):c.note&&c.note!==feeMoney(c.amount)?el('small',{class:'muted',text:c.note}):null),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(c.amount)}),feeChargePill(c)));
+  out.push(div('card fee-player',div('fee-player-head',el('strong',{text:p.name}),feeDueTag(list)),
    ...unpaid.map(line),paid.length?fold('已繳紀錄（'+paid.length+' 筆）',...paid.map(line)):null));
  });
- const late=d.charges.filter(c=>c.status==='未繳'&&c.created&&Date.now()-Date.parse(String(c.created).slice(0,19).replaceAll('/','-').replace(' ','T')+'+08:00')>30*86400000).length;
+ const late=d.charges.filter(c=>c.status==='未繳'&&!feeTbd(c)&&c.created&&Date.now()-Date.parse(String(c.created).slice(0,19).replaceAll('/','-').replace(' ','T')+'+08:00')>30*86400000).length;
  if(late)out.splice(1,0,el('p',{class:'warn',text:'有 '+late+' 筆超過 30 天還沒繳'}));
  if(d.payInfo)out.push(el('p',{class:'hint',text:'繳費方式：'+d.payInfo}));
  return out;

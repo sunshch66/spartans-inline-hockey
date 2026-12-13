@@ -484,3 +484,6 @@ body:not(.home-page) main .card-line .card-link.due{color:#ff9b9b}
 .course-who b{font-size:17px}
 /* 管理中心單一功能頁標題 */
 .module-title{margin:12px 0 4px}
+/* 第十三批：按鈕回饋提示改在畫面上方、標題列下面 */
+.app-toast{top:calc(var(--roster-header-height,72px) + 10px);bottom:auto;transform:translate(-50%,-140%)}
+.app-toast.show{transform:translate(-50%,0)}
