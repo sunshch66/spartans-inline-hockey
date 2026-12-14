@@ -54,14 +54,15 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
    tile('綁定球員','bind',()=>openVisitorService?openVisitorService('bind'):go('public')),
    ext('賽事成果','medal',clubSite+'?section=achievements#achievements'),
    contact,site],
+  // 第十五批：教練不發公告、不管場次（拿掉訓練項目、發公告），改放比賽報名、球隊手冊
   coach:[
    tile('點名','rollcall',()=>A.go('coach')),
    tile('出席名單','roster',()=>go('roster')),
-   tile('訓練項目','sessions',()=>A.admin('場次管理')),
-   tile('發公告','compose',()=>A.admin('球隊公告')),
+   tile('比賽報名','medal',()=>go('games')),
    tile('球隊公告','announce',()=>go('announcements')),
    tile('賽事行程','trophy',()=>go('events')),
    tile('課程資訊','course',()=>A.service('courses')),
+   tile('球隊手冊','book',()=>go('handbook')),
    contact,site],
   admin:[
    // 第十四批：管理員首頁只留常用 6 格；場次管理、球員名冊、代為登記、數據統計、訊息通知、系統管理收進管理中心
@@ -172,11 +173,11 @@ function homeHistoryCard(history) {
 }
 // 公告標題前帶類別標籤，例如【訓練異動】
 function annTitle(x){return (x&&x.category?'【'+x.category+'】':'')+(x?.title||'')}
-// 公告放在宮格下方：重要的最新幾則先顯示內容，其他的列在下面
+// 第十五批：首頁只顯示最新一則公告，其他的按「查看全部公告」
 function homeAnnouncementsCard(announcements,go,openAnnouncement) {
  const byDate=(a,b)=>String(b.date||'').localeCompare(String(a.date||''));
- const all=[...announcements].sort((a,b)=>(b.important?1:0)-(a.important?1:0)||byDate(a,b));
- const top=all.slice(0,2),rest=all.slice(2,7);
+ const all=[...announcements].sort(byDate);
+ const top=all.slice(0,1),rest=[];
  const fresh=x=>x.date&&Date.now()-Date.parse(String(x.date).slice(0,10).replaceAll('/','-')+'T00:00:00+08:00')<7*86400000;
  const lead=x=>div('home-news'+(x.important?' important':''),
   el('h3',{},x.important?txt('重要','news-tag'):fresh(x)?txt('新','news-tag new'):null,annTitle(x)),
@@ -238,6 +239,7 @@ const HOME_ICONS={
  intro:'<path d="M32 5l23 8v17q0 18-23 29Q9 48 9 30V13z" fill="G"/><path d="M32 17l4 9 9.5 1-7 6.5 2 9.5-8.5-5-8.5 5 2-9.5-7-6.5 9.5-1z" fill="Y"/>',
  trial:'<path d="M14 6h15v20l18 7q7 3 7 10v5H10z" fill="G"/><path d="M29 22h-7M29 15h-7" fill="none" stroke="Y" stroke-width="3"/><path d="M8 48h48" fill="none"/><g fill="Y"><circle cx="16" cy="54" r="5"/><circle cx="30" cy="54" r="5"/><circle cx="44" cy="54" r="5"/></g>',
  bind:'<rect x="5" y="22" width="30" height="20" rx="10" fill="G"/><rect x="29" y="22" width="30" height="20" rx="10" fill="Y"/><rect x="13" y="28" width="14" height="8" rx="4" fill="C"/><rect x="37" y="28" width="14" height="8" rx="4" fill="C"/>',
+ book:'<path d="M8 8q12-4 24 2v46q-12-6-24-2z" fill="G"/><path d="M56 8q-12-4-24 2v46q12-6 24-2z" fill="Y"/><path d="M14 20q7-2 13 1M14 30q7-2 13 1M38 21q6-3 12-1M38 31q6-3 12-1" fill="none" stroke="C" stroke-width="3"/>',
  medal:'<path d="M18 4h11l7 22H25zM46 4H35l-7 22h11z" fill="G"/><circle cx="32" cy="42" r="17" fill="Y"/><path d="M32 33l3 6.5 7 .7-5.2 4.7 1.5 7-6.3-3.6-6.3 3.6 1.5-7L22 40.2l7-.7z" fill="G" stroke-width="2"/>'
 };
 function homeIcon(name){
