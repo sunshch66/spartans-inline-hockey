@@ -524,3 +524,20 @@ body:not(.home-page) main .roster-slots .slot-button{min-height:49px;height:auto
 .team-header .header-actions:not(:has(button:not([hidden]))){display:none}
 body > header.team-header #week-overview:not([hidden]){color:#102419;background:#f5c542;border-color:#f5c542;font-weight:800;white-space:nowrap}
 .tabbar .tab .tab-label{font-size:clamp(11px,3.1vw,12px)}
+/* 第十六批：停練（取消）場次一律灰色，只寫「停練」 */
+.slot-button.is-stopped,.training-slot.is-stopped{background:#e7e9e8!important;color:#6b716d!important;border-color:#cfd3d0!important}
+.slot-button.is-stopped .slot-count{color:#6b716d;font-weight:700}
+.slot-button.is-stopped.selected,.training-slot.is-stopped.is-current{outline:3px solid #8a918c;outline-offset:-3px}
+.training-slot.is-stopped{justify-content:center;align-items:center;text-align:center;min-height:6em}
+.training-slot-stop{font-size:16px;font-weight:800;letter-spacing:.2em}
+.stop-card{margin:12px 0;padding:14px;border-radius:12px;background:#eef0ef;border:1px solid #cfd3d0}
+.stop-card strong{display:inline-block;font-size:18px;color:#4b514d;margin-bottom:4px}
+.stop-card p{margin:4px 0}
+.stop-notice{margin:10px 0 14px;padding:12px;border-radius:12px;background:#fff8e1;border:1px solid #f2b705;display:grid;gap:8px}
+.stop-notice p{margin:0}
+.stop-notice-text{white-space:pre-line;background:#fff;border-radius:8px;padding:8px;font-size:14px}
+/* 第十六批：首頁球員卡在最上面；訓練登記按鈕在卡片下方 */
+.home-page .player-card .card-register{margin-top:8px}
+.home-overview .card-line .card-link{min-height:44px;padding:6px 8px;font-size:15px;white-space:nowrap;font-weight:700}
+.home-overview .card-line .card-link.due{color:#ff9b9b}
+.home-overview .player-card .card-register{width:100%}

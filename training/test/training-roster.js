@@ -13,6 +13,12 @@ function lineShareLink(text,label='分享到 LINE'){
  return el('a',{class:'button-link line-share',href:'https://line.me/R/share?text='+encodeURIComponent(text),target:'_blank',rel:'noopener',text:label});
 }
 let rosterCheckIn=null;
+// 第十六批：停練場次只顯示說明，不列名單
+function stopSessionCard(session){
+ return div('stop-card',el('strong',{text:'停練'}),
+  el('p',{text:session.date.slice(5)+' '+session.slot+'這場停練'+(session.reason?'，原因：'+session.reason:'')+'。'}),
+  el('p',{class:'muted',text:'已經登記的會自動取消，這場不收費。'}));
+}
 
 function attendanceStart(session){
  const time=(session.time||'').match(/^([0-2]\d:[0-5]\d)/)?.[1]||'';
@@ -66,16 +72,18 @@ function roster(){
  if(daySessions.length===1&&slot!==daySessions[0].id)slot=daySessions[0].id;
  const slotRow=daySessions.length>1?grid(Math.min(daySessions.length,3),...daySessions.map(s=>{
   const c=data.roster[s.id]?.counts;
-  return el('button',{type:'button',class:'slot-button'+(s.id===slot?' selected':''),
+  // 第十六批：停練的場次留著，灰色只寫「停練」
+  return el('button',{type:'button',class:'slot-button'+(s.id===slot?' selected':'')+(s.status==='取消'?' is-stopped':''),
    'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}},
    el('span',{text:s.slot}),
-   s.status==='取消'?el('small',{class:'slot-count',text:'已取消'}):
+   s.status==='取消'?el('small',{class:'slot-count',text:'停練'}):
    c?el('small',{class:'slot-count',text:'出席 '+((c.attend||0)+(c.trial||0))+' 人'}):null)})):null;
  slotRow?.classList.add('roster-slots');
  const root=sec(title,dateButtons(!staff),slotRow);
  const session=current();
  const record=data.roster[slot];
  if(!session)return root;
+ if(session.status==='取消'){root.append(stopSessionCard(session));return root}
  const {item,note:sessionNote}=trainingContent(session);
  root.append(div('roster-session',item?trainingItemLine(item):null,
   session.time?registrationIconLine('🕒',session.time,'training-time'):null));
@@ -185,7 +193,7 @@ function staffAttendance(manage=false){
    try{
     if(!session)throw Error('請先選擇場次');
     if(session.status==='取消'){
-     content.replaceChildren(txt('此場次已取消','muted'));
+     content.replaceChildren(stopSessionCard(session));
      return;
     }
     const result=await api('attendanceView',{sessionId:sid,includeProgress:true});
