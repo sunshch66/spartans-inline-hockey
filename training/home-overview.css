@@ -34,13 +34,14 @@ body > header.team-header .team-brand{display:block;min-width:0}
  display:block;color:var(--overview-muted);font-size:13px;
  font-weight:500;line-height:1.3;letter-spacing:normal
 }
-body > header.team-header :is(#role-preview,#show-preview):not([hidden]){
+body > header.team-header :is(#role-preview,#show-preview,#week-overview):not([hidden]){
  margin:0;padding:var(--space-xs) var(--space-sm);font-size:12px;
  min-height:var(--control-height)
 }
 @media(max-width:299px){
  body > header.team-header{grid-template-columns:var(--control-height) minmax(0,1fr)}
  .team-header :is(#role-preview,#show-preview){grid-column:2;justify-self:start}
+ .team-header .header-actions{grid-column:2;justify-self:start}
 }
 .home-page > main{
  padding-inline:max(var(--page-gutter),env(safe-area-inset-left)) max(var(--page-gutter),env(safe-area-inset-right));
@@ -427,3 +428,116 @@ button.is-busy.full{display:flex}
 .app-toast.show{transform:translate(-50%,0);opacity:1}
 .app-toast.ok{border-color:#e4ac15;color:#f5c542}
 .app-toast.error{border-color:#d9534f;background:#3a1514;color:#fff}
+/* ===== 第十批：首頁宮格（6／9／12 格，一排 3 格，同一種圖示風格）===== */
+.home-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:2px solid #e4ac15;border-radius:12px;overflow:hidden;background:#e4ac15}
+.home-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.5vw,8px);
+ aspect-ratio:1/0.92;min-width:0;min-height:0;margin:0;padding:clamp(6px,2vw,12px) 4px;border:0;border-radius:0;
+ outline:1px solid #e4ac15;text-decoration:none;touch-action:manipulation;color:#16422a;cursor:pointer}
+.home-tile.tile-cream{background:#fbf1dc}
+.home-tile.tile-mint{background:#d4e7d3}
+.home-tile .tile-icon{display:block;width:clamp(42px,15vw,74px);aspect-ratio:1}
+.home-tile .tile-icon svg{display:block;width:100%;height:100%}
+.home-tile .tile-label{display:block;font-weight:900;font-size:clamp(15px,4.4vw,21px);line-height:1.15;letter-spacing:.04em;color:#16422a;white-space:nowrap}
+.home-tile:active,.home-tile.is-pressing{filter:brightness(.9)}
+.home-tile:focus-visible{outline:3px solid #174b33;outline-offset:-5px}
+.home-tile .tile-badge{position:absolute;top:6px;right:6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#b42318;color:#fff;font-size:13px;font-weight:800;line-height:24px;text-align:center;box-shadow:0 0 0 2px #fff}
+@media(max-width:360px){.home-tile .tile-label{font-size:14px;letter-spacing:0}}
+/* 公告放在宮格正下方 */
+.home-news{padding:var(--space-sm) 0;border-bottom:1px solid var(--overview-divider)}
+.home-news h3{margin:0 0 2px;font-size:17px;line-height:1.4;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.home-news time{font-size:13px;color:var(--overview-muted)}
+.home-news .news-body{margin:4px 0;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.home-news.important{border-left:4px solid #f5c542;padding-left:10px}
+.news-tag{display:inline-block;padding:1px 7px;border-radius:6px;background:#f5c542;color:#102419;font-size:12px;font-weight:800}
+.news-tag.new{background:#2a7a46;color:#fff}
+.home-news-more{margin-top:var(--space-xs)}
+.home-news-more .home-line button{flex:1 1 60%;text-align:left}
+
+/* ===== 第十一批：每種資訊一個地方、卡片不疊字 ===== */
+/* 訓練登記卡：狀態一行、人數和截止一行；同一排兩張一樣高 */
+body:not(.home-page) main .registration-slots{align-items:stretch}
+.training-slot-footer{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:6px;margin-top:auto;padding-top:6px}
+.training-slot-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.training-slot-status .registration-feedback{margin:0;font-size:13px;white-space:nowrap}
+.training-slot-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
+.training-slot-meta .training-slot-closed{font-size:13px;font-weight:700}
+.deadline-note{font-size:14px;color:var(--overview-muted,#aabbaf);white-space:nowrap}
+/* 球隊服務：一列一個功能 */
+.service-rows{display:grid;gap:8px}
+body:not(.home-page) main .service-row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 12px;text-align:left;border:2px solid var(--overview-border,#3d5145);border-radius:12px;background:#22352b;color:inherit;text-decoration:none}
+.service-row-icon{font-size:22px;width:28px;text-align:center;flex:none}
+.service-row-text{flex:1;min-width:0;display:grid;gap:2px}
+.service-row-text b{font-size:16px}
+.service-row-text small{font-size:13px;color:var(--overview-muted,#aabbaf)}
+.service-row-go{font-size:22px;color:#f5c542;flex:none}
+/* 球員卡：背號和名字同一行置中，摘要一行可點 */
+.player-card{display:grid;gap:8px;padding:10px 0;border-bottom:1.5px solid var(--overview-divider,#3d5145)}
+.player-card:last-child{border-bottom:0}
+.player-card-head{display:flex;align-items:center;gap:12px}
+.player-card-head .service-player-number{width:52px;height:52px;font-size:22px;line-height:1}
+.player-card-head .service-player-info{align-content:center}
+.card-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body:not(.home-page) main .card-line .card-link{min-height:44px;padding:6px 8px;font-size:15px;white-space:nowrap;font-weight:700}
+body:not(.home-page) main .card-line .card-link.due{color:#ff9b9b}
+/* 課程報名最上面的球員資料 */
+.course-who{display:grid;gap:2px}
+.course-who small{font-size:13px;color:var(--overview-muted,#aabbaf)}
+.course-who b{font-size:17px}
+/* 管理中心單一功能頁標題 */
+.module-title{margin:12px 0 4px}
+/* 第十三批：按鈕回饋提示改在畫面上方、標題列下面 */
+.app-toast{top:calc(var(--roster-header-height,72px) + 10px);bottom:auto;transform:translate(-50%,-140%)}
+.app-toast.show{transform:translate(-50%,0)}
+
+/* 第十四批：App 式底部導覽列（每一頁同一排，依身分 4 格） */
+:root{--tabbar-height:62px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(var(--tabs,4),minmax(0,1fr));
+ background:linear-gradient(180deg,#132b1f,#0d1712);border-top:2px solid #e4ac15;box-shadow:0 -4px 16px #0006;
+ padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left))}
+.tabbar:empty{display:none}
+.tabbar .tab{appearance:none;border:0;border-radius:0;background:transparent;color:#c9d6cd;min-height:var(--tabbar-height);height:var(--tabbar-height);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;font-size:12px;font-weight:600;line-height:1.1;text-decoration:none;position:relative;box-shadow:none}
+.tabbar .tab .tab-icon{display:block;width:24px;height:24px}
+.tabbar .tab .tab-icon svg{width:24px;height:24px;display:block}
+.tabbar .tab .tab-label{white-space:nowrap}
+.tabbar .tab.is-current{color:#f5c542;font-weight:800}
+.tabbar .tab.is-current::before{content:'';position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:#f5c542}
+.tabbar .tab:is(:active,.is-pressing){background:#ffffff14;transform:none;filter:none}
+body.has-tabbar{padding-bottom:calc(var(--tabbar-height) + env(safe-area-inset-bottom,0px))}
+body.has-tabbar .stale-banner{bottom:calc(var(--tabbar-height) + 10px + env(safe-area-inset-bottom,0px))}
+
+/* 第十四批：出席名單場次格，2 場、3 場平分撐滿；高度跟日期格一樣 */
+body:not(.home-page) main .roster-slots{margin-top:var(--space-sm)}
+body:not(.home-page) main .roster-slots .slot-button{min-height:49px;height:auto;padding:4px 2px;justify-content:center}
+
+/* 第十四批：球隊手冊 */
+.handbook-page details.handbook-chapter{margin:0 0 var(--space-sm)}
+.handbook-page details.handbook-chapter>summary{font-weight:800;font-size:16px;padding:12px 14px}
+.handbook-page .handbook-sub{font-size:15px;margin:14px 0 6px;color:#f5c542}
+.handbook-page .handbook-p{margin:6px 0;line-height:1.75}
+.handbook-page .handbook-list{margin:4px 0 8px;padding-left:1.5em;line-height:1.75}
+.handbook-page .handbook-list>li{margin:5px 0}
+.handbook-page .handbook-sublist{list-style:none;padding-left:.6em;margin:4px 0}
+.handbook-page .handbook-sublist li{margin:4px 0}
+
+/* 第十五批：上方「本週總覽」按鈕、5 格底部列 */
+.team-header .header-actions:not(:has(button:not([hidden]))){display:none}
+body > header.team-header #week-overview:not([hidden]){color:#102419;background:#f5c542;border-color:#f5c542;font-weight:800;white-space:nowrap}
+.tabbar .tab .tab-label{font-size:clamp(11px,3.1vw,12px)}
+/* 第十六批：停練（取消）場次一律灰色，只寫「停練」 */
+.slot-button.is-stopped,.training-slot.is-stopped{background:#e7e9e8!important;color:#6b716d!important;border-color:#cfd3d0!important}
+.slot-button.is-stopped .slot-count{color:#6b716d;font-weight:700}
+.slot-button.is-stopped.selected,.training-slot.is-stopped.is-current{outline:3px solid #8a918c;outline-offset:-3px}
+.training-slot.is-stopped{justify-content:center;align-items:center;text-align:center;min-height:6em}
+.training-slot-stop{font-size:16px;font-weight:800;letter-spacing:.2em}
+.stop-card{margin:12px 0;padding:14px;border-radius:12px;background:#eef0ef;border:1px solid #cfd3d0}
+.stop-card strong{display:inline-block;font-size:18px;color:#4b514d;margin-bottom:4px}
+.stop-card p{margin:4px 0}
+.stop-notice{margin:10px 0 14px;padding:12px;border-radius:12px;background:#fff8e1;border:1px solid #f2b705;display:grid;gap:8px}
+.stop-notice p{margin:0}
+.stop-notice-text{white-space:pre-line;background:#fff;border-radius:8px;padding:8px;font-size:14px}
+/* 第十六批：首頁球員卡在最上面；訓練登記按鈕在卡片下方 */
+.home-page .player-card .card-register{margin-top:8px}
+.home-overview .card-line .card-link{min-height:44px;padding:6px 8px;font-size:15px;white-space:nowrap;font-weight:700}
+.home-overview .card-line .card-link.due{color:#ff9b9b}
+.home-overview .player-card .card-register{width:100%}
