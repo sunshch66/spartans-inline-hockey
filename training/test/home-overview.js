@@ -1,114 +1,30 @@
-function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin, openAnnouncement, visitor = data === null, openVisitorService, act}) {
+function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin, openAnnouncement, visitor = data === null, openVisitorService, act, cards = null}) {
  const member=data!==null;
  const model=data||{bound:[],sessions:[],roster:{},announcements:[]};
- const clubSite=assets+'../';
- const visitorLink=(label,route)=>openVisitorService
-  ?btn(label,()=>openVisitorService(route))
-  :el('a',{href:entry+'?view='+route,text:label});
- const publicSection=(label,id)=>el('a',{href:clubSite+'?section='+id+'#'+id,target:'_blank',rel:'noopener',text:label});
- // 第十批：首頁宮格依身分 6／9／12 格，每格同一種圖示風格，一排固定 3 格
- const ext=(label,icon,href)=>({label,icon,href});
- const tile=(label,icon,run,badge=0)=>({label,icon,run,badge});
- const site=ext('球隊官網','site',assets+'../');
- const contact=ext('聯絡球隊','contact','https://line.me/R/oaMessage/%40438aofpc/');
- const kind=homeRoleKind(model,visitor);
- const A=act||{};
- const b=model.badges||{};
- const sets={
-  visitor:[
-   ext('球隊介紹','intro',clubSite+'?section=why#why'),
-   ext('賽事成果','medal',clubSite+'?section=achievements#achievements'),
-   A.service?tile('課程資訊','course',()=>A.service('courses')):ext('課程資訊','course',entry+'?view=courses'),
-   openVisitorService?tile('預約試訓','trial',()=>openVisitorService('trial')):ext('預約試訓','trial',entry+'?view=trial'),
-   openVisitorService?tile('隊員綁定','bind',()=>openVisitorService('bind')):ext('隊員綁定','bind',entry+'?view=bind'),
-   contact],
-  member:[
-   tile('訓練登記','register',()=>go('register')),
-   tile('出席名單','roster',()=>go('roster')),
-   tile('課程報名','course',()=>A.service('courses')),
-   tile('我的費用','fee',()=>A.service('fees'),b.unpaid),
-   tile('球員卡','card',()=>A.service('card')),
-   tile('賽事行程','trophy',()=>go('events'))],
-  general:[
-   tile('課程報名','course',()=>A.service('courses')),
-   tile('我的費用','fee',()=>A.service('fees'),b.unpaid),
-   tile('球員卡','card',()=>A.service('card')),
-   tile('賽事行程','trophy',()=>go('events')),
-   tile('球隊公告','announce',()=>go('announcements')),
-   contact],
-  staff:model.bound.length?[
-   tile('發公告','compose',()=>A.admin('球隊公告')),
-   tile('球隊公告','announce',()=>go('announcements')),
-   tile('全隊出席','roster',()=>go('roster')),
-   tile('訓練登記','register',()=>go('register')),
-   tile('課程報名','course',()=>A.service('courses')),
-   tile('我的費用','fee',()=>A.service('fees'),b.unpaid),
-   tile('球員卡','card',()=>A.service('card')),
-   tile('賽事行程','trophy',()=>go('events')),
-   contact]:[
-   tile('發公告','compose',()=>A.admin('球隊公告')),
-   tile('球隊公告','announce',()=>go('announcements')),
-   tile('全隊出席','roster',()=>go('roster')),
-   tile('賽事行程','trophy',()=>go('events')),
-   tile('課程資訊','course',()=>A.service('courses')),
-   tile('綁定球員','bind',()=>openVisitorService?openVisitorService('bind'):go('public')),
-   ext('賽事成果','medal',clubSite+'?section=achievements#achievements'),
-   contact,site],
-  // 第十五批：教練不發公告、不管場次（拿掉訓練項目、發公告），改放比賽報名、球隊手冊
-  coach:[
-   tile('點名','rollcall',()=>A.go('coach')),
-   tile('出席名單','roster',()=>go('roster')),
-   tile('比賽報名','medal',()=>go('games')),
-   tile('球隊公告','announce',()=>go('announcements')),
-   tile('賽事行程','trophy',()=>go('events')),
-   tile('課程資訊','course',()=>A.service('courses')),
-   tile('球隊手冊','book',()=>go('handbook')),
-   contact,site],
-  admin:[
-   // 第十四批：管理員首頁只留常用 6 格；場次管理、球員名冊、代為登記、數據統計、訊息通知、系統管理收進管理中心
-   tile('點名','rollcall',()=>A.admin('點名')),
-   tile('待審核','pending',()=>A.admin(b.pendingModule||'家庭綁定'),b.pending),
-   tile('出席名單','roster',()=>go('roster')),
-   tile('收費管理','fee',()=>A.admin('收費管理')),
-   tile('課程報名','course',()=>A.admin('課程報名'),b.course),
-   tile('發公告','compose',()=>A.admin('球隊公告'))]
- };
- const list=sets[kind]||sets.member;
- const menu=el('nav',{class:'home-tiles','aria-label':'球隊首頁',style:'--rows:'+Math.ceil(list.length/3)});
- list.forEach((t,i)=>{
-  const inner=[homeIcon(t.icon),el('span',{class:'tile-label',text:t.label}),t.badge?el('span',{class:'tile-badge','aria-label':t.badge+' 件',text:t.badge>99?'99+':String(t.badge)}):null];
-  const cls='home-tile '+(((i%3)+Math.floor(i/3))%2?'tile-mint':'tile-cream');
-  menu.append(t.href?el('a',{class:cls,'data-tile':t.label,href:t.href,target:'_blank',rel:'noopener'},...inner):el('button',{type:'button',class:cls,'data-tile':t.label,click:t.run},...inner));
- });
-
+ // 第十六批：首頁拿掉六宮格，只留球員卡、最新一則公告（本週總覽在右上角按鈕）
  const overview=div('home-overview');
- const generalOnly=model.bound.length&&model.bound.every(p=>p.category==='一般球員')&&!model.coach&&!model.admin&&!model.staff;
- const next=member&&!generalOnly&&(model.bound.length||model.coach||model.admin||model.staff)?nextTrainingCard(model,openTraining):null;
- const detailsRegion=div('home-details');
  const newsRegion=div('home-details');
- const root=div('',menu,overview,el('footer',{class:'home-foot',text:'SPARTANS INLINE HOCKEY'}));
+ const detailsRegion=div('home-details');
+ const root=div('',overview,el('footer',{class:'home-foot',text:'SPARTANS INLINE HOCKEY'}));
  const showDetails=(details,status)=>{
-  const cards=[];
+  const extra=[];
   const announcements=details?.announcements||model.announcements||[];
   newsRegion.replaceChildren(homeAnnouncementsCard(announcements,go,openAnnouncement));
-  // 第十一批：待審核看宮格右上角數字、出席紀錄在球員卡、賽事在「賽事行程」，首頁不再重複
   if(!member){
-   cards.push(sec('球隊服務',el('p',{text:'登入 LINE 後可查看隊員功能與訓練資訊。'}),
+   extra.push(sec('球隊服務',el('p',{text:'登入 LINE 後可查看隊員功能與訓練資訊。'}),
     el('a',{href:entry+'?view=home',text:'隊員登入'})));
   }
-  if(status==='loading') cards.push(el('p',{class:'muted',role:'status',text:'正在載入最新資訊…'}));
-  if(status==='error') cards.push(sec('最新資訊暫時無法載入',btn('重試',load)));
-  if(!list.some(t=>t.label==='賽事行程')) cards.push(homeEventsCard(homeUpcomingEvents(details?.events||model.sessions.filter(s=>s.type==='比賽'),model.courses),go));
-  detailsRegion.replaceChildren(...cards);
+  if(status==='loading') extra.push(el('p',{class:'muted',role:'status',text:'正在載入最新資訊…'}));
+  if(status==='error') extra.push(sec('最新資訊暫時無法載入',btn('重試',load)));
+  detailsRegion.replaceChildren(...extra);
  };
  const load=async()=>{
   showDetails(null,'loading');
   try {showDetails(await loadDetails(),null)}
   catch {showDetails(null,'error')}
  };
- overview.append(newsRegion);
- if(next) overview.append(next);
- overview.append(detailsRegion);
+ if(cards) overview.append(cards);
+ overview.append(newsRegion,detailsRegion);
  if(loadDetails) load();
  else showDetails(null,null);
  return root;

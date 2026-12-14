@@ -42,7 +42,8 @@ function weekBody(d){
   if(!d.week.length)out.push(el('p',{class:'muted',text:'本週沒有訓練場次。'}));
   d.week.forEach(s=>{
    const c=s.counts;
-   const line=s.status==='取消'?'已取消':'出席 '+c.attend+'、請假 '+c.leave+'、未回覆 '+c.pending+(c.trial?'、試訓 '+c.trial:'');
+   const reason=data.sessions.find(x=>x.id===s.id)?.reason;
+   const line=s.status==='取消'?'停練'+(reason?'：'+reason:''):'出席 '+c.attend+'、請假 '+c.leave+'、未回覆 '+c.pending+(c.trial?'、試訓 '+c.trial:'');
    const open=data.sessions.some(x=>x.id===s.id);
    out.push(div('home-line',div('',el('strong',{text:boardDate(s.date)+' '+s.slot+(s.time?' '+s.time:'')}),el('p',{class:s.status==='取消'?'muted':'',text:line})),
     open&&s.status!=='取消'?btn('名單',()=>{day=s.date;slot=s.id;showMemberPage('roster')}):null));

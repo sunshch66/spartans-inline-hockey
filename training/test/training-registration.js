@@ -77,6 +77,12 @@ function registrationSlotCards(sessions,showNames,saving) {
   const selected=session.id===slot;
   const children=showNames?data.bound:data.bound.filter(child=>child.id===player);
   const successful=children.find(child=>registrationSaveResult(session,child)?.state==='saved');
+  // 第十六批：停練場次灰色、只寫「停練」，不能登記
+  if(session.status==='取消')return el('button',{
+   type:'button',class:'training-slot is-stopped'+(selected?' is-current':'')+(wide?' training-slot-wide':''),
+   'aria-pressed':String(selected),disabled:saving,click:()=>{slot=session.id;select()}
+  },el('span',{class:'training-slot-title'},el('strong',{text:session.slot||'訓練'})),
+   el('span',{class:'training-slot-stop',text:'停練'}));
   return el('button',{
    type:'button',class:'training-slot'+(selected?' is-current':'')+(wide?' training-slot-wide':''),
    'aria-pressed':String(selected),disabled:saving,click:()=>{slot=session.id;select()}
@@ -129,6 +135,7 @@ function reg(){
  }else schedule.append(txt('目前沒有場次'));
  root.append(schedule);
  if(!session||!child)return root;
+ if(session.status==='取消'){root.append(stopSessionCard(session));return root}
  const sessionLabel=session.date.slice(5)+' '+session.slot;
  const record=currentRecord();
  const summary=el('p',{class:'training-summary',
