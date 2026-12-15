@@ -530,9 +530,11 @@ body > header.team-header #week-overview:not([hidden]){color:#102419;background:
 .slot-button.is-stopped.selected,.training-slot.is-stopped.is-current{outline:3px solid #8a918c;outline-offset:-3px}
 .training-slot.is-stopped{justify-content:center;align-items:center;text-align:center;min-height:6em}
 .training-slot-stop{font-size:16px;font-weight:800;letter-spacing:.2em}
-.stop-card{margin:12px 0;padding:14px;border-radius:12px;background:#eef0ef;border:1px solid #cfd3d0}
-.stop-card strong{display:inline-block;font-size:18px;color:#4b514d;margin-bottom:4px}
-.stop-card p{margin:4px 0}
+.stop-card{margin:12px 0;padding:14px;border-radius:12px;background:#fff;border:2px solid #8a918c;color:#1f2622}
+.stop-card strong{display:inline-block;font-size:18px;color:#1f2622;margin-bottom:4px}
+.stop-card p{margin:4px 0;color:#1f2622!important;font-size:15px;opacity:1}
+.stop-card .stop-reason{font-size:17px;font-weight:800;color:#9e1b1a!important}
+.stop-card .stop-note{color:#3a423d!important}
 .stop-notice{margin:10px 0 14px;padding:12px;border-radius:12px;background:#fff8e1;border:1px solid #f2b705;display:grid;gap:8px}
 .stop-notice p{margin:0}
 .stop-notice-text{white-space:pre-line;background:#fff;border-radius:8px;padding:8px;font-size:14px}
