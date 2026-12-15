@@ -466,7 +466,63 @@ function loadHomeBadges(){
   api('feeMine').then(d=>{feeMemberData=d;b.unpaid=(d.charges||[]).filter(c=>c.status==='未繳'&&!feeTbd(c)).length;setTileBadge('我的費用',b.unpaid)}).catch(()=>{});
  }
 }
-function render(){updateHomeButton(view==='home');document.body.classList.toggle('home-page',view==='home');nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home'){a.append(homePage(true))}else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&generalOnlyBound()&&!data.coach&&!data.staff&&!data.admin)a.append(courseRosterPage());else if(view==='roster'&&(data.bound.length||data.coach||data.staff))a.append(roster());else if(view==='games'&&(data.admin||data.coach||data.staff))a.append(gamesBoardPage());else if(view==='week'&&(data.admin||data.coach||data.staff||data.bound.length))a.append(weekPage());else if(view==='attendance-admin'&&(data.admin||hasPerm('點名管理')&&isManager()))a.append(staffAttendance(true));else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&isManager())a.append(dashboard());else if(view==='family'||view==='bind')a.append(bindPage());else if(view==='card')a.append(cardPage());else if(view==='fees')a.append(feesPage());else if(view==='courses')a.append(coursesPage());else if(view==='trial')a.append(trialPage());else if(view==='handbook')a.append(handbookPage());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
+function render(){updateHomeButton(view==='home');document.body.classList.toggle('home-page',view==='home');nav();const a=$('app');a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home'){a.append(homePage(true))}else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&generalOnlyBound()&&!data.coach&&!data.staff&&!data.admin)a.append(courseRosterPage());else if(view==='roster'&&(data.bound.length||data.coach||data.staff))a.append(roster());else if(view==='games'&&(data.admin||data.coach||data.staff))a.append(gamesBoardPage());else if(view==='week'&&(data.admin||data.coach||data.staff||data.bound.length))a.append(weekPage());else if(view==='attendance-admin'&&(data.admin||hasPerm('點名管理')&&isManager()))a.append(staffAttendance(true));else if(view==='coach'&&data.coach)a.append(coach());else if(view==='admin'&&isManager())a.append(dashboard());else if(view==='family'||view==='bind')a.append(bindPage());else if(view==='card')a.append(cardPage());else if(view==='fees')a.append(feesPage());else if(view==='courses')a.append(coursesPage());else if(view==='trial')a.append(trialPage());else if(view==='handbook')a.append(handbookPage());else if(view==='events')a.append(eventsPage());else if(view==='team-dinner'&&IS_TEST)a.append(teamDinnerPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage())}
+
+function teamDinnerPage(){
+ const body=div(''),root=sec('球隊聚餐',btn('回球隊服務',()=>showMemberPage('public'),'full'),
+  el('p',{class:'module-help',text:'聚餐不計訓練出席率，餐費另列。'}),body);
+ const refresh=async()=>{
+  body.replaceChildren(el('p',{role:'status',text:'載入聚餐…'}));
+  try{const d=await api('dinnerList');if(root.isConnected)draw(d)}
+  catch(e){if(root.isConnected)body.replaceChildren(el('p',{role:'alert',text:'無法載入聚餐：'+e.message}),btn('重新載入',()=>run(refresh)))}
+ };
+ function draw(d){
+  const nodes=[];
+  if(d.manage){
+   const f={name:field('聚餐名稱'),date:field('聚餐日期','','date'),time:field('時間','','time'),place:field('地點'),
+    deadline:field('報名截止日（台灣時間當晚）','','date'),rate:field('每人餐費（免費填 0）','','number'),capacity:field('總人數上限','','number')};
+   nodes.push(el('details',{},el('summary',{text:'＋新增聚餐'}),...Object.values(f).map(x=>x.node),btn('開放報名',()=>run(async()=>{
+    await api('dinnerCreate',Object.fromEntries(Object.entries(f).map(([k,x])=>[k,x.get()])));msg('已開放報名');await refresh();
+   }),'primary full')));
+  }
+  const events=d.events||[];
+  for(const e of events){
+   const cards=[];
+   if(d.manage){
+    cards.push(el('p',{text:'球員 '+e.summary.player+' 人、同行 '+e.summary.guests+' 人，共 '+e.summary.total+' 人'}));
+    if(e.roster?.length)cards.push(el('details',{},el('summary',{text:'查看訂位名單'}),...e.roster.map(x=>el('p',{text:x.name+'｜球員 '+x.player+'、同行 '+x.guests}))));
+    if(['開放','確認中'].includes(e.status))cards.push(btn('確認名單及餐費',()=>run(async()=>{
+     if(!window.confirm('確認 '+e.summary.total+' 人，餐費合計 '+(e.rate*e.summary.total)+' 元？確認後報名鎖定。'))return;
+     await api('dinnerFinalize',{id:e.id});msg('已確認聚餐名單');await refresh();
+    }),'primary full',e.summary.total===0));
+   }
+   for(const who of data.bound||[]){
+    const prior=e.mine.find(x=>x.playerId===who.id);
+    if(!e.open||!who.canRegister){
+     if(prior)cards.push(el('p',{text:who.name+'：球員 '+prior.player+' 人，同行 '+prior.guests+' 人'}));
+     continue;
+    }
+    const player=dropdown(who.name+'是否參加',[['0','球員本人不參加'],['1','球員本人參加']],String(prior?.player??1));
+    const guests=field('同行家人數（不含球員）',String(prior?.guests??0),'number');
+    const info=el('p',{role:'status'});
+    const update=()=>{
+     const n=Number(player.get())+Number(guests.get()||0);
+     info.textContent='共 '+n+' 人'+(e.rate?'，預估餐費 '+(n*e.rate)+' 元':'，本場免費');
+    };
+    player.node.querySelector('select').addEventListener('change',update);
+    guests.node.querySelector('input').addEventListener('input',update);update();
+    cards.push(div('card',player.node,guests.node,info,btn(prior?'更新報名（取消請填 0 人）':'送出報名',()=>run(async()=>{
+     await api('dinnerRegister',{id:e.id,playerId:who.id,player:player.get(),guests:guests.get()||'0'});msg('聚餐回覆已儲存');await refresh();
+    }),'full')));
+   }
+   nodes.push(sec(e.name,el('p',{text:[e.date,e.time,e.place].join('｜')}),
+    el('p',{text:(e.rate?'每人 '+e.rate+' 元':'免費')+'｜'+(e.open?'尚有 '+e.remaining+' 個名額，'+e.deadline+' 截止':e.status==='開放'?'已截止':e.status)}),...cards));
+  }
+  body.replaceChildren(...nodes,...(events.length?[]:[el('p',{class:'muted',text:'目前沒有聚餐活動'})]));
+ }
+ queueMicrotask(()=>{if(root.isConnected)run(refresh)});
+ return root;
+}
 const stateDot={出席:'attendance-yes',請假:'attendance-leave',尚未登記:'attendance-pending'};
 function dotFor(status){return el('span',{class:'date-dot '+(stateDot[status||'尚未登記']||'attendance-na'),'aria-hidden':'true'})}
 function statePill(status,label=status||'尚未登記'){
@@ -596,10 +652,12 @@ function servicePage(){
   rows.push(serviceRow('📅','課程資訊','課程和比賽、報名進度',()=>showMemberPage('courses')));
   rows.push(serviceRow('📣','球隊公告','',()=>showMemberPage('announcements')));
   rows.push(serviceRow('💬','聯絡球隊','開啟球隊官方 LINE',null,OA_CHAT));
+  if(IS_TEST&&bound)rows.push(serviceRow('🍽️','球隊聚餐','報名、同行人數與餐費',()=>showMemberPage('team-dinner')));
   rows.push(serviceRow('🪪','我的資料','球員資料、未繳、報名',()=>showMemberPage('card')));
   return sec('球隊服務',div('service-rows',...rows));
  }
  // 第十六批：球員和家長的順序＝球員卡、球隊公告、賽事行程、家庭綁定、球隊手冊、球隊官網、聯絡管理員
+ if(IS_TEST&&(bound||hasPerm('場次管理')))rows.push(serviceRow('🍽️','球隊聚餐','報名、同行人數與餐費',()=>showMemberPage('team-dinner')));
  if(bound)rows.push(serviceRow('🪪','球員卡','球員資料、未繳、報名、出席紀錄',()=>showMemberPage('card')));
  if(!bound)rows.push(serviceRow('🔗','隊員綁定','球員本人或家長綁定後才能登記訓練',()=>showMemberPage('bind')));
  if(!bound&&!data.admin&&!data.coach&&!data.staff&&!data.finance)rows.push(serviceRow('🏒','預約試訓','填試訓申請、看申請進度',()=>showMemberPage('trial')));
@@ -767,7 +825,7 @@ function dashboard(){
   const trialsPending=(admin.trials||[]).filter(x=>x.r[9]==='待審核').length,familyPending=(admin.family||[]).filter(x=>x.status==='待審核').length;
   const pend=[hasPerm('試訓審核')?'試訓 '+trialsPending+' 件':'',hasPerm('家庭綁定')?'家庭綁定 '+familyPending+' 件':'',admin.coursePending?'課程報名 '+admin.coursePending+' 件':''].filter(Boolean);
   if(hasPerm('球員名冊')||hasPerm('試訓審核')||hasPerm('家庭綁定'))root.append(sec('球員總覽',stats,pend.length?div('hint','待審核：'+pend.join('、')):null));
-  const modules=grid(3,...ADMIN_MODULES.filter(moduleAllowed).map(t=>el('button',{type:'button',text:t,click:()=>{if(t==='點名管理'){showMemberPage('attendance-admin');return}if(['收費管理','課程報名'].includes(t))feeStale=true;if(t==='角色與權限')roleInfo=null;module=t;adminHub=false;render();window.scrollTo(0,0)}})));
+  const modules=grid(3,IS_TEST&&hasPerm('場次管理')?btn('球隊聚餐',()=>showMemberPage('team-dinner')):null,...ADMIN_MODULES.filter(moduleAllowed).map(t=>el('button',{type:'button',text:t,click:()=>{if(t==='點名管理'){showMemberPage('attendance-admin');return}if(['收費管理','課程報名'].includes(t))feeStale=true;if(t==='角色與權限')roleInfo=null;module=t;adminHub=false;render();window.scrollTo(0,0)}})));
   modules.classList.add('admin-modules');
   root.append(sec('管理功能',modules));
   return root;
