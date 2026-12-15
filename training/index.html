@@ -203,7 +203,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='19';
+const TEST_BUILD='20';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -712,7 +712,7 @@ function publicPage(){return servicePage()}
 function coach(){return staffAttendance()}
 let module='';
 const moduleHelp={
- 場次管理:'新增：按最上方「＋新增場次」展開表單。修改或取消：點清單裡的場次。選時段會自動帶入時間，可上下滑動調整開始、結束時間。同一天同時段只能有一場。還沒有人登記的場次可以「刪除場次」；已經有人登記的只能取消。停練（例如比賽日）不要新增場次：點原本那場，狀態改「取消」、填停練原因，存檔後按「複製通知文字」貼到 LINE 群組，系統不會自動通知。',
+ 場次管理:'新增：按最上方「＋新增場次」展開表單。修改或取消：點清單裡的場次。選時段會自動帶入時間，可上下滑動調整開始、結束時間。同一天同時段只能有一場。週六、週日和國定假日的早上、下午系統會自動開；寒暑假平日請按「批次開場次」，選日期範圍、勾星期幾和時段，先看清單再確認。還沒有人登記的場次可以「刪除場次」；已經有人登記的只能取消。停練（例如比賽日）不要新增場次：點原本那場，狀態改「取消」、填停練原因，存檔後按「複製通知文字」貼到 LINE 群組，系統不會自動通知。',
  球員名冊:'新增：按最上方「＋新增球員」。修改或停用：點清單裡的球員。身分有四種：正式球員、合訓球員、一般球員（外隊或校外，只報名課程，不進訓練名單）、試訓球員；新加入的人審核後在這裡勾身分。名冊依身分分段，段內照背號排。',
  家庭綁定:'有人申請時，「待審核」會出現在最上面。新增：按「＋新增綁定」，再選邀請代碼（家長自己綁）或直接綁定。既有綁定照球員分組，點開看是誰綁的。',
  代為登記:'幫無法自己登記的人登記出席或請假，不受前一天 22:00 截止限制。球員要先在「球員名冊」裡。',
@@ -905,8 +905,60 @@ function sessionManager(){
   return sec(title,s?.status==='取消'?stopNoticeBox(s):null,...Object.values(f).map(x=>x.node),save,s?btn('取消修改',()=>slotForm.close(),'full'):null,remove);
  };
  const slotForm=formSlot('新增場次',()=>edit());
+ // 第二十批：批次開場次（寒暑假平日不再自動開，管理員一次開很多場）
+ const batchEdit=()=>{
+  const out=div('batch-preview');
+  const clear=()=>out.replaceChildren();
+  const from=field('開始日期','','date'),to=field('結束日期','','date');
+  const dayBoxes=[1,2,3,4,5,6,0].map(n=>{const b=el('input',{type:'checkbox',value:String(n)});b.addEventListener('change',clear);return {n,b,row:el('label',{class:'pick-row'},b,el('span',{text:'星期'+'日一二三四五六'[n]}))}});
+  const slotBoxes=['早上','下午','晚上'].map(sl=>{
+   const b=el('input',{type:'checkbox',value:sl});
+   const t=timeRangePicker(sl,'');
+   const wrap=div('batch-time',t.node);wrap.hidden=true;
+   b.addEventListener('change',()=>{wrap.hidden=!b.checked;clear()});
+   return {sl,b,t,row:div('batch-slot',el('label',{class:'pick-row'},b,el('span',{text:sl})),wrap)};
+  });
+  [from,to].forEach(f=>f.node.querySelector('input').addEventListener('change',clear));
+  const type=choiceWithOther('類型',typeOptions,'球隊訓練');
+  const location=choiceWithOther('地點',placeOptions,DEFAULT_PLACE,30);
+  const item=choiceWithOther('訓練項目',itemOptions,'長桿訓練');
+  const reminder=choiceWithOther('提醒',[...reminderOptions,NO_REMINDER],DEFAULT_REMINDER,60);
+  const payload=()=>{
+   const days=dayBoxes.filter(x=>x.b.checked).map(x=>x.n),picked=slotBoxes.filter(x=>x.b.checked);
+   if(!from.get()||!to.get())throw Error('請選開始和結束日期');
+   if(to.get()<from.get())throw Error('結束日期要在開始日期之後');
+   if(!days.length)throw Error('請勾星期幾');
+   if(!picked.length)throw Error('請勾時段');
+   if(picked.some(x=>!x.t.valid()))throw Error('結束時間要晚於開始時間');
+   const r=reminder.get()===NO_REMINDER?'':reminder.get().trim();
+   if(!type.get())throw Error('請輸入類型');
+   if(!location.get())throw Error('請輸入地點');
+   return {from:from.get(),to:to.get(),days,slots:picked.map(x=>x.sl),times:Object.fromEntries(picked.map(x=>[x.sl,x.t.get()])),
+    type:type.get(),location:location.get(),note:[item.get(),r].filter(Boolean).join('\n')};
+  };
+  const day=d=>d.slice(5)+'（'+'日一二三四五六'[new Date(d.replaceAll('/','-')+'T12:00:00+08:00').getUTCDay()]+'）';
+  const show=(r,p)=>{
+   const rows=r.list.slice(0,60).map(x=>el('li',{text:day(x.date)+' '+x.slot+' '+x.time}));
+   if(r.list.length>60)rows.push(el('li',{class:'muted',text:'…還有 '+(r.list.length-60)+' 場'}));
+   const skip=r.skip.length?el('p',{class:'muted',text:'已經有場次、不會動：'+r.skip.length+' 場（'+r.skip.slice(0,6).map(x=>day(x.date)+x.slot).join('、')+(r.skip.length>6?'…':'')+'）'}):null;
+   const go=r.list.length?btn('確認開這 '+r.list.length+' 場',()=>run(async()=>{
+    const done=await api('batchSessions',p);
+    msg('已開 '+done.done+' 場');
+    admin=await api('admin');
+    await reloadState();
+    batchForm.close();
+    render();
+   }),'primary full'):el('p',{class:'muted',text:'這個範圍都已經有場次了，沒有要開的。'});
+   out.replaceChildren(el('p',{},el('strong',{text:'會開 '+r.list.length+' 場：'})),el('ul',{class:'batch-list'},...rows),skip,go);
+  };
+  const look=btn('先看會開哪些場次',()=>run(async()=>{const p=payload();const r=await api('batchSessions',{...p,preview:true});show(r,p)}),'full');
+  return sec('📅 批次開場次',el('p',{class:'module-help',text:'寒暑假平日不會自動開場次，在這裡一次開。選日期範圍、勾星期幾和時段，先看清單，按確認才會開。已經有場次的同一天同時段會跳過。'}),
+   from.node,to.node,el('span',{class:'field-label',text:'星期幾'}),div('open-boxes',...dayBoxes.map(x=>x.row)),
+   el('span',{class:'field-label',text:'時段'}),...slotBoxes.map(x=>x.row),type.node,location.node,item.node,reminder.node,look,out,btn('收起',()=>batchForm.close(),'full'));
+ };
+ const batchForm=formSlot('批次開場次（一次開很多場）',()=>batchEdit());
  const upcoming=a.sessions.filter(s=>s.date>=today).slice(0,30);
- return div('',div('session-share'),slotForm.node,sec('近期場次（點一下可修改）',...(upcoming.length?upcoming.map(s=>btn(s.date.slice(5)+' '+s.slot+'｜'+s.type+'｜'+(s.status==='取消'?'停練':s.status),()=>slotForm.edit(edit(s)),'full session-pick'+(s.status==='取消'?' is-cancelled':''))):[txt('目前沒有近期場次','muted')])));
+ return div('',div('session-share'),slotForm.node,batchForm.node,sec('近期場次（點一下可修改）',...(upcoming.length?upcoming.map(s=>btn(s.date.slice(5)+' '+s.slot+'｜'+s.type+'｜'+(s.status==='取消'?'停練':s.status),()=>slotForm.edit(edit(s)),'full session-pick'+(s.status==='取消'?' is-cancelled':''))):[txt('目前沒有近期場次','muted')])));
 }
 // 第十六批：取消（停練）不自動推播；管理員按「複製通知文字」自己貼到 LINE 群組
 function stopNoticeText(s){
