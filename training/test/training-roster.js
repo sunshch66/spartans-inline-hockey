@@ -13,11 +13,15 @@ function lineShareLink(text,label='分享到 LINE'){
  return el('a',{class:'button-link line-share',href:'https://line.me/R/share?text='+encodeURIComponent(text),target:'_blank',rel:'noopener',text:label});
 }
 let rosterCheckIn=null;
-// 第十六批：停練場次只顯示說明，不列名單
+// 第十六批：停練場次只顯示說明，不列名單（第十九批：原因單獨一行、深色字）
+const STOP_NOTE='已經登記的不用另外請假，這場不收費。';
 function stopSessionCard(session){
+ const d=String(session.date||'').replaceAll('-','/');
+ const w='日一二三四五六'[new Date(d.replaceAll('/','-')+'T12:00:00+08:00').getUTCDay()]||'';
  return div('stop-card',el('strong',{text:'停練'}),
-  el('p',{text:session.date.slice(5)+' '+session.slot+'這場停練'+(session.reason?'，原因：'+session.reason:'')+'。'}),
-  el('p',{class:'muted',text:'已經登記的會自動取消，這場不收費。'}));
+  el('p',{text:d.slice(5)+(w?'（'+w+'）':'')+' '+session.slot+'這場停練。'}),
+  session.reason?el('p',{class:'stop-reason',text:'原因：'+session.reason}):null,
+  el('p',{class:'stop-note',text:STOP_NOTE}));
 }
 
 function attendanceStart(session){
