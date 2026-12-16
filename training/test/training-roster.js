@@ -54,7 +54,7 @@ function rosterCheckInSection(session){
   load.disabled=true;
   try{
    const progress=await api('attendanceView',{sessionId:session.id,includeProgress:true});
-   if(view==='roster'&&slot===session.id){
+   if((view==='roster'||view==='register')&&slot===session.id){
     rosterCheckIn={id:session.id,...progress};
     render();
    }
@@ -67,7 +67,7 @@ function rosterCheckInSection(session){
    result.records.length?rosterCheckInSummary(result.records):txt('本場沒有應點球員','muted')):div('',load,feedback));
 }
 
-function roster(){
+function roster(embedded=false){
  const staff=data.admin||data.coach||!!data.staff;
  const selectedFilter=staff?rosterFilter:'';
  const title='出席名單';
@@ -83,24 +83,24 @@ function roster(){
    s.status==='取消'?el('small',{class:'slot-count',text:'停練'}):
    c?el('small',{class:'slot-count',text:'出席 '+((c.attend||0)+(c.trial||0))+' 人'}):null)})):null;
  slotRow?.classList.add('roster-slots');
- const root=sec(title,dateButtons(!staff),slotRow);
+ const root=embedded?div('training-roster-body'):sec(title,dateButtons(!staff),slotRow);
  const session=current();
  const record=data.roster[slot];
  if(!session)return root;
  if(session.status==='取消'){root.append(stopSessionCard(session));return root}
  const {item,note:sessionNote}=trainingContent(session);
- root.append(div('roster-session',item?trainingItemLine(item):null,
+ if(!embedded)root.append(div('roster-session',item?trainingItemLine(item):null,
   session.time?registrationIconLine('🕒',session.time,'training-time'):null));
  if(!record){
   root.append(txt('目前沒有可顯示的登記名單','muted'));
   return root;
  }
- if(sessionNote)root.append(el('p',{class:'muted training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),txt(sessionNote)));
+ if(sessionNote&&!embedded)root.append(el('p',{class:'muted training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),txt(sessionNote)));
  const counts=record.counts;
  const total=counts.attend+counts.leave+counts.pending;
  const countLabel=(label,key)=>label+(key?' '+counts[key]+' 人':data.admin?' '+total+' 人':'');
  // 第十一批：一般成員不再顯示上方人數小標籤，人數只在下面分組標題出現一次
- root.append(el('h3',{text:'事前登記'}));
+ root.append(el('h3',{text:embedded?'登記回覆（非現場點名）':'事前登記'}));
  if(staff)root.append(el('div',{class:'roster-filter-grid',role:'group','aria-label':'篩選事前登記'},
     ...rosterFilters.map(([value,label,key])=>el('button',{
      type:'button',class:value===selectedFilter?'selected':'','aria-pressed':String(value===selectedFilter),
@@ -118,7 +118,7 @@ function roster(){
     .toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
    return session.date.slice(5)+' '+session.slot+'訓練，還沒登記的有 '+waiting.length+' 位：\n'+
     waiting.map(p=>(p.number?p.number+' ':'')+p.name).join('、')+
-    '\n請在 '+deadline+' 前到 LINE 選單「訓練登記」回覆出席或請假，謝謝！';
+    '\n請在 '+deadline+' 前到 LINE 選單「訓練」回覆出席或請假，謝謝！';
   };
   if(waiting.length)root.append(div('roster-copy',btn('📋 複製未登記名單（'+waiting.length+' 人）',async()=>{
    const text=unregisteredText();
