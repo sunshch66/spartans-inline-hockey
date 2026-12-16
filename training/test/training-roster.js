@@ -268,8 +268,10 @@ function staffAttendance(manage=false){
     const name=(p.number?p.number+' ':'')+p.name;
     const fees=finalized?(p.fees||[]).map(f=>div('checkin-fee',txt(f.label,'pill'),
      f.id?btn('確認收款',()=>run(async()=>{
-      if(!window.confirm('確認已收到 '+name+' 的這筆費用？'))return;
-      await api('feePay',{id:f.id,paid:true});
+      const method=window.prompt('已收到 '+name+' 的這筆費用？請輸入：現金／轉帳／其他','');
+      if(method==null)return;
+      if(!['現金','轉帳','其他'].includes(method.trim()))throw Error('請填現金、轉帳或其他');
+      await api('feePay',{id:f.id,paid:true,method:method.trim()});
       const updated=await api('attendanceView',{sessionId:session.id,includeProgress:true});
       if(root.isConnected&&selected.get()===session.id)showSession(session,updated);
       msg('已確認收款');
@@ -295,7 +297,7 @@ function staffAttendance(manage=false){
      const updated=await api('attendanceView',{sessionId:session.id,includeProgress:true});
      if(root.isConnected&&selected.get()===session.id){
       showSession(session,updated);
-      msg(saved?.feePending?'點名已確認，費用尚未入帳，請通知財務核對':mode==='confirm'?'本場點名已確認':'已儲存點名草稿',!!saved?.feePending);
+      msg(saved?.paidNeedsReview?'點名已確認；有已繳費用，請財務核對':saved?.feePending?'點名已確認，費用尚未入帳，請通知財務核對':mode==='confirm'?'本場點名已確認':'已儲存點名草稿',!!(saved?.feePending||saved?.paidNeedsReview));
      }
     }finally{content.inert=false;lockControls(false)}
    });
