@@ -615,3 +615,56 @@ body > header.team-header{padding-top:max(var(--space-sm),env(safe-area-inset-to
 .stg-read-status{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;color:var(--muted);font-size:.82rem;margin-block:4px}
 .stg-read-status:empty{display:none}
 .stg-read-status button{font-size:inherit;padding-block:4px}
+
+/* Training test: one independently expandable card per session. */
+.stg-sport-ui .training-session-list{display:grid;gap:10px;min-width:0}
+.stg-sport-ui main .training-session-card{margin:0;padding:0;min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--card,var(--bg));color:var(--text,inherit)}
+.stg-sport-ui .training-session-toggle{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px;padding:10px 12px;min-height:44px;cursor:pointer;list-style:none;overflow-wrap:anywhere}
+.stg-sport-ui .training-session-toggle::-webkit-details-marker{display:none}
+.stg-sport-ui .training-session-toggle:after{content:'›';grid-area:1 / 2;transform:rotate(90deg);font-size:1.35em;line-height:1;color:inherit}
+.stg-sport-ui .training-session-card[data-open]>.training-session-toggle:after{transform:rotate(-90deg)}
+.stg-sport-ui .training-session-main,.stg-sport-ui .training-session-meta{display:flex;gap:4px 9px;align-items:baseline;flex-wrap:wrap;min-width:0}
+.stg-sport-ui .training-session-time{font-variant-numeric:tabular-nums}
+.stg-sport-ui .training-session-body{display:grid;gap:8px;padding:0 12px 12px;min-width:0}
+.stg-sport-ui .training-session-card:not([data-open])>.training-session-body{display:none}
+.stg-sport-ui main .training-session-body .registration-form{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.stg-sport-ui .training-payment-info,.stg-sport-ui .training-session-note{margin:0;font-size:inherit;overflow-wrap:anywhere}
+.stg-sport-ui .training-session-card :is(.registration-notes>summary,.training-inline-roster>summary,.roster-status-heading,.roster-category,.training-roster-body h3){color:inherit}
+.stg-sport-ui .training-session-card .roster :is(.number,.number+div){color:inherit}
+.stg-sport-ui .training-session-card .training-inline-roster{scroll-margin-top:var(--training-sticky-offset,16px)}
+.stg-sport-ui .training-session-card .training-session-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+/* This STG surface is dark; keep legacy light-theme foreground rules from bleeding in. */
+body.stg-sport-ui.registration-page main .training-progressive :is(.registration-schedule h2,.training-session-toggle,.registration-notes>summary,.training-inline-roster>summary,.roster-category,.training-payment-info,.training-session-note,.roster .number+div){color:#f4f6f5}
+body.stg-sport-ui.registration-page main .training-progressive :is(.roster-status-heading,.training-roster-body>h3){color:#abd5bc}
+body.stg-sport-ui.registration-page main .training-progressive .roster .number{color:#f4f6f5}
+.stg-sport-ui .training-session-toggle>*{grid-column:1}
+body.stg-sport-ui main .training-session-body .registration-form>.full:last-child{margin:0;min-height:46px}
+body.stg-sport-ui.registration-page:not(.home-page) main .training-progressive .registration-schedule-heading>h2{color:#f4f6f5}
+body.stg-sport-ui.registration-page:not(.home-page) main .training-progressive .training-inline-roster-content .training-roster-body h3{color:#abd5bc}
+.training-progressive .registration-schedule h2{color:#f4f6f5!important}
+.training-progressive .training-roster-body h3{color:#abd5bc!important}
+
+.stg-sport-ui main .training-session-card>.training-session-toggle{width:100%;text-align:left;margin:0;background:transparent;border:0;border-radius:14px;color:#f4f6f5}
+.stg-sport-ui main .training-session-card>.training-session-meta{margin:0 12px 8px;align-items:center}
+.stg-sport-ui main .training-payment-button{min-height:44px;padding:4px 8px;margin:0;background:transparent;border:0;color:#abd5bc;font-size:inherit;text-align:left;overflow-wrap:anywhere}
+.stg-sport-ui .training-payment-button:after{content:' ›';font-size:1.15em}
+.stg-sport-ui .training-payment-button[aria-expanded="true"]:after{content:' ﹀'}
+.stg-sport-ui .training-payment-details{display:grid;gap:4px;padding:8px 10px;margin:0 12px 10px;border-radius:8px;background:#193629;color:#f4f6f5}
+.stg-sport-ui .training-payment-details p{margin:0}
+.stg-sport-ui .training-payment-details[hidden],.stg-sport-ui .training-session-body[hidden]{display:none}
+
+.stg-sport-ui main .training-session-card>.training-session-meta{position:relative;min-height:37px;padding-right:50px;margin-bottom:4px}
+body.stg-sport-ui.registration-page main .training-session-meta>.training-payment-button{position:absolute;right:0;top:50%;transform:translateY(-50%);padding:0;min-height:44px;min-width:44px}
+.stg-sport-ui .training-payment-button:after,.stg-sport-ui .training-payment-button[aria-expanded="true"]:after{content:none}
+.stg-sport-ui .training-payment-badge{display:inline-block;border:1px solid #6c8b78;border-radius:6px;padding:2px 6px;background:#193629;color:#dbf2e4;font-size:.86em;line-height:1.25}
+.stg-sport-ui .training-payment-button[aria-expanded="true"]>.training-payment-badge{background:#2a4d38}
+.stg-sport-ui main .training-reminder{min-width:0;margin:0 12px 8px;padding:0;color:#f4f6f5}
+.stg-sport-ui main .training-reminder>summary{cursor:pointer;display:flex;align-items:baseline;gap:6px;line-height:1.4;list-style:none}
+.stg-sport-ui .training-reminder>summary::-webkit-details-marker{display:none}
+.stg-sport-ui .training-reminder>summary:after{content:'›';margin-left:auto;transform:rotate(90deg)}
+.stg-sport-ui .training-reminder[open]>summary:after{transform:rotate(-90deg)}
+.stg-sport-ui .training-reminder-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stg-sport-ui .training-reminder[open] .training-reminder-text{white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:340px){.stg-sport-ui main .training-session-card>.training-session-meta{gap:4px}}
+body.stg-sport-ui.registration-page main .training-session-card>.training-session-meta{gap:0 6px;padding-right:0;min-height:44px;align-items:center}
+body.stg-sport-ui.registration-page main .training-session-meta>.training-payment-button{position:static;transform:none;margin:0 0 0 auto;display:inline-grid;place-items:center;flex:none;background:transparent;box-shadow:none}
