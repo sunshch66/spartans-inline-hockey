@@ -149,7 +149,7 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
 .title-count{display:block;font-weight:400;color:var(--muted);margin:-6px 0 10px}.title-count.over{color:var(--red);font-weight:700}button.delete-session{color:var(--red);border-color:var(--red);background:#fff}
-</style><link rel="stylesheet" href="home-overview.css?v=31"><link rel="stylesheet" href="fee-game.css?v=5"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><div class="header-actions"><button id="week-overview" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=17"></script><script src="training-registration.js?v=12"></script><script src="training-roster.js?v=16"></script><script src="fee-game.js?v=5"></script><script src="team-handbook.js?v=1"></script><script src="team-board.js?v=2"></script><script src="role-perm.js?v=2"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=31"><link rel="stylesheet" href="fee-game.css?v=5"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><div class="header-actions"><button id="week-overview" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=18"></script><script src="training-registration.js?v=12"></script><script src="training-roster.js?v=16"></script><script src="fee-game.js?v=5"></script><script src="team-handbook.js?v=1"></script><script src="team-board.js?v=2"></script><script src="role-perm.js?v=2"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -174,7 +174,17 @@ function markBusy(b){const kids=[...b.childNodes],was=b.disabled,w=b.style.minWi
  b.style.minWidth=b.offsetWidth+'px';b.classList.add('is-busy');b.setAttribute('aria-busy','true');b.disabled=true;
  b.replaceChildren(el('span',{class:'btn-spinner','aria-hidden':'true'}),/儲存|新增|送出|更新|登記|發布|修改/.test(label)?'儲存中…':'處理中…');
  return()=>{if(!b.isConnected||!b.classList.contains('is-busy'))return;b.classList.remove('is-busy');b.removeAttribute('aria-busy');b.replaceChildren(...kids);b.disabled=was;b.style.minWidth=w}}
-async function api(action,p={}){apiCount++;if(busy)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');const res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p,...(previewAs()?{previewAs:previewAs()}:{})})});const r=await res.json();if(!r.ok)throw Error(r.error||'操作失敗');return r.data}
+// 第二十一批：連線最多等 45 秒；伺服器回應不正常或看不懂時，顯示清楚的原因
+const API_TIMEOUT_MS=45000;
+async function api(action,p={}){apiCount++;if(busy)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');
+ const ctl=typeof AbortController==='function'?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),API_TIMEOUT_MS):0;let res;
+ try{res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p,...(previewAs()?{previewAs:previewAs()}:{})}),...(ctl?{signal:ctl.signal}:{})})}
+ catch(e){throw Error(e&&e.name==='AbortError'?'連線超過 45 秒沒有回應。如果剛剛是儲存，請重新整理看看有沒有存到，再決定要不要重按':'網路連不上，請確認網路後再試一次')}
+ finally{clearTimeout(timer)}
+ if(!res.ok)throw Error('伺服器暫時有問題（代碼 '+res.status+'），請稍後再試一次');
+ let r;try{r=await res.json()}catch{throw Error('伺服器回應看不懂，請稍後再試一次')}
+ if(!r||typeof r!=='object')throw Error('伺服器回應看不懂，請稍後再試一次');
+ if(!r.ok)throw Error(r.error||'操作失敗');return r.data}
 async function run(f){if(busy){toast('上一個動作還在處理中，請稍候','busy');return}busy=true;
  const b=pressedButton&&Date.now()-pressedAt<1500&&pressedButton.isConnected?pressedButton:null;pressedButton=null;
  const done=b?markBusy(b):null,calls=apiCount;lastMsg=null;
@@ -198,12 +208,13 @@ function setStale(on){window.spartansStale=on;let b=$('stale-banner');if(!b){b=e
 function prepareData(){adminHomeRequest=null;const td=todayTaipei();data.sessions=(data.sessions||[]).filter(s=>s.date>=td);$('role-preview').hidden=!data.admin||!IS_TEST;$('week-overview').hidden=!(data.admin||data.coach||data.staff||data.bound.length);$('identity').textContent='身分：'+roleLabel(data)+(previewAs()?'（測試）':'');previewBanner();data.badges=data.badges||{};if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';}
 async function reloadState(){const fresh=await api('state');data=fresh;dataDay=todayTaipei();saveStateCache(fresh);prepareData()}
 // 第十三批：畫面開著跨過半夜，或隔天從背景切回來，就重新讀資料
-function checkDayChange(){if(!dataDay||busy||document.hidden||dataDay===todayTaipei())return;dataDay=todayTaipei();setStale(true);refresh().catch(e=>{setStale(false);msg(e.message,true)})}
+// 第二十一批：跨日更新失敗（例如沒網路）就記回舊日期，下一次切回畫面或每分鐘檢查時再試
+function checkDayChange(){if(!dataDay||busy||document.hidden||dataDay===todayTaipei())return;const was=dataDay;dataDay=todayTaipei();setStale(true);refresh().catch(e=>{if(dataDay===todayTaipei())dataDay=was;setStale(false);msg('跨日更新資料沒有成功，稍後會自動再試：'+e.message,true)})}
 document.addEventListener('visibilitychange',checkDayChange);window.addEventListener('focus',checkDayChange);setInterval(checkDayChange,60000);
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='20';
+const TEST_BUILD='21';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -942,6 +953,7 @@ function sessionManager(){
    if(r.list.length>60)rows.push(el('li',{class:'muted',text:'…還有 '+(r.list.length-60)+' 場'}));
    const skip=r.skip.length?el('p',{class:'muted',text:'已經有場次、不會動：'+r.skip.length+' 場（'+r.skip.slice(0,6).map(x=>day(x.date)+x.slot).join('、')+(r.skip.length>6?'…':'')+'）'}):null;
    const go=r.list.length?btn('確認開這 '+r.list.length+' 場',()=>run(async()=>{
+    if(JSON.stringify(payload())!==JSON.stringify(p)){clear();throw Error('內容改過了，請重新按「先看會開哪些場次」')}
     const done=await api('batchSessions',p);
     msg('已開 '+done.done+' 場');
     admin=await api('admin');
@@ -952,9 +964,12 @@ function sessionManager(){
    out.replaceChildren(el('p',{},el('strong',{text:'會開 '+r.list.length+' 場：'})),el('ul',{class:'batch-list'},...rows),skip,go);
   };
   const look=btn('先看會開哪些場次',()=>run(async()=>{const p=payload();const r=await api('batchSessions',{...p,preview:true});show(r,p)}),'full');
-  return sec('📅 批次開場次',el('p',{class:'module-help',text:'寒暑假平日不會自動開場次，在這裡一次開。選日期範圍、勾星期幾和時段，先看清單，按確認才會開。已經有場次的同一天同時段會跳過。'}),
+  const box=sec('📅 批次開場次',el('p',{class:'module-help',text:'寒暑假平日不會自動開場次，在這裡一次開。選日期範圍、勾星期幾和時段，先看清單，按確認才會開。已經有場次的同一天同時段會跳過。'}),
    from.node,to.node,el('span',{class:'field-label',text:'星期幾'}),div('open-boxes',...dayBoxes.map(x=>x.row)),
    el('span',{class:'field-label',text:'時段'}),...slotBoxes.map(x=>x.row),type.node,location.node,item.node,reminder.node,look,out,btn('收起',()=>batchForm.close(),'full'));
+  // 第二十一批：看過清單後再改任何欄位（時間、類型、地點、項目、提醒），清單就收掉，要重新看
+  ['input','change'].forEach(ev=>box.addEventListener(ev,e=>{if(!out.contains(e.target))clear()}));
+  return box;
  };
  const batchForm=formSlot('批次開場次（一次開很多場）',()=>batchEdit());
  const upcoming=a.sessions.filter(s=>s.date>=today).slice(0,30);
