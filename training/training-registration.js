@@ -31,7 +31,32 @@ let registrationReasonDraft=null;
 
 function registrationSaveResult(session,child){
  const result=registrationSave;
- return result?.model===data&&result.sessionId===session.id&&result.playerId===child.id?result:null;
+ return result?.model===data&&result.sessionId===session.id&&(result.playerId===child.id||result.playerIds?.includes(child.id))?result:null;
+}
+// 第二十二批：兩位以上小孩時，可以一次替全部登記
+let registrationAll=false;
+// 第二十二批：每一場的「看出席名單」（家長、球員不用再切到出席名單頁）
+function registrationRosterPeek(session){
+ const record=data.roster[session.id];
+ if(!record||session.status==='取消')return null;
+ const c=record.counts||{};
+ const groups=[['出席','登記出席'],['請假','已請假'],['尚未登記','尚未登記']];
+ const body=div('reg-roster-body');
+ for(const [value,label] of groups){
+  const list=record.list.filter(p=>(p.status||'尚未登記')===value);
+  if(!list.length)continue;
+  body.append(el('h3',{class:'roster-status-heading'},dotFor(value),label+' '+list.length+' 人'));
+  for(const category of ['正式球員','合訓球員','臨時試訓']){
+   const people=list.filter(p=>catName(p.category)===category);
+   if(!people.length)continue;
+   body.append(el('p',{class:'reg-roster-cat',text:category+' '+people.length+' 人'}),
+    ...people.map(p=>div('roster',txt(p.number||'—','number'),div('',txt(p.name),el('div',{class:'muted',text:p.group||''})),
+     statePill(value,p.late&&value==='請假'?'臨時請假':label))));
+  }
+ }
+ if(!body.childNodes.length)body.append(txt('目前沒有可顯示的球員','muted'));
+ const attend=(c.attend||0)+(c.trial||0);
+ return el('details',{class:'reg-roster'},el('summary',{text:'看出席名單（出席 '+attend+'・請假 '+(c.leave||0)+'・未登記 '+(c.pending||0)+'）'}),body);
 }
 
 function restoreRegistrationDraft(){
@@ -111,6 +136,8 @@ function registrationSlotCards(sessions,showNames,saving) {
 function reg(){
  const session=current();
  const child=data.bound.find(p=>p.id===player);
+ if(data.bound.length<2)registrationAll=false;
+ if(registrationAll&&session&&child)return regAll(session);
  const familyMember=!!child&&(data.bound.length>1||
   data.family?.some(link=>link.playerId===child.id&&link.mode));
  const root=div(session?'registration-screen':'registration-screen registration-empty');
@@ -143,7 +170,8 @@ function reg(){
  const picker=data.bound.length>1?el('div',{class:'player-strip','role':'group','aria-label':'選擇代登記對象'},
   ...data.bound.map(p=>el('button',{type:'button',class:p.id===player?'selected':'',
    'aria-pressed':String(p.id===player),disabled:saving,text:p.name,
-   click:()=>{player=p.id;select()}}))):null;
+   click:()=>{registrationAll=false;player=p.id;select()}})),
+  allChildrenButton(session,saving,false)):null;
  const heading=el('h2',{text:familyMember?'替 '+child.name+' 登記':'出席登記'});
  const saved=record?.status||'尚未登記';
  const lateLeave=!!(session.closed&&session.late&&session.status!=='取消'&&record);
@@ -214,5 +242,76 @@ function reg(){
   reason?el('label',{class:'registration-reason',for:'registration-reason'},
    el('span',{text:'代登記原因（選填）'}),reason):null,
   blockReason?div('hint',blockReason):null,feedback,save));
+ const peek=registrationRosterPeek(session);
+ if(peek)root.append(peek);
+ return root;
+}
+function allChildrenButton(session,saving,active){
+ if(data.bound.length<2||!session||session.status==='取消')return null;
+ const kids=data.bound.filter(k=>currentRecord(session.id,k.id));
+ if(kids.length<2)return null;
+ return el('button',{type:'button',class:'player-all'+(active?' selected':''),'aria-pressed':String(active),disabled:saving,
+  text:(data.bound.length===2?'兩位':kids.length+' 位')+'一起',click:()=>{registrationAll=true;choice='';render()}});
+}
+// 第二十二批：一張卡同時替兩位（以上）小孩登記同一個狀態；各自的備註不會被改掉
+function regAll(session){
+ const root=div('registration-screen');
+ const sessions=sessionsForDay(day);
+ const saving=registrationSave?.model===data&&registrationSave.state==='saving';
+ const datePicker=dateButtons();
+ if(saving)for(const button of datePicker.querySelectorAll('button'))button.disabled=true;
+ const deadline=new Date(new Date(day.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000).toLocaleString('zh-TW',{
+  timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ root.append(el('section',{class:'registration-schedule'},div('registration-schedule-heading',
+  el('h2',{text:'近期訓練'}),el('span',{class:'deadline-note'},deadline+' 截止')),datePicker,
+  el('p',{class:'training-status-note date-legend'},...['尚未登記','出席','請假'].map(st=>el('span',{class:'legend-item'},dotFor(st),st==='尚未登記'?'未登記':st))),
+  registrationSlotCards(sessions,true,saving)));
+ if(session.status==='取消'){root.append(stopSessionCard(session));return root}
+ const kids=data.bound.filter(k=>currentRecord(session.id,k.id));
+ if(kids.length<2){registrationAll=false;return reg()}
+ const sessionLabel=session.date.slice(5)+' '+session.slot;
+ const result=registrationSave?.model===data&&registrationSave.sessionId===session.id&&registrationSave.playerIds?registrationSave:null;
+ const lateLeave=!!(session.closed&&session.late);
+ const blocked=session.closed&&!lateLeave;
+ const status=choice;
+ const validStatus=lateLeave?status==='請假':['出席','請假'].includes(status);
+ const picker=el('div',{class:'player-strip',role:'group','aria-label':'選擇代登記對象'},
+  ...data.bound.map(p=>el('button',{type:'button',disabled:saving,text:p.name,'aria-pressed':'false',
+   click:()=>{registrationAll=false;player=p.id;select()}})),
+  allChildrenButton(session,saving,true));
+ const now=el('ul',{class:'reg-all-now'},...kids.map(k=>{const r=currentRecord(session.id,k.id);
+  return el('li',{},el('b',{text:k.name}),' ',statePill(r?.status||'尚未登記',r?.late&&r.status==='請假'?'臨時請假':({出席:'已出席',請假:'已請假',尚未登記:'未登記'})[r?.status||'尚未登記']))}));
+ let reason=null;
+ if(data.admin&&!blocked)reason=el('input',{type:'text',id:'registration-reason',maxlength:'200',disabled:saving,placeholder:'簡短說明這次代登的原因'});
+ const names=kids.map(k=>k.name).join('、');
+ const label='確認替 '+names+' 登記 '+sessionLabel+(validStatus?' '+status:'');
+ const save=btn(saving?'儲存中…':label,()=>run(async()=>{
+  const model=data;
+  const attempt={model,sessionId:session.id,playerIds:kids.map(k=>k.id),state:'saving'};
+  registrationSave=attempt;render();
+  const done=[],failed=[];
+  for(const k of kids){
+   const payload={sessionId:session.id,playerId:k.id,status,note:currentRecord(session.id,k.id)?.note||'',...(reason?{reason:reason.value.trim()}:{})};
+   try{await api('register',payload);updateRegistrationRoster(model,payload);done.push(k.name)}
+   catch(e){failed.push(k.name+(e.message?'（'+e.message+'）':''))}
+  }
+  attempt.state=failed.length?'failed':'saved';
+  attempt.playerIds=kids.filter(k=>done.includes(k.name)).map(k=>k.id);
+  attempt.message=(done.length?'✓ 已替 '+done.join('、')+' 登記 '+sessionLabel+' '+status:'')+(failed.length?(done.length?'；':'')+'沒有成功：'+failed.join('、')+'，請再按一次':'');
+  attempt.short='✓ 已登記'+status;
+  if(data===model&&view==='register')render();
+ }),'primary full',saving||blocked||!validStatus||!!window.spartansStale);
+ const feedback=result?.message?el('p',{class:'registration-feedback '+(result.state==='saved'?'registration-saved':'registration-failed'),
+  role:result.state==='failed'?'alert':'status',text:result.message}):null;
+ const blockReason=lateLeave?'已過登記截止時間，只能臨時請假；臨時有事不能來請按「請假」。':blocked?'已截止，請聯絡管理員':'';
+ root.append(el('section',{class:'registration-form'},el('h2',{text:'替 '+names+' 一起登記'}),picker,
+  el('p',{class:'training-summary',text:sessionLabel+'｜目前：'}),now,
+  grid(2,...['出席','請假'].map(option=>btn(option,()=>{choice=option;render()},
+   status===option?(option==='出席'?'good':'bad'):validStatus?'choice-dim':'',blocked||saving||(lateLeave&&option==='出席')))),
+  el('p',{class:'muted',text:'各自的個人備註不會改動；要寫備註請點上面單獨一位。'}),
+  reason?el('label',{class:'registration-reason',for:'registration-reason'},el('span',{text:'代登記原因（選填）'}),reason):null,
+  blockReason?div('hint',blockReason):null,feedback,save));
+ const peek=registrationRosterPeek(session);
+ if(peek)root.append(peek);
  return root;
 }

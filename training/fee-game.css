@@ -119,3 +119,16 @@ main .grid>button{height:100%}
 .game-roster-list .line-id{font-family:ui-monospace,Menlo,monospace;word-break:break-all}
 /* 第十三批：金額待定（不算已繳、不算未繳） */
 .fee-tbd{color:#7a5a00;font-weight:700;white-space:nowrap}
+
+/* 第二十二批：報名管理（先選類型）、賽程、球隊活動、報名專區分頁 */
+.kind-pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;margin:8px 0;padding:12px 14px;min-height:56px}
+.kind-pick b{font-size:1.05rem}
+.kind-pick small{font-weight:400;color:var(--muted,#5b6b62);line-height:1.4}
+.schedule-row{margin:8px 0;padding:10px}
+.schedule-row input{margin:2px 0 6px}
+.schedule-list{margin:6px 0;padding-left:18px}
+.schedule-list li{margin:2px 0}
+.act-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.act-count{display:block;margin:8px 0}
+.zone-tabs{margin:8px 0 12px}
+.parent-view-switch{margin-top:8px}

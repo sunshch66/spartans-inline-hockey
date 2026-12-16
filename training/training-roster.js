@@ -108,6 +108,9 @@ function roster(){
       rosterFilter=value;
       render();
       document.querySelector('.roster-filter-grid button[aria-pressed="true"]')?.focus({preventScroll:true});
+      // 第二十二批：點「尚未登記」等篩選，展開的名單（正式球員那排）自動捲到畫面最上面
+      const first=value&&document.querySelector('main .roster-group');
+      if(first)scrollToTopOf(first);
      }
     },value?dotFor(value):null,countLabel(label,key)))));
  if(staff){
