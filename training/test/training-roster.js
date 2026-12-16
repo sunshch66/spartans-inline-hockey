@@ -67,13 +67,13 @@ function rosterCheckInSection(session){
    result.records.length?rosterCheckInSummary(result.records):txt('本場沒有應點球員','muted')):div('',load,feedback));
 }
 
-function roster(embedded=false){
+function roster(embedded=false,embeddedSession=null,embeddedFilter=''){
  const staff=data.admin||data.coach||!!data.staff;
- const selectedFilter=staff?rosterFilter:'';
+ const selectedFilter=staff?(embeddedSession?embeddedFilter:rosterFilter):'';
  const title='出席名單';
  // 第十四批：當天 2 場、3 場就平分撐滿一整列；只有 1 場不用選，整排拿掉
  const daySessions=sessionsForDay(day);
- if(daySessions.length===1&&slot!==daySessions[0].id)slot=daySessions[0].id;
+ if(!embedded&&daySessions.length===1&&slot!==daySessions[0].id)slot=daySessions[0].id;
  const slotRow=daySessions.length>1?grid(Math.min(daySessions.length,3),...daySessions.map(s=>{
   const c=data.roster[s.id]?.counts;
   // 第十六批：停練的場次留著，灰色只寫「停練」
@@ -84,8 +84,8 @@ function roster(embedded=false){
    c?el('small',{class:'slot-count',text:'出席 '+((c.attend||0)+(c.trial||0))+' 人'}):null)})):null;
  slotRow?.classList.add('roster-slots');
  const root=embedded?div('training-roster-body'):sec(title,dateButtons(!staff),slotRow);
- const session=current();
- const record=data.roster[slot];
+ const session=embeddedSession||current();
+ const record=data.roster[session?.id];
  if(!session)return root;
  if(session.status==='取消'){root.append(stopSessionCard(session));return root}
  const {item,note:sessionNote}=trainingContent(session);
@@ -105,6 +105,7 @@ function roster(embedded=false){
     ...rosterFilters.map(([value,label,key])=>el('button',{
      type:'button',class:value===selectedFilter?'selected':'','aria-pressed':String(value===selectedFilter),
      click:()=>{
+      if(embeddedSession){const next=roster(true,session,value);root.replaceWith(next);next.querySelector('.roster-filter-grid button[aria-pressed="true"]')?.focus({preventScroll:true});return}
       rosterFilter=value;
       render();
       document.querySelector('.roster-filter-grid button[aria-pressed="true"]')?.focus({preventScroll:true});
@@ -162,7 +163,7 @@ function roster(embedded=false){
    renderPlayers(other,'h4');
   }
  }else renderPlayers(list,'h3');
- const checkIn=staff?rosterCheckInSection(session):null;
+ const checkIn=staff&&!embeddedSession?rosterCheckInSection(session):null;
  if(checkIn)root.append(checkIn);
  return root;
 }
