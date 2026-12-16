@@ -91,7 +91,8 @@ function homeHistoryCard(history) {
 function annTitle(x){return (x&&x.category?'【'+x.category+'】':'')+(x?.title||'')}
 // 第十五批：首頁只顯示最新一則公告，其他的按「查看全部公告」
 function homeAnnouncementsCard(announcements,go,openAnnouncement) {
- const byDate=(a,b)=>String(b.date||'').localeCompare(String(a.date||''));
+ // 第二十一批：重要公告排最前面，同樣重要的再照日期新到舊
+ const byDate=(a,b)=>(b.important?1:0)-(a.important?1:0)||String(b.date||'').localeCompare(String(a.date||''));
  const all=[...announcements].sort(byDate);
  const top=all.slice(0,1),rest=[];
  const fresh=x=>x.date&&Date.now()-Date.parse(String(x.date).slice(0,10).replaceAll('/','-')+'T00:00:00+08:00')<7*86400000;
