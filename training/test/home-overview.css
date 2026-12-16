@@ -611,3 +611,7 @@ body > header.team-header{padding-top:max(var(--space-sm),env(safe-area-inset-to
 .stg-sport-ui .training-roster-body .roster{min-width:0;overflow-wrap:anywhere}
 .stg-sport-ui .stg-competition-links{display:flex;flex-wrap:wrap;gap:8px}
 .stg-sport-ui .stg-competition-links>button{flex:1 1 130px;width:auto}
+
+.stg-read-status{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;color:var(--muted);font-size:.82rem;margin-block:4px}
+.stg-read-status:empty{display:none}
+.stg-read-status button{font-size:inherit;padding-block:4px}
