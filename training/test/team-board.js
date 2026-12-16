@@ -1,11 +1,11 @@
 'use strict';
 // 第十五批：本週總覽、比賽報名名單（領隊、教練）、一般球員的出席名單（自己報名的課程）。
-// 每次打開都向後端重讀，不留在手機上，避免切換身分後看到別人的資料。
-
+// 在同一次開啟的網頁中先顯示上次資料，身分切換後重讀。
 function boardLoad(title,action,body,empty){
- const box=sec(title,el('p',{class:'muted',role:'status',text:'正在載入…'}));
- api(action).then(d=>{if(box.isConnected)box.replaceChildren(h(title),...body(d))})
-  .catch(e=>{if(box.isConnected)box.replaceChildren(h(title),el('p',{class:'warn',text:(empty||title)+'載入失敗：'+e.message}),btn('重新載入',()=>render()))});
+ const status=el('div',{class:'stg-read-status',role:'status'}),content=div('');
+ const box=sec(title,status,content);
+ stgPageRead({root:box,region:content,status,action,
+  draw:d=>content.replaceChildren(...body(d)),mayApply:()=>!content.contains(document.activeElement)});
  return box;
 }
 const boardWeekday=d=>'日一二三四五六'[new Date(String(d).replaceAll('/','-')+'T00:00:00Z').getUTCDay()];
