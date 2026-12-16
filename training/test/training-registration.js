@@ -146,7 +146,7 @@ function trainingSessionCard(session,state,openSet,fees){
  if(stopped){body.append(stopSessionCard(session));return {card};}
  if(!child){body.append(trainingRosterPanel(session,openTrainingRosterId===session.id).list);return {card,fillMoney}}
  const key=JSON.stringify([session.id,child.id]);
- if(!state.drafts.has(key))state.drafts.set(key,{choice:'',note:record?.note||'',reason:'',notesOpen:false,showRoster:false});
+ if(!state.drafts.has(key))state.drafts.set(key,{choice:'',note:record?.note||'',reason:'',showRoster:false});
  const draft=state.drafts.get(key);
  const lateLeave=!!(session.closed&&session.late&&record);
  const blocked=ended||child.canRegister===false||(session.closed&&!lateLeave)||!record;
@@ -161,10 +161,10 @@ function trainingSessionCard(session,state,openSet,fees){
   document.getElementById('training-choice-'+key+'-'+option)?.focus({preventScroll:true});
  },status===option?(option==='出席'?'good':'bad'):valid?'choice-dim':'',blocked||saving||(lateLeave&&option==='出席'))));
  Array.from(options.children).forEach((button,i)=>button.id='training-choice-'+key+'-'+['出席','請假'][i]);
- const notes=el('textarea',{placeholder:'個人備註（選填，僅本人及管理人員）',maxlength:'200',disabled:blocked||saving,
-  input:e=>{draft.note=e.target.value}});notes.value=draft.note;
- const fold=el('details',{class:'registration-notes',...(draft.notesOpen?{open:''}:{})},el('summary',{text:'✏️ 個人備註'+(draft.note?'（已有）':'')}),notes);
- fold.addEventListener('toggle',()=>{if(fold.isConnected)draft.notesOpen=fold.open});
+ const notes=status==='請假'&&!blocked?el('label',{class:'training-leave-notes'},
+  el('span',{text:'請假事由（選填）'}),
+  el('textarea',{placeholder:'簡短說明請假事由',maxlength:'200',rows:1,value:draft.note,disabled:saving,
+   input:e=>{draft.note=e.target.value}})):null;
  const reason=data.admin&&!blocked?el('input',{type:'text',maxlength:'200',value:draft.reason,disabled:saving,placeholder:'簡短說明這次代登的原因',
   input:e=>{draft.reason=e.target.value}}):null;
  const blockReason=ended?'本場已結束，仍可查看回覆名單。':child.canRegister===false?'此球員僅供查看，不能代登記。':lateLeave?'已過截止，只能臨時請假。':session.closed?'已截止，請聯絡管理員':!record?'此球員無法登記這個場次':'';
@@ -172,7 +172,7 @@ function trainingSessionCard(session,state,openSet,fees){
  const save=btn(state.saving===key?'儲存中…':draft.failed?'重試儲存':'確認'+(record?.status&&record.status!=='尚未登記'?'更新':'送出')+'登記',()=>run(async()=>{
   const model=data;
   if(trainingEnded(session)){render();msg('本場訓練已結束，無法再更新登記。',true);return}
-  const payload={sessionId:session.id,playerId:child.id,status,note:draft.note,...(reason?{reason:draft.reason.trim()}: {})};
+  const payload={sessionId:session.id,playerId:child.id,status,note:status==='請假'?draft.note:(record?.status==='出席'?record.note||'':''),...(reason?{reason:draft.reason.trim()}: {})};
   state.saving=key;msg('');render();
   try{
    await api('register',payload);
@@ -182,7 +182,7 @@ function trainingSessionCard(session,state,openSet,fees){
   }
   updateRegistrationRoster(model,payload);
   state.saving=null;
-  Object.assign(draft,{failed:false,message:'✓ 已登記'+status,showRoster:true,reason:'',choice:''});
+  Object.assign(draft,{failed:false,message:'✓ 已登記'+status,showRoster:true,reason:'',choice:'',note:payload.note});
   if(data!==model||view!=='register'||day!==session.date||player!==child.id)return;
   openSet.add(session.id);
   openTrainingRosterId='';
@@ -196,7 +196,7 @@ function trainingSessionCard(session,state,openSet,fees){
    target.scrollIntoView?.({block:'start',behavior:'auto'});
   });
  }),'primary full',saving||blocked||!valid||!!window.spartansStale);
- body.append(el('section',{class:'registration-form'},options,fold,
+ body.append(el('section',{class:'registration-form'},options,notes,
   reason?el('label',{class:'registration-reason'},el('span',{text:'代登記原因（選填）'}),reason):null,
   blockReason?div('hint',blockReason):null,feedback,save));
  if(rosterPanel){rosterPanel.list.id='training-roster-'+session.id;body.append(rosterPanel.list)}
