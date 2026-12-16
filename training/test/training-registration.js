@@ -26,6 +26,32 @@ function registrationAttendance(session,child) {
  return statePill(status,({出席:'已出席',請假:'已請假',尚未登記:'未登記'})[status]||status);
 }
 
+let openTrainingRosterId='';
+function selectTrainingSession(id){
+ if(slot!==id){rosterFilter='';rosterCheckIn=null}
+ slot=id;openTrainingRosterId=id;
+ select();
+ const currentButton=document.querySelector('.registration-slots .is-current');
+ currentButton?.focus({preventScroll:true});
+}
+function appendTrainingRoster(root,session){
+ const isOpen=openTrainingRosterId===session.id;
+ const list=el('details',{class:'training-inline-roster',...(isOpen?{open:''}:{})},
+  el('summary',{id:'training-roster-summary',text:'回覆名單'}));
+ const contents=div('training-inline-roster-content');
+ list.append(contents);
+ const sync=()=>{
+  if(list.open){
+   openTrainingRosterId=session.id;
+   if(!contents.childNodes.length)contents.append(roster(true));
+  }else{
+   if(openTrainingRosterId===session.id)openTrainingRosterId='';
+   contents.replaceChildren();
+  }
+ };
+ list.addEventListener('toggle',()=>{if(list.isConnected)sync()});
+ root.append(list);sync();
+}
 let registrationSave=null;
 let registrationReasonDraft=null;
 
@@ -80,12 +106,12 @@ function registrationSlotCards(sessions,showNames,saving) {
   // 第十六批：停練場次灰色、只寫「停練」，不能登記
   if(session.status==='取消')return el('button',{
    type:'button',class:'training-slot is-stopped'+(selected?' is-current':'')+(wide?' training-slot-wide':''),
-   'aria-pressed':String(selected),disabled:saving,click:()=>{slot=session.id;select()}
+   'aria-pressed':String(selected),disabled:saving,click:()=>selectTrainingSession(session.id)
   },el('span',{class:'training-slot-title'},el('strong',{text:session.slot||'訓練'})),
    el('span',{class:'training-slot-stop',text:'停練'}));
   return el('button',{
    type:'button',class:'training-slot'+(selected?' is-current':'')+(wide?' training-slot-wide':''),
-   'aria-pressed':String(selected),disabled:saving,click:()=>{slot=session.id;select()}
+   'aria-pressed':String(selected),disabled:saving,click:()=>selectTrainingSession(session.id)
   },
    el('span',{class:'training-slot-title'},
     el('strong',{text:session.slot||'訓練'}),
@@ -133,9 +159,11 @@ function reg(){
     ...(status===now?{'aria-current':'true'}:{})},dotFor(status),status==='尚未登記'?'未登記':status))),
    registrationSlotCards(sessions,familyMember,saving));
  }else schedule.append(txt('目前沒有場次'));
+ if(hasPerm('場次管理'))schedule.append(btn('管理場次',()=>openAdminCenter('場次管理')));
  root.append(schedule);
- if(!session||!child)return root;
+ if(!session)return root;
  if(session.status==='取消'){root.append(stopSessionCard(session));return root}
+ if(!child){appendTrainingRoster(root,session);return root}
  const sessionLabel=session.date.slice(5)+' '+session.slot;
  const record=currentRecord();
  const summary=el('p',{class:'training-summary',
@@ -148,7 +176,7 @@ function reg(){
  const saved=record?.status||'尚未登記';
  const lateLeave=!!(session.closed&&session.late&&session.status!=='取消'&&record);
  const status=choice||(lateLeave&&saved!=='請假'?'':saved);
- const blocked=(session.closed&&!lateLeave)||session.status==='取消'||!record;
+ const blocked=child.canRegister===false||(session.closed&&!lateLeave)||session.status==='取消'||!record;
  const validStatus=lateLeave?status==='請假':['出席','請假'].includes(status);
  let reason=null;
  if(data.admin&&!blocked){
@@ -188,7 +216,11 @@ function reg(){
   attempt.state='saved';
   attempt.message='✓ '+(familyMember?'已替 '+child.name+' 登記 ':'已登記 ')+sessionLabel+' '+status;
   attempt.short='✓ 已登記'+status;
-  if(data===model&&view==='register')render();
+  if(data===model&&view==='register'&&slot===session.id){
+   openTrainingRosterId=session.id;
+   render();
+   document.getElementById('training-roster-summary')?.focus({preventScroll:true});
+  }
  }),'primary full',saving||blocked||!validStatus||!!window.spartansStale);
  const feedback=result?.message?el('p',{
   class:'registration-feedback '+(result.state==='saved'?'registration-saved':'registration-failed'),
@@ -201,7 +233,7 @@ function reg(){
   }});
  notes.value=note;
  const blockReason=session.status==='取消'?('訓練取消'+(session.reason?'：'+session.reason:'')):
-  lateLeave?'已過登記截止時間，只能臨時請假；臨時有事不能來請按「請假」。':session.closed?'已截止，請聯絡管理員':!record?'此球員無法登記這個場次':'';
+  child.canRegister===false?'此球員僅供查看，不能代登記。':lateLeave?'已過登記截止時間，只能臨時請假；臨時有事不能來請按「請假」。':session.closed?'已截止，請聯絡管理員':!record?'此球員無法登記這個場次':'';
  root.append(el('section',{class:'registration-form'},heading,picker,summary,
   grid(2,...['出席','請假'].map(option=>btn(option,()=>{choice=option;
    if(result?.state==='failed'){
@@ -214,5 +246,6 @@ function reg(){
   reason?el('label',{class:'registration-reason',for:'registration-reason'},
    el('span',{text:'代登記原因（選填）'}),reason):null,
   blockReason?div('hint',blockReason):null,feedback,save));
+ appendTrainingRoster(root,session);
  return root;
 }
