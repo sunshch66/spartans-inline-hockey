@@ -599,3 +599,15 @@ body > header.team-header{padding-top:max(var(--space-sm),env(safe-area-inset-to
 .stg-sport-ui .stg-import-errors{color:var(--stg-warrior);overflow-wrap:anywhere}
 .stg-sport-ui #app .checkin-fee{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-block-start:7px}
 @media(max-width:360px){.stg-sport-ui .stg-match-card{padding-inline:9px}.stg-sport-ui .stg-match-filter{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}}
+
+/* STG 25: one training selection, with its reply list directly below. */
+.stg-sport-ui .training-inline-roster{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:0;min-width:0}
+.stg-sport-ui .training-inline-roster>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 14px;color:var(--deep);font-weight:750;cursor:pointer;list-style:none}
+.stg-sport-ui .training-inline-roster>summary::-webkit-details-marker{display:none}
+.stg-sport-ui .training-inline-roster>summary::after{content:'›';transform:rotate(90deg);font-size:1.25em;line-height:1}
+.stg-sport-ui .training-inline-roster[open]>summary::after{transform:rotate(-90deg)}
+.stg-sport-ui .training-inline-roster-content{padding:0 12px 12px;min-width:0}
+.stg-sport-ui .training-inline-roster:not([open]) .training-inline-roster-content{display:none}
+.stg-sport-ui .training-roster-body .roster{min-width:0;overflow-wrap:anywhere}
+.stg-sport-ui .stg-competition-links{display:flex;flex-wrap:wrap;gap:8px}
+.stg-sport-ui .stg-competition-links>button{flex:1 1 130px;width:auto}
