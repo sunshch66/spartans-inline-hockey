@@ -61,7 +61,7 @@ function weekBody(d){
 // ===== 比賽報名名單（領隊、教練）=====
 function gamesBoardPage(){return boardLoad('比賽報名','matchBoard',gamesBoardBody,'比賽')}
 function gamesBoardBody(d){
- const out=[el('p',{class:'muted',text:'各場比賽的報名名單。球員報名在「課程報名」，由家長送出、管理員審核。'})];
+ const out=[el('p',{class:'muted',text:'各場比賽的報名名單。球員報名在「報名專區」，由家長送出、管理員審核。'})];
  if(d.canRegister)out.push(btn('幫我的球員報名',()=>showMemberPage('courses'),'full'));
  if(!d.games.length)out.push(emptyState('🏆','目前沒有接下來的比賽'));
  d.games.forEach(g=>{
@@ -81,7 +81,7 @@ function gamesBoardBody(d){
 // ===== 一般球員的出席名單：自己報名的課程 =====
 function courseRosterPage(){return boardLoad('出席名單','courseRoster',courseRosterBody,'課程名單')}
 function courseRosterBody(d){
- if(!d.courses.length)return [emptyState('📋','還沒有報名課程'),btn('去課程報名',()=>showMemberPage('courses'),'primary full')];
+ if(!d.courses.length)return [emptyState('📋','還沒有報名課程'),btn('去報名專區',()=>showMemberPage('courses'),'primary full')];
  const out=[el('p',{class:'muted',text:'這裡是你報名的課程，同一班的名單。'})];
  d.courses.forEach(c=>{
   const meta=[c.date,c.location].filter(Boolean).join('｜');
