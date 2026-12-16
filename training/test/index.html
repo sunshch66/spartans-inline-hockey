@@ -203,7 +203,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 測試版版本標記：每批改版時，這裡和 test/version.json 一起改成新的批次號
-const TEST_BUILD='21';
+const TEST_BUILD='23';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -898,8 +898,8 @@ function sessionManager(){
    if(!payload.location)throw Error('請輸入地點');
    if(!f.time.valid())throw Error('結束時間要晚於開始時間');
    if(payload.status==='取消'&&!payload.reason.trim())throw Error('請填停練原因');
-   await api('saveSession',payload);
-   msg(s?'已儲存修改':'已新增場次');
+   const saved=await api('saveSession',payload);
+   msg(saved?.billingPending?'停練已儲存，費用尚待財務核對':s?'已儲存修改':'已新增場次',!!saved?.billingPending);
    admin=await api('admin');
    await reloadState();
    render();
