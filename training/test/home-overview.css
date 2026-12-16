@@ -574,3 +574,41 @@ body:not(.home-page) main label.switch-row + label.switch-row{margin-top:0}
 .role-state{margin:0}
 .role-log p{margin:0}
 body > header.team-header{padding-top:max(var(--space-sm),env(safe-area-inset-top,0px))}
+
+/* 第二十二批：底部導覽列、上方標題列縮到最小（不遮字） */
+:root{--tabbar-height:50px;--tabbar-pad:max(2px,calc(env(safe-area-inset-bottom,0px) - 18px))}
+.tabbar{padding-bottom:var(--tabbar-pad)}
+.tabbar .tab{gap:2px;padding:3px 2px}
+.tabbar .tab .tab-icon,.tabbar .tab .tab-icon svg{width:21px;height:21px}
+.tabbar .tab .tab-label{line-height:1.15}
+body.has-tabbar{padding-bottom:calc(var(--tabbar-height) + var(--tabbar-pad))}
+body.has-tabbar .stale-banner{bottom:calc(var(--tabbar-height) + 10px + var(--tabbar-pad))}
+body > header.team-header{padding-top:max(4px,env(safe-area-inset-top,0px));padding-bottom:4px;--control-height:40px;row-gap:2px}
+.team-header .team-crest img{width:34px;height:34px}
+.team-header .team-brand .team-eyebrow{line-height:1.1}
+.team-header .team-brand h1{margin:0;line-height:1.2}
+.team-header .team-brand #identity{line-height:1.2}
+body > header.team-header :is(#role-preview,#show-preview,#week-overview):not([hidden]){min-height:36px;padding:2px 8px}
+
+/* 第二十二批：收合一律用右上角小箭頭 */
+.add-body{position:relative}
+.add-body>.collapse-arrow{position:absolute;top:24px;right:8px;z-index:2}
+.add-body>.collapse-arrow+section>h2:first-child,.add-body>.collapse-arrow+div>section:first-child>h2:first-child{padding-right:44px}
+button.collapse-arrow,body:not(.home-page) main button.collapse-arrow{display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:1px solid #e4ac15;background:#1a2b22;color:#f5c542}
+details.fold>summary::before,.roster-group>summary::before,.roster-group:not([open])>summary::before{content:none}
+details>summary{list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details.fold>summary,.roster-group>summary,.registration-notes>summary,details.reg-roster>summary{display:flex;align-items:center;gap:8px;padding-right:8px}
+details.fold>summary::after,.roster-group>summary::after,.registration-notes>summary::after,details.reg-roster>summary::after{
+ content:'';margin-left:auto;flex:0 0 auto;width:9px;height:9px;border-right:2.4px solid #e4ac15;border-bottom:2.4px solid #e4ac15;transform:translateY(-3px) rotate(45deg);transition:transform .15s ease}
+details[open].fold>summary::after,.roster-group[open]>summary::after,.registration-notes[open]>summary::after,details.reg-roster[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+@media (prefers-reduced-motion:reduce){details>summary::after{transition:none}}
+/* 第二十二批：訓練登記「看出席名單」、兩位一起登記 */
+details.reg-roster{margin-top:var(--space-md);border:1px solid #304237;border-radius:12px;background:#15201a}
+details.reg-roster>summary{cursor:pointer;min-height:44px;padding:8px 12px;font-weight:700;color:#f5c542}
+details.reg-roster>.reg-roster-body{padding:0 12px 10px}
+.reg-roster-cat{margin:8px 0 0;font-weight:700;color:#cbd9ce;font-size:14px}
+.registration-screen .player-strip button.player-all{font-weight:800}
+.reg-all-now{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:6px}
+.reg-all-now li{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.reg-all-now .pill{display:inline-flex;align-items:center;gap:4px;margin:0}
