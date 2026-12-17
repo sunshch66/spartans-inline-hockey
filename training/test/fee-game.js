@@ -262,6 +262,8 @@ function gameForm(g,kind=KIND_OF(g)){
  const sched=isGame?scheduleEditor(g?.schedule):isAct?scheduleEditor(g?.schedule?.length?g.schedule:g?[{date:g.date,place:g.location}]:[],{single:true}):null;
  const actFee=isAct?feeInput('每人費用（不收費就空白）',g?.groups?.[0]?.fee??'','number',{inputmode:'numeric',min:'0',step:'1'}):null;
  const status=dropdown('狀態',['報名中','截止報名','已結束','已取消'],g?.status||'報名中');
+ // 第二十四批：比賽的報名方式
+ const mode=isGame?dropdown('報名方式',[['家長自由報名','家長自由報名（家長自己勾組別）'],['管理員指定','管理員指定（先討論好，管理員勾名單）']],g?.mode||'家長自由報名'):null;
  const note=el('textarea',{'aria-label':'說明',placeholder:isAct?'集合時間、注意事項（選填）':'集合時間、注意事項（選填）'});note.value=g?.note||'';
  const regs=g?feeData.regs.filter(r=>r.gameId===g.id&&['待審核','已核准'].includes(r.status)):[];
  const list=div('game-groups');
@@ -281,11 +283,11 @@ function gameForm(g,kind=KIND_OF(g)){
   const schedule=sched?sched.get():[];
   if((isGame||isAct)&&!schedule.length)throw Error(isAct?'請填活動日期':'請至少填一天賽程');
   const out=await api('gameSave',{id:g?.id||'',type:type(),open,name:name.get(),date:date?date.get():schedule[0]?.date||'',deadline:deadline.get(),
-   location:location?location.get():'',cap:cap?cap.get():'',schedule,fee:actFee?actFee.get():'',status:g?status.get():'報名中',note:note.value,
+   location:location?location.get():'',cap:cap?cap.get():'',schedule,mode:mode?mode.get():'',fee:actFee?actFee.get():'',status:g?status.get():'報名中',note:note.value,
    groups:isAct?[]:[...list.children].map(r=>r._get())});
   msg((g?'已修改':'已新增')+(out?.filled?'，並補上 '+out.filled+' 筆待定的費用':''));gameSlot?.close();await feeReload()}),'primary full');
  return sec((g?'修改':'新增')+kind+(g?'：'+g.name:''),el('p',{class:'muted',text:KIND_HELP[kind]}),
-  sub?sub.node:null,name.node,date?date.node:null,location?location.node:null,
+  sub?sub.node:null,name.node,mode?mode.node:null,date?date.node:null,location?location.node:null,
   sched?el('h3',{text:isAct?'日期、時間、地點':'賽程（一天一行）'}):null,sched?sched.node:null,
   actFee?actFee.node:null,cap?cap.node:null,deadline.node,g?status.node:null,el('label',{},'說明',note),
   el('h3',{text:'誰可以報名'}),div('open-boxes',...openBoxes.map(x=>x.row)),
@@ -309,14 +311,16 @@ function gameCard(g){
  const nope=regs.filter(r=>r.status==='不參加');
  return div('card game-card',
   div('fee-player-head',el('h3',{},txt(isAct?'活動':g.type||'比賽','course-type'),g.name),feeStatusPill(g.status)),
-  scheduleLines(g),meta?el('p',{class:'muted',text:meta}):null,el('p',{class:'course-open',text:'可報名：'+(g.openTo||courseDefaultOpen(g.type)).join('、')}),g.note?el('p',{class:'game-note',text:g.note}):null,
+  scheduleLines(g),meta?el('p',{class:'muted',text:meta}):null,el('p',{class:'course-open',text:'可報名：'+(g.openTo||courseDefaultOpen(g.type)).join('、')+(kind==='比賽'?'｜報名方式：'+(g.mode||'家長自由報名'):'')}),g.note?el('p',{class:'game-note',text:g.note}):null,
   isAct?el('p',{class:'hint',text:'參加 '+ok.length+' 家、共 '+people+' 人；不參加 '+nope.length+' 家'+(g.groups?.[0]?.fee?'；每人 '+feeMoney(g.groups[0].fee):'')}):
   el('ul',{class:'game-group-list'},...g.groups.filter(x=>x.active).map(x=>el('li',{text:x.name+'　'+feeMoney(x.fee)+(x.rule?'　'+x.rule:'')+'：已核准 '+count(x.id,'已核准')+'、待審核 '+count(x.id,'待審核')}))),
   pending.length?div('game-section',el('h3',{text:'待審核（'+pending.length+'）'}),el('p',{class:'muted',text:'名冊沒有生日、性別，請確認資格再核准。核准後會記一筆'+(g.type==='比賽'?'比賽費':'特訓報名費')+'。'}),...pending.map(r=>regRow(r,[btn('核准',()=>review(r,'核准'),'good'),btn('不符資格',()=>review(r,'不符資格','確定「'+r.player+' '+r.group+'」不符資格？'),'bad')]))):null,
   ok.length?fold((isAct?'參加':'已核准')+'（'+ok.length+'）',...ok.map(r=>regRow(r,[btn('取消報名',()=>review(r,'取消','取消「'+r.player+'」的報名？還沒繳的費用會作廢。'))]))):null,
   other.length?fold(isAct?'不參加／已取消（'+other.length+'）':'不符資格／已取消（'+other.length+'）',...other.map(r=>regRow(r,r.status==='不符資格'?[btn('改為核准',()=>review(r,'核准'))]:null))):null,
   (!isAct&&(pending.length||ok.length))?fold('依組別看名單（含 LINE ID）',...gameGroupRosters(g,regs)):null,
-  g.status!=='已取消'?fold('代為報名',(isAct?activityForm:gameRegisterForm)(g,feeSortedPlayers().map(p=>({id:p.id,name:feePlayerName(p.id),category:p.category})),regs,async()=>{await feeReload()},isAct?'':'管理員代報名會直接核准並記報名費。',{admin:true})):null,
+  kind==='比賽'&&g.mode==='管理員指定'&&g.status!=='已取消'?fold('指定名單（一次勾好每組的球員）',...gameAssignForms(g,regs)):null,
+  kind==='比賽'?fold('大會賽程（貼上整份）'+(cupCount(g)?'：已存 '+cupCount(g)+' 場':''),cupAdminBox(g)):null,
+  g.status!=='已取消'&&!(kind==='比賽'&&g.mode==='管理員指定')?fold('代為報名',(isAct?activityForm:gameRegisterForm)(g,feeSortedPlayers().map(p=>({id:p.id,name:feePlayerName(p.id),category:p.category})),regs,async()=>{await feeReload()},isAct?'':'管理員代報名會直接核准並記報名費。',{admin:true})):null,
   btn('修改',()=>gameSlot.edit(gameForm(g)),'full'));
 }
 // 第十二批：每個組別一份名單（已核准＋待審核），可複製姓名和 LINE ID 去拉群組
@@ -438,16 +442,125 @@ function gameMineBody(d){
   const ps=mine.filter(p=>open.includes(catName(p.category))).map(p=>({id:p.id,name:(p.number?'#'+p.number+' ':'')+p.name,category:p.category}));
   const regs=d.regs.filter(r=>r.gameId===g.id);
   const meta=[g.schedule?.length?'':g.date,g.schedule?.length?'':g.location,g.deadline?'報名截止 '+g.deadline:'',g.cap!==null&&g.cap!==undefined?'名額 '+g.cap+'（剩 '+Math.max(0,g.cap-g.taken)+'）':''].filter(Boolean).join('｜');
-  const regMine=regs.filter(r=>r.status!=='已取消').map(r=>div('game-reg',div('fee-item',el('span',{text:r.player+'｜'+(isAct?(r.status==='不參加'?'不參加':'參加 '+(r.count||1)+' 人'):r.group)})),isAct?null:feeStatusPill(r.status),
-   (r.status==='待審核'||(isAct&&g.open))?div('fee-actions',btn('取消報名',()=>run(async()=>{if(!confirm('取消「'+r.player+'」的報名？'))return;await api('gameCancel',{id:r.id});msg('已取消報名');await reload()}))):null));
+  const regMine=regs.filter(r=>r.status!=='已取消').map(r=>div('game-reg',div('fee-item',el('span',{text:r.player+'｜'+(isAct?(r.status==='不參加'?'不參加':'參加 '+(r.count||1)+' 人'):r.group)}),!isAct&&g.mode==='管理員指定'?el('small',{class:'muted',text:'比賽費 '+feeMoney(g.groups.find(x=>x.id===r.groupId)?.fee)}):null),isAct?null:feeStatusPill(r.status),
+   (r.status==='待審核'&&g.mode!=='管理員指定'||(isAct&&g.open))?div('fee-actions',btn('取消報名',()=>run(async()=>{if(!confirm('取消「'+r.player+'」的報名？'))return;await api('gameCancel',{id:r.id});msg('已取消報名');await reload()}))):null));
   const can=g.open&&ps.length;
   const state=g.open?(g.cap!==null&&g.cap!==undefined&&g.taken>=g.cap?'已額滿':'報名中'):g.status==='報名中'?'截止報名':g.status;
   out.push(div('card game-card',div('fee-player-head',el('h3',{},txt(isAct?'活動':g.type||'比賽','course-type'),g.name),feeStatusPill(state)),
    scheduleLines(g),meta?el('p',{class:'muted',text:meta}):null,isAct?null:el('p',{class:'course-open',text:'可報名：'+open.join('、')}),g.note?el('p',{class:'game-note',text:g.note}):null,
    isAct&&g.groups?.[0]?.fee?el('p',{class:'muted',text:'每人 '+feeMoney(g.groups[0].fee)}):null,
    regMine.length?div('game-section',el('h3',{text:'我的報名'}),...regMine):null,
-   can?(isAct?activityForm(g,ps,regs,reload):gameRegisterForm(g,ps,regs,reload))
+   g.mode==='管理員指定'&&!isAct?gameAssignedView(g)
+   :can?(isAct?activityForm(g,ps,regs,reload):gameRegisterForm(g,ps,regs,reload))
     :el('p',{class:'muted',text:!g.open?'已截止報名，要更改請聯絡管理員。':mine.length?'這個'+courseZoneTab+'只開放'+open.join('、')+'報名。':'綁定球員後才能報名。'})));
  });
  return out;
+}
+
+// ===== 第二十四批：杯賽 =====
+// 報名方式「管理員指定」：家長只看名單和費用
+function gameAssignedView(g){
+ const rows=(g.assigned||[]).map(a=>{const gr=g.groups.find(x=>x.id===a.groupId);if(!gr)return null;
+  return el('li',{},el('b',{text:gr.name}),' '+feeMoney(gr.fee)+'：',a.names.length?a.names.join('、'):'還沒排好')}).filter(Boolean);
+ return div('game-assigned',el('p',{class:'muted',text:'這場比賽由管理員指定各組名單，不用自己報名；有問題請聯絡管理員。'}),rows.length?el('ul',{class:'game-group-list'},...rows):null);
+}
+// 管理員一次勾好每組名單（勾了＝核准並記比賽費；取消勾＝取消報名，還沒繳的費用作廢）
+function gameAssignForms(g,regs){
+ const open=g.openTo||courseDefaultOpen(g.type);
+ const pool=feeSortedPlayers().filter(p=>open.includes(catName(p.category)));
+ return g.groups.filter(x=>x.active).map(gr=>{
+  const on=new Set(regs.filter(r=>r.groupId===gr.id&&['已核准','待審核'].includes(r.status)).map(r=>r.playerId));
+  const boxes=pool.map(p=>{const b=el('input',{type:'checkbox',value:p.id});b.checked=on.has(p.id);return el('label',{class:'pick-row'},b,el('span',{text:feePlayerName(p.id)}))});
+  const n=el('small',{class:'muted',text:'目前 '+on.size+' 人'});
+  const save=btn('儲存「'+gr.name+'」名單',()=>run(async()=>{
+   const ids=[...boxes].map(x=>x.querySelector('input')).filter(x=>x.checked).map(x=>x.value);
+   const gone=[...on].filter(id=>!ids.includes(id));
+   if(gone.length&&!confirm('取消勾的 '+gone.length+' 位會取消報名，還沒繳的比賽費會作廢。確定嗎？'))return;
+   const out=await api('gameAssign',{gameId:g.id,groupId:gr.id,playerIds:ids});
+   const ch=[out.added.length?'加入 '+out.added.join('、'):'',out.removed.length?'取消 '+out.removed.join('、'):''].filter(Boolean).join('；');
+   msg(gr.name+'：'+(ch||'名單沒有變')+(out.warning?'。'+out.warning:''));
+   await feeReload()}),'primary full');
+  return div('card game-assign',div('fee-player-head',el('h4',{text:gr.name+'　'+feeMoney(gr.fee)}),n),div('assign-boxes',...boxes),save);
+ });
+}
+const cupCount=g=>(feeData?.matches||[]).filter(m=>m.gameId===g.id).length;
+// 大會賽程：整份貼上 → 拆成日期、時間、場地、組別、對戰 → 有「斯巴達」的自動勾 → 管理員調整後儲存
+function cupParse(text,groups,keys,baseDate){
+ const kw=keys.split(/[,，、\s]+/).filter(Boolean);
+ const y0=+(String(baseDate||'').slice(0,4))||+todayTaipei().slice(0,4);
+ const pad=n=>String(n).padStart(2,'0');
+ const half=t=>t.replace(/[\uFF01-\uFF5E]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\u3000/g,' ');
+ const dateOf=t=>{let m=t.match(/(\d{4})\s*[\/\-.年]\s*(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})/);if(m)return m[1]+'/'+pad(m[2])+'/'+pad(m[3]);
+  m=t.match(/(?<![\d:])(\d{1,2})\s*[\/月]\s*(\d{1,2})(?![\d:])/);if(m&&+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31)return y0+'/'+pad(m[1])+'/'+pad(m[2]);return ''};
+ const timeOf=t=>{const m=t.match(/(\d{1,2}):(\d{2})(?:\s*[-~–至到]\s*(\d{1,2}):(\d{2}))?/);return m?pad(m[1])+':'+m[2]+(m[3]?'-'+pad(m[3])+':'+m[4]:''):''};
+ const out=[],bad=[];let carry='';
+ String(text||'').split(/\r?\n/).forEach(line0=>{
+  const line=half(line0).trim();if(!line)return;
+  let cells=line.split(/\t|\s{2,}|｜|\|/).map(x=>x.trim()).filter(Boolean);
+  if(cells.length<3)cells=line.split(/\s+/).filter(Boolean);
+  const date=dateOf(line);
+  if(date)carry=date;
+  const time=timeOf(line);
+  const rest=cells.filter(c=>!(dateOf(c)&&c.replace(/[\d\/\-.年月日號()（）週周星期一二三四五六日天\s]/g,'')==='')&&!(timeOf(c)&&c.replace(/[\d:\-~–至到\s]/g,'')==='')&&!/^(第?\d+場?|#\d+|[A-Z]?\d{1,3})$/.test(c));
+  if(!time&&!/vs|VS|對/.test(line)){if(!date)bad.push(line0);return}
+  let teams='',idx=rest.findIndex(c=>/^(vs\.?|VS\.?|v\.s\.|對)$/i.test(c));
+  if(idx>0&&idx<rest.length-1){teams=rest[idx-1]+' vs '+rest[idx+1];rest.splice(idx-1,3)}
+  else{idx=rest.findIndex(c=>/\s*(vs\.?|VS|對)\s*/.test(c)&&c.length>3);if(idx>=0){teams=rest[idx].replace(/\s*(vs\.?|VS|對)\s*/i,' vs ');rest.splice(idx,1)}}
+  const vi=rest.findIndex(c=>/場|館|中心|球場|Rink|Arena/i.test(c)&&!/vs/i.test(c));const place=vi>=0?rest.splice(vi,1)[0]:'';
+  const di=rest.findIndex(c=>/組|級|U\d{1,2}|公開|男子|女子|國小|國中|高中/i.test(c)||groups.some(g=>g.name&&c.includes(g.name)));const division=di>=0?rest.splice(di,1)[0]:'';
+  if(!teams&&rest.length>=2)teams=rest[rest.length-2]+' vs '+rest[rest.length-1];
+  else if(!teams&&rest.length===1)teams=rest[0];
+  if(!carry||!teams){bad.push(line0);return}
+  const gr=groups.find(g=>g.name&&division&&(division.includes(g.name)||g.name.includes(division)))||(groups.length===1?groups[0]:null);
+  out.push({id:'',date:carry,time,place,division,teams,groupId:gr?.id||'',ours:kw.some(k=>line.includes(k)),raw:line0.trim().slice(0,200)});
+ });
+ return {rows:out,bad};
+}
+function cupAdminBox(g){
+ const groups=g.groups.filter(x=>x.active);
+ let rows=(feeData?.matches||[]).filter(m=>m.gameId===g.id).map(m=>({...m})),onlyOurs=rows.some(r=>r.ours);
+ const area=el('textarea',{placeholder:'把大會賽程整份貼進來（從 Excel、PDF、網頁複製都可以）。一行一場，例如：\n1/25　09:00　A場　U10組　斯巴達 vs 猛龍',rows:'6'});
+ const key=el('input',{value:'斯巴達','aria-label':'我們隊名'});
+ const info=el('p',{class:'muted'});
+ const table=div('cup-rows');
+ const draw=()=>{
+  const list=onlyOurs?rows.filter(r=>r.ours):rows;
+  table.replaceChildren(...(list.length?list.map(r=>{
+   const b=el('input',{type:'checkbox'});b.checked=r.ours;b.addEventListener('change',()=>{r.ours=b.checked;sum()});
+   const sel=el('select',{'aria-label':'我們的組別'},el('option',{value:'',text:'組別：全部'}),...groups.map(x=>el('option',{value:x.id,text:x.name})));sel.value=r.groupId||'';sel.addEventListener('change',()=>{r.groupId=sel.value});
+   return div('cup-row'+(r.ours?' is-ours':''),el('label',{class:'cup-pick'},b),div('cup-text',el('b',{text:r.date.slice(5)+' '+(r.time||'')}),el('span',{text:r.teams}),el('small',{class:'muted',text:[r.division,r.place].filter(Boolean).join('｜')})),sel);
+  }):[el('p',{class:'muted',text:rows.length?'沒有勾選的場次。':'還沒有賽程。'})]));
+  sum();
+ };
+ const sum=()=>{info.textContent=rows.length?'共 '+rows.length+' 場，勾了 '+rows.filter(r=>r.ours).length+' 場（勾的才會給家長看，依組別只給那組的小孩看；組別選「全部」就是報這個比賽的都看得到）':''};
+ const parse=btn('拆開看看',()=>{
+  const out=cupParse(area.value,groups,key.value,g.date);
+  if(!out.rows.length)return msg('沒有拆出任何一場，請確認每一行有日期、時間和對戰隊伍',true);
+  rows=out.rows;onlyOurs=false;draw();
+  msg('拆出 '+out.rows.length+' 場'+(out.bad.length?'，有 '+out.bad.length+' 行看不懂（例如：'+out.bad[0].slice(0,30)+'）':''),!!out.bad.length);
+ },'full');
+ const toggle=btn('只看勾選的／全部',()=>{onlyOurs=!onlyOurs;draw()},'full');
+ const save=btn('儲存賽程',()=>run(async()=>{
+  if(!rows.length)throw Error('請先貼上賽程，按「拆開看看」');
+  const out=await api('gameMatches',{gameId:g.id,rows:rows.map(({id,date,time,place,division,teams,groupId,ours,raw})=>({id,date,time,place,division,teams,groupId,ours,raw}))});
+  msg('已儲存賽程：共 '+out.total+' 場，我們 '+out.ours+' 場');await feeReload()}),'primary full');
+ draw();
+ return div('cup-admin',el('p',{class:'muted',text:'貼上大會整份賽程，程式會拆成日期、時間、場地、組別、對戰；有我們隊名的會自動勾起來，可以再改。'}),
+  area,el('label',{class:'cup-key'},'我們隊名（有好幾個寫法用逗號分開）',key),parse,info,toggle,table,save);
+}
+// 家長：賽事行程裡只看自己小孩那組的場次，可以回出席／請假（不另外收費）
+function cupMineCards(d){
+ const list=(d?.matches||[]);
+ if(!list.length)return [];
+ const names=new Map((d.players||[]).map(p=>[p.id,p.name]));
+ return list.map(m=>{
+  const kids=m.players.filter(id=>names.has(id));
+  const reply=id=>(d.replies||[]).find(r=>r.matchId===m.id&&r.playerId===id);
+  return div('card cup-card',el('h3',{text:m.date.slice(5)+(m.time?' '+m.time:'')+'　'+m.teams}),
+   el('p',{class:'muted',text:[m.game,m.group||m.division,m.place].filter(Boolean).join('｜')}),
+   ...kids.map(id=>{const r=reply(id);
+    const go=st=>run(async()=>{await api('gameMatchReply',{matchId:m.id,playerId:id,status:st});feeMemberData=await api('feeMine');msg(names.get(id)+' '+m.date.slice(5)+' '+st);render()});
+    return div('cup-reply',el('b',{text:names.get(id)}),
+     btn('出席',()=>go('出席'),r?.status==='出席'?'good':''),btn('請假',()=>go('請假'),r?.status==='請假'?'bad':''))}));
+ });
 }
