@@ -220,7 +220,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 測試版版本標記：每批改版時，這裡和 test/version.json 一起改成新的批次號
-const TEST_BUILD='26';
+const TEST_BUILD='27';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -645,8 +645,8 @@ function servicePage(){
  return sec('球隊服務',div('service-rows',...rows));
 }
 // 第二十五批：首頁＝球員卡。每位球員一張，列訓練、報名、費用、比賽四行，每行右邊小箭頭進對應的頁面
-// 教練、工作人員看不到費用，不列費用那行
-const canSeeFees=()=>!!(data&&(data.admin||data.finance||(!data.coach&&!data.staff)));
+// 費用那行只列自己綁定的孩子（教練、領隊、球隊管理有綁孩子也看得到自己孩子的費用，看不到全隊）
+const canSeeFees=()=>!!(data&&data.bound&&data.bound.length);
 function cardRow(label,value,run,tone=''){
  const inner=[el('span',{class:'card-row-label',text:label}),el('span',{class:'card-row-value'+(tone?' '+tone:'')},value),run?el('span',{class:'card-row-go','aria-hidden':'true',text:'›'}):el('span')];
  return run?el('button',{type:'button',class:'card-row',click:run},...inner):div('card-row is-plain',...inner);
