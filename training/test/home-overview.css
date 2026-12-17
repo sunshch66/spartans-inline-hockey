@@ -588,7 +588,7 @@ body > header.team-header{padding-top:max(4px,env(safe-area-inset-top,0px));padd
 .team-header .team-brand .team-eyebrow{line-height:1.1}
 .team-header .team-brand h1{margin:0;line-height:1.2}
 .team-header .team-brand #identity{line-height:1.2}
-body > header.team-header :is(#role-preview,#show-preview,#week-overview):not([hidden]){min-height:36px;padding:2px 8px}
+body > header.team-header :is(#role-preview,#show-preview,#week-overview,#parent-view):not([hidden]){min-height:36px;padding:2px 8px}
 
 /* 第二十二批：收合一律用右上角小箭頭 */
 .add-body{position:relative}
@@ -612,3 +612,20 @@ details.reg-roster>.reg-roster-body{padding:0 12px 10px}
 .reg-all-now{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:6px}
 .reg-all-now li{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .reg-all-now .pill{display:inline-flex;align-items:center;gap:4px;margin:0}
+
+/* 第二十四批：頁首「家長視角」按鈕在本週總覽左邊；訓練登記合成一個區塊 */
+body > header.team-header #parent-view:not([hidden]){margin:0;font-size:12px;white-space:nowrap;color:#f5c542;background:transparent;border:1px solid #f5c542;font-weight:700}
+.team-header .header-row{display:flex;gap:4px;justify-content:flex-end}
+.team-header .header-row:not(:has(button:not([hidden]))){display:none}
+.registration-block .registration-schedule-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.registration-block .registration-schedule-heading .deadline-note{font-size:12px;font-weight:500;color:var(--overview-muted,#6b716d);white-space:nowrap}
+.registration-block .registration-form{margin-top:10px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08)}
+.registration-title-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.registration-title-row h2{margin:0;font-size:17px}
+.registration-title-row .registration-now{font-size:12px;color:var(--overview-muted,#6b716d);white-space:nowrap}
+body:not(.home-page) main .registration-form .registration-kids{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px}
+.registration-kids button{flex:0 0 auto}
+.registration-kids button:not(.selected){opacity:.6}
+.registration-leave{display:grid;gap:8px}
+.registration-leave textarea{margin:0!important;min-height:70px}
+.registration-leave button.link{background:none;border:0;color:var(--overview-muted,#6b716d);min-height:32px;text-decoration:underline}
