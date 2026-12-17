@@ -9,7 +9,8 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
  const showDetails=(details,status)=>{
   const extra=[];
   const announcements=details?.announcements||model.announcements||[];
-  newsRegion.replaceChildren(homeAnnouncementsCard(announcements,go,openAnnouncement));
+  // 第二十五批：登入後首頁只在有重要公告時，在球員卡上方放一則；其他公告到「公告」分頁看
+  newsRegion.replaceChildren(...(member?[homeImportantCard(announcements,openAnnouncement)].filter(Boolean):[homeAnnouncementsCard(announcements,go,openAnnouncement)]));
   if(!member){
    extra.push(sec('球隊服務',el('p',{text:'登入 LINE 後可查看隊員功能與訓練資訊。'}),
     el('a',{href:entry+'?view=home',text:'隊員登入'})));
@@ -23,8 +24,9 @@ function teamHome({data, go, entry, assets, loadDetails, openTraining, openAdmin
   try {showDetails(await loadDetails(),null)}
   catch {showDetails(null,'error')}
  };
+ if(member) overview.append(newsRegion);
  if(cards) overview.append(cards);
- overview.append(newsRegion,detailsRegion);
+ overview.append(...(member?[]:[newsRegion]),detailsRegion);
  if(loadDetails) load();
  else showDetails(null,null);
  return root;
@@ -104,6 +106,16 @@ function homeAnnouncementsCard(announcements,go,openAnnouncement) {
  return sec('球隊公告',...(all.length?[...top.map(lead),
   rest.length?div('home-news-more',...rest.map(x=>div('home-line',btn(annTitle(x),()=>openAnnouncement(x)),x.date?el('time',{text:String(x.date).slice(0,10)}):null))):null]:
   [el('p',{class:'muted',text:'目前沒有公告。'})]),btn('查看全部公告',()=>go('announcements')));
+}
+// 第二十五批：首頁球員卡上方只放一則重要公告（最新的那則）；沒有重要公告就不放
+function homeImportantCard(announcements,openAnnouncement){
+ const x=[...(announcements||[])].filter(a=>a.important).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+ if(!x)return null;
+ return div('home-news important home-important',
+  el('h3',{},txt('重要','news-tag'),annTitle(x)),
+  x.date?el('time',{text:String(x.date).slice(0,10)}):null,
+  el('p',{class:'news-body',text:x.body||''}),
+  x.body&&x.body.length>80?btn('看全文',()=>openAnnouncement(x)):null);
 }
 // 近期賽事：訓練場次裡的比賽＋課程報名裡的比賽，依日期排
 function homeUpcomingEvents(sessions,courses){
