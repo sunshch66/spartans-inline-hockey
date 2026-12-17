@@ -142,6 +142,8 @@ function registrationDeadline(){
 function registrationPicked(session){
  const ok=data.bound.filter(k=>!session||currentRecord(session.id,k.id));
  registrationKids=registrationKids.filter(id=>ok.some(k=>k.id===id));
+ // 從某個小孩的連結進來（player 已換成別人）就只選那個小孩
+ if(!registrationKids.includes(player)&&ok.some(k=>k.id===player))registrationKids=[player];
  if(!registrationKids.length)registrationKids=[ok.some(k=>k.id===player)?player:(ok[0]?.id||player)];
  if(!registrationKids.includes(player))player=registrationKids[0];
  return data.bound.filter(k=>registrationKids.includes(k.id));
@@ -210,7 +212,7 @@ function reg(){
   const done=[],failed=[];
   for(const k of kids){
    const own=currentRecord(session.id,k.id)?.note||'';
-   const payload={sessionId:session.id,playerId:k.id,status,note:leaveNote?.trim()?leaveNote:own,...(reason?{reason:reason.value.trim()}:{})};
+   const payload={sessionId:session.id,playerId:k.id,status,note:leaveNote==null?own:(kids.length===1||leaveNote.trim()?leaveNote:own),...(reason?{reason:reason.value.trim()}:{})};
    try{await api('register',payload);updateRegistrationRoster(model,payload);done.push(k.name)}
    catch(e){failed.push(k.name+(e.message?'（'+e.message+'）':''))}
   }
