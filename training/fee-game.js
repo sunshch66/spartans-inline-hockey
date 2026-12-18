@@ -320,6 +320,7 @@ function gameCard(g){
   (!isAct&&(pending.length||ok.length))?fold('依組別看名單（含 LINE ID）',...gameGroupRosters(g,regs)):null,
   kind==='比賽'&&g.mode==='管理員指定'&&g.status!=='已取消'?fold('指定名單（一次勾好每組的球員）',...gameAssignForms(g,regs)):null,
   kind==='比賽'?fold('大會賽程（貼上整份）'+(cupCount(g)?'：已存 '+cupCount(g)+' 場':''),cupAdminBox(g)):null,
+  kind==='比賽'&&cupCount(g)?cupResultFold(g):null,
   g.status!=='已取消'&&!(kind==='比賽'&&g.mode==='管理員指定')?fold('代為報名',(isAct?activityForm:gameRegisterForm)(g,feeSortedPlayers().map(p=>({id:p.id,name:feePlayerName(p.id),category:p.category})),regs,async()=>{await feeReload()},isAct?'':'管理員代報名會直接核准並記報名費。',{admin:true})):null,
   btn('修改',()=>gameSlot.edit(gameForm(g)),'full'));
 }
@@ -558,9 +559,45 @@ function cupMineCards(d){
   const reply=id=>(d.replies||[]).find(r=>r.matchId===m.id&&r.playerId===id);
   return div('card cup-card',el('h3',{text:m.date.slice(5)+(m.time?' '+m.time:'')+'　'+m.teams}),
    el('p',{class:'muted',text:[m.game,m.group||m.division,m.place].filter(Boolean).join('｜')}),
+   m.result?el('p',{class:'cup-result',text:'結果：'+m.result.winner+' 勝'+(m.result.score?'　'+m.result.score:'')}):null,
    ...kids.map(id=>{const r=reply(id);
     const go=st=>run(async()=>{await api('gameMatchReply',{matchId:m.id,playerId:id,status:st});feeMemberData=await api('feeMine');msg(names.get(id)+' '+m.date.slice(5)+' '+st);render()});
     return div('cup-reply',el('b',{text:names.get(id)}),
      btn('出席',()=>go('出席'),r?.status==='出席'?'good':''),btn('請假',()=>go('請假'),r?.status==='請假'?'bad':''))}));
  });
+}
+// ===== 第二十六批（測試版 28）：管理員按每場勝敗，晉級場（D組勝、C組敗…）自動換成真正的隊伍 =====
+// 我們不會打的晉級場家長就看不到；原本沒勾、但現在換成我們的場次，家長也看得到
+const cupResultOpen=new Set();let cupResultAll=false;
+function cupResultFold(g){
+ const all=(feeData?.matches||[]).filter(m=>m.gameId===g.id);
+ const played=all.filter(m=>m.result).length;
+ const d=fold('比賽結果（按勝敗）'+(played?'：已記 '+played+' 場':''),...cupResultBox(g,all));
+ if(cupResultOpen.has(g.id))d.open=true;
+ d.addEventListener('toggle',()=>{d.open?cupResultOpen.add(g.id):cupResultOpen.delete(g.id)});
+ return d;
+}
+function cupResultBox(g,all){
+ const divs=new Set(all.filter(m=>m.ours||m.usNow).map(m=>m.division));
+ const list=cupResultAll||!divs.size?all:all.filter(m=>divs.has(m.division));
+ const no=m=>(String(m.raw||'').match(/^\s*(\d+)/)||[])[1]||'';
+ const row=m=>{
+  const sides=m.sides||[],wait=sides.some(x=>x.open),from=sides.filter(x=>x.from).map(x=>x.from+'＝'+x.name);
+  const score=el('input',{placeholder:'比分（可空白，例如 3:1）','aria-label':'比分'});score.value=m.result?.score||'';
+  const go=win=>run(async()=>{
+   const out=await api('gameResult',{matchId:m.id,win,score:win?score.value:''});
+   msg(win?(no(m)?'第 '+no(m)+' 場：':'')+out.winner+' 勝'+(out.score?'（'+out.score+'）':'')+'，後面的場次已跟著換':'已清掉這場的結果');
+   await feeReload()});
+  const tag=m.hide?'我們不會打這場（家長看不到）':(m.ours||m.usNow)?'我們的場次':'';
+  return div('card cup-result-row'+((m.ours||m.usNow)&&!m.hide?' is-ours':'')+(m.hide?' is-off':''),
+   div('cup-text',el('b',{text:[no(m)?'#'+no(m):'',m.date.slice(5),m.time,m.label?m.label+'組':''].filter(Boolean).join('　')}),
+    el('span',{text:m.teamsNow||m.teams}),
+    (from.length||tag)?el('small',{class:'muted',text:[tag,...from].filter(Boolean).join('｜')}):null),
+   wait?el('p',{class:'muted',text:'要等前面的場次按了勝敗，才知道這場是哪兩隊。'})
+   :div('cup-result-act',div('cup-win',...sides.map((x,k)=>btn(x.name+' 勝',()=>go(String(k+1)),m.result?.win===String(k+1)?'good':''))),
+    div('cup-score',score,m.result?btn('清掉結果',()=>go('')):null)));
+ };
+ return [el('p',{class:'muted',text:'比完一場就按贏的那隊；比分可以不填。後面寫「D組勝」「C組敗」的場次會自動換成真正的隊伍，家長打開賽事行程就是最新的。'}),
+  div('cup-rows',...(list.length?list.map(row):[el('p',{class:'muted',text:'還沒有賽程。'})])),
+  divs.size?btn(cupResultAll?'只看我們這組':'看全部組別',()=>{cupResultAll=!cupResultAll;render()},'full'):null];
 }
