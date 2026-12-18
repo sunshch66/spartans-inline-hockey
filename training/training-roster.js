@@ -91,6 +91,8 @@ function roster(){
  const {item,note:sessionNote}=trainingContent(session);
  root.append(div('roster-session',item?trainingItemLine(item):null,
   session.time?registrationIconLine('🕒',session.time,'training-time'):null));
+ // 第二十七批：教練看出席名單時，這一場旁邊可以直接點名
+ if(data.coach&&hasPerm('點名管理'))root.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'primary full roll-call-go'));
  if(!record){
   root.append(txt('目前沒有可顯示的登記名單','muted'));
   return root;

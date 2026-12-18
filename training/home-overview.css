@@ -647,3 +647,19 @@ body:not(.home-page) main .ann-card button.ann-head{display:block;width:100%;min
 .ann-card .ann-body{white-space:pre-wrap}
 .ann-card.folded .ann-body{display:none}
 .ann-card.important{border-left:4px solid #f5c542}
+
+/* 第二十七批：頁首「管理｜家長」切換；管理模式的首頁總覽、訓練場次每一場的按鈕 */
+body > header.team-header #mode-switch:not([hidden]){display:inline-flex;border:1px solid #f5c542;border-radius:999px;overflow:hidden;margin:0}
+body > header.team-header #mode-switch button{margin:0;min-height:36px;padding:2px 12px;font-size:12px;font-weight:700;border:0;border-radius:0;background:transparent;color:#f5c542;white-space:nowrap}
+body > header.team-header #mode-switch button[aria-pressed="true"]{background:#f5c542;color:#102419}
+.admin-overview .home-lines+h3{margin-top:12px}
+.admin-overview .home-line p{margin:2px 0 0}
+.train-row{display:grid;gap:6px}
+.train-row .train-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.train-row .train-row-head .pill{margin:0}
+.train-row p{margin:0}
+.train-row .train-row-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.train-row .train-row-actions button{margin:0;min-height:40px}
+.train-row.is-cancelled{opacity:.8}
+.event-manage{display:grid;gap:6px;margin-bottom:12px}
+button.roll-call-go{margin-top:10px}
