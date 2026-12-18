@@ -629,3 +629,21 @@ body:not(.home-page) main .registration-form .registration-kids{display:flex;fle
 .registration-leave{display:grid;gap:8px}
 .registration-leave textarea{margin:0!important;min-height:70px}
 .registration-leave button.link{background:none;border:0;color:var(--overview-muted,#6b716d);min-height:32px;text-decoration:underline}
+/* 第二十五批：首頁重要公告一則、球員卡四行、公告分頁可收起 */
+.home-overview .home-important{margin:0 0 12px;padding:10px 12px 10px 14px;border:1.5px solid #e4ac15;border-left-width:5px;border-radius:14px;background:rgba(245,197,66,.08)}
+.player-card .card-rows{display:grid}
+.home-overview .player-card button.card-row,body:not(.home-page) main .player-card button.card-row,.player-card .card-row{display:grid;grid-template-columns:44px minmax(0,1fr) 16px;align-items:center;gap:8px;width:100%;min-height:44px;margin:0;padding:6px 2px;border:0;border-top:1px solid var(--overview-divider,#3d5145);border-radius:0;background:transparent;color:inherit;text-align:left;font-size:15px;font-weight:700;box-shadow:none}
+.player-card .card-row-label{font-size:13px;font-weight:600;color:var(--overview-muted,#9fb3a6)}
+.player-card .card-row-value{display:grid;gap:1px;min-width:0;overflow-wrap:anywhere}
+.player-card .card-row-value.muted{font-weight:500;color:var(--overview-muted,#9fb3a6)}
+.player-card .card-row-value.due{color:#ff9b9b}
+.player-card .card-row-value.pending{color:#f5c542}
+.player-card .card-row-note{font-size:12px;font-weight:500;color:#f5c542}
+.player-card .card-row-go{font-size:20px;line-height:1;color:#f5c542;text-align:right}
+.ann-card{position:relative}
+body:not(.home-page) main .ann-card button.ann-head{display:block;width:100%;min-height:0;margin:0;padding:0 44px 0 0;border:0;background:transparent;color:inherit;text-align:left;box-shadow:none}
+.ann-card .ann-head h3{margin:0 0 2px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.ann-card>.ann-arrow{position:absolute;top:10px;right:10px}
+.ann-card .ann-body{white-space:pre-wrap}
+.ann-card.folded .ann-body{display:none}
+.ann-card.important{border-left:4px solid #f5c542}
