@@ -28,6 +28,8 @@ function registrationAttendance(session,child) {
 
 let registrationSave=null;
 let registrationReasonDraft=null;
+// 第二十九批：儲存依序在背景送出，前一筆沒送完，下一筆排在後面
+let registrationQueue=Promise.resolve();
 
 function registrationSaveResult(session,child){
  const result=registrationSave;
@@ -208,25 +210,35 @@ function reg(){
   reason=el('input',{type:'text',id:'registration-reason',maxlength:'200',value:draft.value,disabled:saving,
    placeholder:'簡短說明這次代登的原因',input:e=>{draft.value=e.target.value}});
  }
- const send=(status,leaveNote)=>run(async()=>{
-  const model=data,attempt={model,sessionId:session.id,playerIds:kids.map(k=>k.id),state:'saving',draft:{status,note:leaveNote??''}};
-  registrationSave=attempt;render();
-  const done=[],failed=[];
-  for(const k of kids){
-   const own=currentRecord(session.id,k.id)?.note||'';
-   const payload={sessionId:session.id,playerId:k.id,status,note:leaveNote==null?own:(kids.length===1||leaveNote.trim()?leaveNote:own),...(reason?{reason:reason.value.trim()}:{})};
-   try{await api('register',payload);updateRegistrationRoster(model,payload);done.push(k.name)}
-   catch(e){failed.push(k.name+(e.message?'（'+e.message+'）':''))}
-  }
-  if(reason&&done.length)registrationReasonDraft=null;
-  attempt.state=failed.length?'failed':'saved';
-  attempt.playerIds=kids.filter(k=>done.includes(k.name)).map(k=>k.id);
-  attempt.message=(done.length?'✓ '+(familyMember?'已替 '+done.join('、')+' 登記 ':'已登記 ')+sessionLabel+' '+status:'')+
-   (failed.length?(done.length?'；':'')+'沒有成功：'+failed.join('、')+'，請再按一次':'');
-  attempt.short='✓ 已登記'+status;
-  if(!failed.length)choice='';
-  if(data===model&&view==='register')render();
- });
+ // 第二十九批：按下去畫面馬上改好並顯示「已儲存」，背景一次把所有孩子送出去；沒存到就改回伺服器上的狀態並清楚提示
+ const send=(status,leaveNote)=>{
+  const model=data;
+  const items=kids.map(k=>{const own=currentRecord(session.id,k.id)?.note||'';
+   return {sessionId:session.id,playerId:k.id,status,note:leaveNote==null?own:(kids.length===1||leaveNote.trim()?leaveNote:own)}});
+  const extra=reason?{reason:reason.value.trim()}:{};
+  const before=items.map(it=>{const r=currentRecord(session.id,it.playerId);return r?{status:r.status,note:r.note,late:r.late}:null});
+  items.forEach(it=>updateRegistrationRoster(model,it));
+  const attempt={model,sessionId:session.id,playerIds:kids.map(k=>k.id),state:'saved',draft:{status,note:leaveNote??''},
+   message:'✓ '+(familyMember?'已替 '+names+' 登記 ':'已登記 ')+sessionLabel+' '+status,short:'✓ 已登記'+status};
+  registrationSave=attempt;choice='';if(reason)registrationReasonDraft=null;
+  render();toast('✓ 已儲存','ok');
+  registrationQueue=registrationQueue.then(async()=>{
+   try{
+    const res=await api('registerMany',{items,...extra},{keepalive:true});
+    const bad=(Array.isArray(res)?res:[]).filter(r=>!r.ok);
+    if(!Array.isArray(res)||bad.length)throw Error(Array.isArray(res)?bad.map(r=>(kids.find(k=>k.id===r.playerId)?.name||'')+(r.error?'（'+r.error+'）':'')).join('、'):'伺服器回應看不懂');
+    if(data===model)saveStateCache(model);
+   }catch(e){
+    try{await reloadState()}
+    catch{items.forEach((it,i)=>{const r=model.roster[it.sessionId]?.list.find(p=>p.id===it.playerId),b=before[i];
+     if(r&&b){updateRegistrationRoster(model,{...it,status:b.status||'尚未登記',note:b.note||''});r.status=b.status;r.late=b.late}})}
+    attempt.model=data;attempt.state='failed';attempt.short='沒有存到';
+    attempt.message='沒有存到：'+(e.message||'請再試一次')+'。畫面已改回原本的狀態，請再按一次';
+    toast('沒有存到，請再按一次','error');
+    if(view==='register'){if(registrationSave===attempt)restoreRegistrationDraft();render()}
+   }
+  });
+ };
  const stale=!!window.spartansStale;
  const leaveOpen=choice==='請假';
  const buttons=grid(2,
