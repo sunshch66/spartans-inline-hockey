@@ -220,7 +220,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 測試版版本標記：每批改版時，這裡和 test/version.json 一起改成新的批次號
-const TEST_BUILD='27';
+const TEST_BUILD='28';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -550,14 +550,26 @@ function announcementsPage(announcements=data.announcements){
  });
  return sec('球隊公告',canPost?btn('＋ 發公告',()=>openAdminCenter('球隊公告'),'primary full'):null,...(cards.length?cards:[txt('目前沒有公告')]));
 }
+// 第二十八版：賽事行程的比賽卡片，管理員指定的比賽寫已排幾人，不叫家長去報名
+function eventSignupText(c){
+ const g=(feeMemberData?.games||[]).find(x=>x.id===c.id)||(feeData?.games||[]).find(x=>x.id===c.id);
+ if(g?.mode==='管理員指定'){
+  const groups=(g.groups||[]).filter(x=>x.active!==false);
+  const n=gr=>g.assigned?((g.assigned.find(a=>a.groupId===gr.id)||{}).names||[]).length:(feeData?.regs||[]).filter(r=>r.gameId===g.id&&r.groupId===gr.id&&r.status==='已核准').length;
+  const parts=groups.map(gr=>{const k=n(gr);return gr.name+(k?' 已排 '+k+' 人':' 還沒排')});
+  return ['管理員指定',...parts].join('｜');
+ }
+ return c.signup?'報名中（到「報名專區」報名）':c.deadline?'報名已截止':'';
+}
 function eventsPage(games=data.sessions.filter(s=>s.type==='比賽')){
  // 訓練場次裡的比賽＋課程報名裡的比賽，一起依日期排
  const list=[...games.map(s=>({date:s.date,title:s.date+' '+s.slot,line:[s.time,s.location,s.note,s.status==='取消'?'已取消':''].filter(Boolean).join('｜')})),
-  ...((data&&data.courses)||[]).filter(c=>c.type==='比賽').map(c=>({date:c.date,title:c.date+' '+c.name,line:[c.location,c.signup?'報名中（到「報名專區」報名）':c.deadline?'報名已截止':''].filter(Boolean).join('｜')}))]
+  ...((data&&data.courses)||[]).filter(c=>c.type==='比賽').map(c=>({date:c.date,title:c.date+' '+c.name,line:[c.location,eventSignupText(c)].filter(Boolean).join('｜')}))]
   .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  // 第二十四批：杯賽只列自己小孩那組的場次，可以回出席／請假
  const cup=typeof cupMineCards==='function'&&data?.bound?.length?cupMineCards(feeMemberData):[];
- if(data?.bound?.length&&!feeMemberData&&!eventsPage.loading){eventsPage.loading=api('feeMine').then(d=>{feeMemberData=d;if(view==='events')render()}).catch(()=>{}).finally(()=>{eventsPage.loading=null})}
+ // 第二十八版：每次打開賽事行程都重抓一次自己小孩的報名和場次，資料有變才重畫
+ if(data?.bound?.length&&!eventsPage.loading&&Date.now()-(eventsPage.doneAt||0)>20000){const before=JSON.stringify(feeMemberData||null);eventsPage.loading=api('feeMine').then(d=>{feeMemberData=d;if(view==='events'&&JSON.stringify(d)!==before)render()}).catch(()=>{}).finally(()=>{eventsPage.loading=null;eventsPage.doneAt=Date.now()})}
  return sec('賽事行程',cup.length?el('h3',{text:'我的杯賽場次'}):null,...cup,cup.length&&list.length?el('h3',{text:'比賽'}):null,...(list.length?list.map(s=>div('card',el('h3',{text:s.title}),el('p',{text:s.line}))):cup.length?[]:[txt('近期沒有已公布的比賽')]),el('p',{},el('a',{href:'../#achievements',text:'查看歷年賽事成果'})));
 }
 // 家長綁定後一律可以幫小孩登記，不再分「僅查看」
