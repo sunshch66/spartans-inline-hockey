@@ -182,9 +182,9 @@ function markBusy(b){const kids=[...b.childNodes],was=b.disabled,w=b.style.minWi
  return()=>{if(!b.isConnected||!b.classList.contains('is-busy'))return;b.classList.remove('is-busy');b.removeAttribute('aria-busy');b.replaceChildren(...kids);b.disabled=was;b.style.minWidth=w}}
 // 第二十一批：連線最多等 45 秒；伺服器回應不正常或看不懂時，顯示清楚的原因
 const API_TIMEOUT_MS=45000;
-async function api(action,p={}){apiCount++;if(busy)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');
+async function api(action,p={},opt={}){apiCount++;if(busy)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');
  const ctl=typeof AbortController==='function'?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),API_TIMEOUT_MS):0;let res;
- try{res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p,...(previewAs()?{previewAs:previewAs()}:parentView()?{asParent:true}:{})}),...(ctl?{signal:ctl.signal}:{})})}
+ try{res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p,...(previewAs()?{previewAs:previewAs()}:parentView()?{asParent:true}:{})}),...(opt.keepalive?{keepalive:true}:{}),...(ctl?{signal:ctl.signal}:{})})}
  catch(e){throw Error(e&&e.name==='AbortError'?'連線超過 45 秒沒有回應。如果剛剛是儲存，請重新整理看看有沒有存到，再決定要不要重按':'網路連不上，請確認網路後再試一次')}
  finally{clearTimeout(timer)}
  if(!res.ok)throw Error('伺服器暫時有問題（代碼 '+res.status+'），請稍後再試一次');
@@ -220,7 +220,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 測試版版本標記：每批改版時，這裡和 test/version.json 一起改成新的批次號
-const TEST_BUILD='30';
+const TEST_BUILD='31';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -1465,9 +1465,11 @@ async function init(){
  try{
   await loadLineSdk();
   await liff.init({liffId:LIFF_ID});
-  if(await checkNewBuild())return;
+  // 第二十九批：檢查新版和讀資料同時進行，不再一個等一個
+  const newBuild=checkNewBuild();
   const useLineTest=requestedLineTest||isLineMobileTestRoute(location.search);
   if(!liff.isLoggedIn()){
+   if(await newBuild)return;
    const redirectUri=location.href;
    liff.login({redirectUri});
    return;
@@ -1485,7 +1487,9 @@ async function init(){
   const cached=stateCacheKey?readStateCache():null;
   if(cached){data=cached;prepareData();pickView();setStale(true);render()}
   else msg('正在載入球隊資料…');
-  await refresh();
+  const loading=refresh();
+  if(await newBuild){loading.catch(()=>{});return}
+  await loading;
   // 載入中如果已經點到別頁（例如管理中心），就留在那一頁，不要跳回原本的入口頁
   if(cached&&userNavigated)return;
   pickView();
