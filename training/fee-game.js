@@ -28,7 +28,7 @@ function feeLoad(){
  if(feeLoading)return;
  feeLoading=api('feeAdmin').then(d=>{const changed=JSON.stringify(d)!==JSON.stringify(feeData);feeData=d;return changed})
   .catch(e=>{if(!feeData||feeData.error){feeData={error:e.message};return true}msg(e.message,true);return false})
-  .then(changed=>{feeLoading=null;if(changed&&view==='admin'&&['收費管理','課程報名','報名管理'].includes(module))render()});
+  .then(changed=>{feeLoading=null;if(changed&&((view==='admin'&&['收費管理','課程報名','報名管理'].includes(module))||view==='events'))render()});
 }
 function feeEnter(){if(feeStale||!feeData||feeData.error){feeStale=false;if(feeData?.error)feeData=null;feeLoad()}}
 function feePlayerName(id){const p=feeData?.players.find(x=>x.id===id);return p?(p.number?'#'+p.number+' ':'')+p.name:id}
