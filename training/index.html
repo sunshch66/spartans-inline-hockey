@@ -151,7 +151,7 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
 .title-count{display:block;font-weight:400;color:var(--muted);margin:-6px 0 10px}.title-count.over{color:var(--red);font-weight:700}button.delete-session{color:var(--red);border-color:var(--red);background:#fff}
-</style><link rel="stylesheet" href="home-overview.css?v=33"><link rel="stylesheet" href="fee-game.css?v=7"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><div class="header-actions"><div class="header-row"><button id="parent-view" type="button" hidden>家長視角</button><button id="week-overview" type="button" hidden>本週總覽</button></div><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=18"></script><script src="training-registration.js?v=15"></script><script src="training-roster.js?v=17"></script><script src="fee-game.js?v=7"></script><script src="team-handbook.js?v=1"></script><script src="team-board.js?v=3"></script><script src="role-perm.js?v=2"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=34"><link rel="stylesheet" href="fee-game.css?v=7"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><div class="header-actions"><div class="header-row"><button id="parent-view" type="button" hidden>家長視角</button><button id="week-overview" type="button" hidden>本週總覽</button></div><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="training-registration.js?v=15"></script><script src="training-roster.js?v=17"></script><script src="fee-game.js?v=7"></script><script src="team-handbook.js?v=1"></script><script src="team-board.js?v=3"></script><script src="role-perm.js?v=2"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -220,7 +220,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='25';
+const TEST_BUILD='27';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -346,20 +346,20 @@ function memberTabs(){
   feeAdmin:{label:'收費管理',icon:'fees',run:()=>openAdminCenter('收費管理'),active:mod==='收費管理'},
   hub:{label:'管理中心',icon:'hub',run:()=>openAdminCenter(),active:view==='attendance-admin'||(view==='admin'&&!['場次管理','收費管理'].includes(mod))}
  };
- const keys={
-  admin:['home','roster','sessions','feeAdmin','hub'],
-  coach:['home','rollcall','roster','games','service'],
-  staff:['home','roster','announce','games','service'],
-  member:['home','register','events','fees','service'],
-  general:['home','courses','events','fees','service'],
-  visitor:['home','courses','trial','intro','contactUs'],
-  finance:['home','register','feeAdmin','hub','service'],
-  financeGeneral:['home','courses','feeAdmin','hub','service'],
-  financeOnly:['home','feeAdmin','hub','service']
- }[kind]||['home','service'];
- // 第十七批：角色與權限關掉的功能，底部不放按鈕
- const off={sessions:!hasPerm('場次管理'),feeAdmin:!hasPerm('收費管理'),rollcall:!hasPerm('點名管理')};
- return keys.filter(k=>!off[k]).map(k=>T[k]);
+ // 第二十五批：所有身分統一五格（首頁、公告、訓練登記、賽事行程、球隊服務）；管理、點名、費用都從球隊服務或球員卡進
+ T.register.run=()=>showMemberPage(registerRoute(kind));
+ T.register.active=view===registerRoute(kind)||['register','roster','attendance-admin'].includes(view);
+ T.announce.active=view==='announcements';
+ T.events.active=view==='events';
+ T.service.active=!T.register.active&&['public','handbook','bind','family','card','fees','courses','games','coach','trial','admin'].includes(view);
+ return ['home','announce','register','events','service'].map(k=>T[k]);
+}
+// 底部「訓練登記」這一格要開哪一頁：有小孩就登記；一般球員看課程；沒有小孩的管理員看點名、教練工作人員看出席名單；訪客預約試訓
+function registerRoute(kind){
+ if(data.bound.length)return generalOnlyBound()?'courses':'register';
+ if(data.admin||(hasPerm('點名管理')&&isManager()))return 'attendance-admin';
+ if(data.coach||data.staff)return 'roster';
+ return kind==='visitor'&&!data.finance?'trial':'bind';
 }
 // 第十五批：官網、官方 LINE 這類外部連結，在 LINE 裡用 LINE 自己開，不離開球隊服務
 function openOutside(url){
@@ -538,7 +538,15 @@ function form(title,fields,action,extra=()=>({}),label='確認儲存'){const pan
 function announcementsPage(announcements=data.announcements){
  // 第十五批：領隊的「公告」＝看全部公告＋上方發公告按鈕
  const canPost=!!(data&&hasPerm('球隊公告')&&announcements===data.announcements);
- const cards=[...announcements].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(x=>div('card',el('h3',{text:annTitle(x)}),x.date?el('small',{class:'muted',text:String(x.date).slice(0,10)}):null,el('p',{text:x.body})));
+ // 第二十五批：每則預設攤開，框右邊小箭頭收起；收起後點標題再攤開
+ const cards=[...announcements].sort((a,b)=>(b.important?1:0)-(a.important?1:0)||String(b.date||'').localeCompare(String(a.date||''))).map(x=>{
+  const box=div('card ann-card'+(x.important?' important':''));
+  const head=el('button',{type:'button',class:'ann-head','aria-expanded':'true',click:()=>fold(false)},el('h3',{},x.important?txt('重要','news-tag'):null,annTitle(x)),x.date?el('small',{class:'muted',text:String(x.date).slice(0,10)}):null);
+  const arrow=collapseArrow(()=>fold(true));arrow.classList.add('ann-arrow');
+  const fold=shut=>{if(!shut&&!box.classList.contains('folded'))return;box.classList.toggle('folded',shut);head.setAttribute('aria-expanded',String(!shut));arrow.hidden=shut};
+  box.append(head,arrow,el('p',{class:'ann-body',text:x.body}));
+  return box;
+ });
  return sec('球隊公告',canPost?btn('＋ 發公告',()=>openAdminCenter('球隊公告'),'primary full'):null,...(cards.length?cards:[txt('目前沒有公告')]));
 }
 function eventsPage(games=data.sessions.filter(s=>s.type==='比賽')){
@@ -614,66 +622,83 @@ function serviceRow(icon,label,note,run,href){
  return href?el('a',{class:'service-row',href,target:'_blank',rel:'noopener'},...inner):el('button',{type:'button',class:'service-row',click:run},...inner);
 }
 // 球隊服務：只放要辦的事
+// 第二十五批：球員卡、公告、賽事行程已經在首頁和底部，這裡不再重複；各身分的管理功能放最上面
 function servicePage(){
- const bound=data.bound.length>0;
+ const bound=data.bound.length>0,visitor=!bound&&!data.admin&&!data.coach&&!data.staff;
  const rows=[];
- // 第十七批：不是管理員、但角色與權限有開管理功能的人（財務、比照管理員的領隊），從這裡進管理中心
- if(extraManager())rows.push(serviceRow('🛠️','管理中心','開放給你的管理功能',()=>openAdminCenter()));
- // 第十五批：一般球員只放課程資訊、球隊公告、聯絡球隊、我的資料（沒有請假、家庭綁定、比賽報名）
- if(bound&&generalOnlyBound()&&!data.admin&&!data.coach&&!data.staff){
-  rows.push(serviceRow('📅','課程資訊','課程和比賽、報名進度',()=>showMemberPage('courses')));
-  rows.push(serviceRow('📣','球隊公告','',()=>showMemberPage('announcements')));
-  rows.push(serviceRow('💬','聯絡球隊','開啟球隊官方 LINE',null,OA_CHAT));
-  rows.push(serviceRow('🪪','我的資料','球員資料、未繳、報名',()=>showMemberPage('card')));
-  return sec('球隊服務',div('service-rows',...rows));
+ if(data.admin||extraManager()){
+  if(hasPerm('場次管理'))rows.push(serviceRow('📅','場次管理','開場次、停練、改時間',()=>openAdminCenter('場次管理')));
+  if(hasPerm('收費管理'))rows.push(serviceRow('💰','收費管理','收費標準、繳費紀錄',()=>openAdminCenter('收費管理')));
+  rows.push(serviceRow('🛠️','管理中心',data.admin?'報名管理、審核、名冊等其他管理功能':'開放給你的管理功能',()=>openAdminCenter()));
  }
- // 第十六批：球員和家長的順序＝球員卡、球隊公告、賽事行程、家庭綁定、球隊手冊、球隊官網、聯絡管理員
- if(bound)rows.push(serviceRow('🪪','球員卡','球員資料、未繳、報名、出席紀錄',()=>showMemberPage('card')));
+ if(data.coach&&hasPerm('點名管理'))rows.push(serviceRow('✅','點名','訓練當天點名',()=>showMemberPage('coach')));
+ if((data.coach||data.staff)&&!data.admin)rows.push(serviceRow('🏆','比賽報名','各場比賽的報名名單',()=>showMemberPage('games')));
+ rows.push(serviceRow('📝',visitor?'課程資訊':'報名專區',visitor?'課程和比賽介紹':'課程、比賽、活動報名',()=>showMemberPage('courses')));
+ if(bound&&!generalOnlyBound())rows.push(serviceRow('📋','出席紀錄','本月、上月、近三個月',()=>showMemberPage('card')));
+ if(visitor&&!data.finance)rows.push(serviceRow('🏒','預約試訓','填試訓申請、看申請進度',()=>showMemberPage('trial')));
  if(!bound)rows.push(serviceRow('🔗','隊員綁定','球員本人或家長綁定後才能登記訓練',()=>showMemberPage('bind')));
- if(!bound&&!data.admin&&!data.coach&&!data.staff&&!data.finance)rows.push(serviceRow('🏒','預約試訓','填試訓申請、看申請進度',()=>showMemberPage('trial')));
- rows.push(serviceRow('📣','球隊公告','',()=>showMemberPage('announcements')));
- rows.push(serviceRow('🏆','賽事行程','接下來的比賽',()=>showMemberPage('events')));
- if(bound&&data.family)rows.push(serviceRow('👨‍👩‍👧','家庭綁定','家長綁定孩子、看申請進度',()=>showMemberPage('bind')));
+ else if(data.family)rows.push(serviceRow('👨‍👩‍👧','家庭綁定','家長綁定孩子、看申請進度',()=>showMemberPage('bind')));
  rows.push(serviceRow('📘','球隊手冊','隊規與收費規定',()=>showMemberPage('handbook')));
  rows.push(serviceRow('🌐','球隊官網','球隊介紹、賽事成果',null,TEAM_SITE));
  rows.push(serviceRow('💬','聯絡管理員','開啟球隊官方 LINE',null,OA_CHAT));
  return sec('球隊服務',div('service-rows',...rows));
 }
-// 球員卡：身分資料＋一行摘要（點了到我的費用、課程報名）；出席紀錄只放這裡
-// 第十六批：首頁也放同一張球員卡；底部沒有「訓練登記」的身分（管理員、教練、領隊），卡上多一個「訓練登記」按鈕
-function playerCardSection(home=false){
- const lines=new Map();
- const tabs=memberTabs();
- const needReg=home&&!tabs.some(t=>t.label==='訓練登記');
+// 第二十五批：首頁＝球員卡。每位球員一張，列訓練、報名、費用、比賽四行，每行右邊小箭頭進對應的頁面
+// 費用那行只列自己綁定的孩子（教練、領隊、球隊管理有綁孩子也看得到自己孩子的費用，看不到全隊）
+const canSeeFees=()=>!!(data&&data.bound&&data.bound.length);
+function cardRow(label,value,run,tone=''){
+ const inner=[el('span',{class:'card-row-label',text:label}),el('span',{class:'card-row-value'+(tone?' '+tone:'')},value),run?el('span',{class:'card-row-go','aria-hidden':'true',text:'›'}):el('span')];
+ return run?el('button',{type:'button',class:'card-row',click:run},...inner):div('card-row is-plain',...inner);
+}
+function cardTraining(child){
+ if(catName(child.category)==='一般球員')return cardRow('訓練','一般球員不用登記例行訓練',null,'muted');
+ const t=todayTaipei();
+ const list=data.sessions.filter(s=>s.date>=t&&s.type!=='比賽'&&s.status!=='取消'&&currentRecord(s.id,child.id));
+ const next=list[0];
+ if(!next)return cardRow('訓練','近期沒有可登記的訓練',()=>openChildRegistration(child),'muted');
+ const st=currentRecord(next.id,child.id)?.status||'尚未登記';
+ const todo=list.filter(s=>!s.closed&&(currentRecord(s.id,child.id)?.status||'尚未登記')==='尚未登記').length;
+ return cardRow('訓練',[next.date.slice(5)+'（'+'日一二三四五六'[new Date(next.date.replaceAll('/','-')+'T12:00:00Z').getUTCDay()]+'）'+(next.slot==='早上'?'上午':next.slot)+'・'+st,
+  todo?el('small',{class:'card-row-note',text:'還有 '+todo+' 場未登記'}):null],()=>openChildRegistration(child),st==='尚未登記'?'pending':'');
+}
+function cardGame(child,fee){
+ const t=todayTaipei();
+ const cup=((fee&&fee.matches)||[]).filter(m=>m.date>=t&&(m.players||[]).includes(child.id)).sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')))[0];
+ if(cup)return cardRow('比賽',cup.date.slice(5)+(cup.time?' '+cup.time:'')+'　'+(cup.game||cup.teams||''),()=>showMemberPage('events'));
+ const g=data.sessions.find(s=>s.type==='比賽'&&s.status!=='取消'&&s.date>=t);
+ if(g)return cardRow('比賽',g.date.slice(5)+' '+(g.note||g.time||'比賽'),()=>showMemberPage('events'));
+ return cardRow('比賽','近期沒有比賽',()=>showMemberPage('events'),'muted');
+}
+function playerCardSection(){
+ const fees=canSeeFees();
+ const boxes=new Map();
  const cards=data.bound.map(child=>{
-  const line=div('card-line');lines.set(child.id,line);
-  const canTrain=needReg&&catName(child.category)!=='一般球員';
+  const rows=div('card-rows');boxes.set(child.id,rows);
   return div('player-card',
    div('player-card-head',div('service-player-number',txt(child.number||'—')),
     div('service-player-info',el('strong',{class:'service-player-name',text:child.name}),
      el('small',{text:[child.group,child.position,catName(child.category)].filter(Boolean).join('・')}))),
-   line,
-   canTrain?btn('訓練登記',()=>openChildRegistration(child),'primary full card-register'):null);
+   rows);
  });
  const fill=fee=>data.bound.forEach(child=>{
-  const line=lines.get(child.id);if(!line)return;
-  if(!fee){line.replaceChildren(el('small',{class:'muted',text:'正在載入…'}));return}
-  const dt=feeDueText((fee.charges||[]).filter(c=>c.playerId===child.id)),due=dt.due;
-  const regs=(fee.regs||[]).filter(r=>r.playerId===child.id&&['待審核','已核准'].includes(r.status)).length;
-  line.replaceChildren(
-   el('button',{type:'button',class:'card-link'+(due?' due':''),click:()=>showMemberPage('fees')},dt.clear?'費用都繳清了':dt.text,el('span',{'aria-hidden':'true',text:' ›'})),
-   el('button',{type:'button',class:'card-link',click:()=>showMemberPage('courses')},regs?'報名 '+regs+' 項':'報名專區',el('span',{'aria-hidden':'true',text:' ›'})));
+  const rows=boxes.get(child.id);if(!rows)return;
+  const wait=label=>cardRow(label,'正在載入…',null,'muted');
+  let reg=wait('報名'),money=fees?wait('費用'):null;
+  if(fee){
+   const mine=(fee.regs||[]).filter(r=>r.playerId===child.id&&['待審核','已核准'].includes(r.status)),n=mine.length,pend=mine.filter(r=>r.status==='待審核').length;
+   reg=cardRow('報名',n?n+' 項'+(pend?'，'+pend+' 項待審核':'，都已核准'):'還沒有報名',()=>showMemberPage('courses'),pend?'pending':n?'':'muted');
+   if(fees){const dt=feeDueText((fee.charges||[]).filter(c=>c.playerId===child.id));money=cardRow('費用',dt.clear?'費用都繳清了':dt.text,()=>showMemberPage('fees'),dt.due?'due':'')}
+  }
+  rows.replaceChildren(...[cardTraining(child),reg,money,cardGame(child,fee)].filter(Boolean));
  });
- const card=sec(data.bound.length>1?'我的球員卡（'+data.bound.length+' 位）':'我的球員卡',div('service-players',...cards),
-  null);
+ const card=sec(data.bound.length>1?'我的球員卡（'+data.bound.length+' 位）':'我的球員卡',div('service-players',...cards));
  fill(feeMemberData);
- api('feeMine').then(d=>{feeMemberData=d;if(card.isConnected)fill(d)}).catch(()=>{if(card.isConnected)lines.forEach(line=>line.replaceChildren())});
+ api('feeMine').then(d=>{feeMemberData=d;if(card.isConnected)fill(d)}).catch(()=>{if(card.isConnected)fill({regs:[],charges:[],matches:[]})});
  return card;
 }
-// 第十六批：首頁最上面的球員卡；還沒綁定的訪客顯示「去綁定球員」
+// 第十六批：首頁最上面的球員卡；還沒綁定球員的顯示「去綁定球員」（第二十五批：各身分一樣）
 function homePlayerCards(){
- if(data.bound.length)return playerCardSection(true);
- if(data.admin||data.coach||data.staff)return null;
+ if(data.bound.length)return playerCardSection();
  return sec('球員卡',emptyState('🪪','還沒有綁定球員'),btn('去綁定球員',()=>showMemberPage('bind'),'primary full'));
 }
 // 直接打開某個孩子的訓練登記（管理員等底部沒有訓練登記的人用）
@@ -686,8 +711,9 @@ function openChildRegistration(child){
  showMemberPage('register');
 }
 function cardPage(){
- if(!data.bound.length)return div('',sec('球員卡',emptyState('🪪','還沒有綁定球員'),btn('去綁定球員',()=>showMemberPage('bind'),'primary full')));
- return div('member-service',playerCardSection(false),generalOnlyBound()?null:attendanceHistory());
+ if(!data.bound.length)return div('',sec('出席紀錄',emptyState('🪪','還沒有綁定球員'),btn('去綁定球員',()=>showMemberPage('bind'),'primary full')));
+ // 第二十五批：球員卡在首頁；這裡只放出席紀錄
+ return div('member-service',attendanceHistory());
 }
 function attendanceHistory(){
  const ranges=[['month','本月'],['last','上月'],['season','近三個月']];
