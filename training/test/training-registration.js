@@ -179,6 +179,8 @@ function reg(){
   ...['尚未登記','出席','請假'].map(status=>{const n=now.filter(x=>x===status).length;
    return el('span',{class:'legend-item'+(n?' is-now':''),...(n?{'aria-current':'true'}:{})},dotFor(status),(status==='尚未登記'?'未登記':status)+(n&&all.length>1?' '+n:''))})),
   registrationSlotCards(sessions,familyMember,saving));
+ // 第二十七批：教練在自己小孩的訓練登記裡，選到的那一場旁邊可以直接點名
+ if(session&&session.status!=='取消'&&data.coach&&hasPerm('點名管理'))block.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'full roll-call-go'));
  if(!session||!child)return root;
  if(session.status==='取消'){block.append(stopSessionCard(session));return root}
  const sessionLabel=session.date.slice(5)+' '+session.slot;
