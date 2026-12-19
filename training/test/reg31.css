@@ -139,3 +139,4 @@
 .registration-screen.r31 > section.registration-block{flex:0 0 auto!important;display:grid!important;grid-template-columns:minmax(0,1fr);gap:10px;justify-content:stretch!important;align-content:start}
 .registration-screen.r31{gap:10px}
 .registration-screen.r31 .training-slot{min-height:0!important}
+.registration-screen.r31 > *{margin-top:0!important;margin-bottom:0!important}
