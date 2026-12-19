@@ -140,3 +140,33 @@
 .registration-screen.r31{gap:10px}
 .registration-screen.r31 .training-slot{min-height:0!important}
 .registration-screen.r31 > *{margin-top:0!important;margin-bottom:0!important}
+/* 第三十六批：一次一張場次卡片，左右滑換場；✓ ✗ 在卡片裡 */
+.r36-track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:0}
+.r36-track::-webkit-scrollbar{display:none}
+.r36-slide{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always;padding:0 1px;box-sizing:border-box}
+.r36-card{display:grid;gap:6px;padding:12px;border:2px solid #304237;border-radius:14px;background:#1b2821;font-size:16px;line-height:1.35}
+.r36-card.is-current{border-color:#f5c542;background:#262414}
+.r36-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+.r36-date{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.r36-date.is-holiday{color:#ff8884}
+.r36-slot{font-size:20px}
+.r36-head .training-item{font-size:15px}
+.r36-card .training-icon-line{font-size:16px}
+.r36-note{white-space:pre-wrap;font-size:15px}
+.r36-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #3a4a40;padding-top:6px}
+.r36-kids{display:flex;flex-wrap:wrap;gap:6px 10px}
+.r36-kids .training-attendance{display:inline-flex;align-items:center;gap:4px}
+.r36-count{font-size:13px;color:var(--overview-muted,#c9d7ce);white-space:nowrap}
+.r36-act{display:grid;gap:6px}
+.r36-for{margin:0;font-size:13px;font-weight:800;color:#f5c542}
+.r36-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.r36-btn{min-height:48px;font-size:18px;font-weight:900;border-radius:12px;background:#26352c!important;border:2px solid #657e70!important;color:#c9d7ce!important;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.r36-btn.is-yes.is-on{background:#45cf81!important;border-color:#45cf81!important;color:#0d2417!important}
+.r36-btn.is-no.is-on{background:#c8342e!important;border-color:#c8342e!important;color:#fff!important}
+.r36-btn:disabled{opacity:.4}
+.r36-btn.is-on:disabled{opacity:.8}
+.r36-hint{margin:0;font-size:13px;color:#ffb3ad}
+.r36-card .stop-card{margin:0}
+.r36-dots{display:flex;justify-content:center;gap:10px}
+.r36-dot{width:12px;height:12px;min-height:0!important;padding:0!important;border-radius:50%;background:transparent!important;border:2px solid #a8b2af!important}
+.r36-dot.is-on{background:#f5c542!important;border-color:#f5c542!important}
