@@ -187,18 +187,16 @@ function regCan(session,kidId=player){
  if(!session.closed)return {attend:true,leave:true,record:r};
  return {attend:false,leave:!!session.late,record:r,lateOnly:!!session.late};
 }
+// 第三十四批：日期列和月曆同一套記號（目前這個孩子，一場一個）
 function regDots(date){
- const kids=data.bound.length>1?data.bound:data.bound.filter(k=>k.id===player);
  const ss=regSessionsForDay(date);
- return el('span',{class:'date-dots r31-dots','aria-hidden':'true'},...kids.map(k=>el('span',{class:'r31-dot-group'+(k.id===player?' is-me':'')},
-  ...ss.map(s=>{const st=registrationState(s,regRecord(s.id,k.id));
-   return el('span',{class:'date-dot '+({出席:'attendance-yes',請假:'attendance-leave',尚未登記:'attendance-pending'}[st]||'attendance-na')})}))));
+ return el('span',{class:'r34-marks r32-marks'+(ss.length>2?' n3':''),'aria-hidden':'true'},...regCalMarks(ss));
 }
 function regDateStrip(saving){
  const ds=regDates(),td=todayTaipei();
  const strip=el('div',{class:'r31-strip',role:'group','aria-label':'選擇日期（左右滑動）'},...ds.map(date=>{
   const weekday='日一二三四五六'[trainingWeekday(date)];
-  return el('button',{type:'button',class:'training-date r31-date'+(date===day?' selected':''),'aria-pressed':String(date===day),disabled:saving,
+  return el('button',{type:'button',class:'training-date r31-date'+(date===day?' selected':'')+(isTrainingHoliday(date)?' is-holiday':''),'aria-pressed':String(date===day),disabled:saving,
    'aria-label':date+' 星期'+weekday,click:()=>{day=date;slot=regSessionsForDay(date)[0]?.id||'';regNoteDraft=null;regNoteReset();render()}},
    el('span',{class:'date-label'},date.slice(5),el('span',{class:isTrainingHoliday(date)?'date-holiday':''},'（',el('b',{class:'date-weekday',text:weekday}),'）')),
    regDots(date));
@@ -306,9 +304,7 @@ function reg(){
  if(regCal.open){block.append(regCalendar(saving));return root}
  block.append(regDateStrip(saving));
  if(!sessions.length){block.append(txt(Object.keys(regStore().loading).length?'載入中…':'目前沒有場次'));return root}
- block.append(el('p',{class:'training-status-note date-legend'},
-  ...['尚未登記','出席','請假'].map(st=>el('span',{class:'legend-item'},dotFor(st),st==='尚未登記'?'未登記':st))),
-  registrationSlotCards(sessions,familyMember,saving));
+ block.append(registrationSlotCards(sessions,familyMember,saving));
  if(session&&session.status!=='取消'&&data.coach&&hasPerm('點名管理'))block.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'full roll-call-go'));
  if(!session||!child)return root;
  // 第三十三批：本頁和多選月曆同一套，選好的那天一行「早上 ✓ ✗｜下午 ✓ ✗」，按了就存
@@ -326,7 +322,7 @@ function reg(){
  }
  const allStop=ss.length&&ss.every(s=>s.status==='取消');
  block.append(el('div',{class:'registration-form r33-form'},title,regCalStatus(),regDayRow(day),
-  ss.some(s=>regCan(s).leave)?regCalNote():null,reason,
+  reason,
   !anyCan&&!allStop?div('hint',ss.some(s=>regCan(s).record)?'已截止，請聯絡管理員':'這個孩子不能登記這天的場次'):null));
  if(session.status==='取消')block.append(stopSessionCard(session));
  const peek=registrationRosterPeek(session);
@@ -420,7 +416,7 @@ function regCalendar(saving){
    'aria-label':d+(ss.length?'，'+ss.map(s=>s.slot+' '+(s.status==='取消'?'停練':regCalShown(s))).join('，'):'，沒有場次'),
    click:()=>{regCal.sel=picked?regCal.sel.filter(x=>x!==d):[...regCal.sel,d].sort();render()}},
    el('span',{class:'r32-num'+(isTrainingHoliday(d)?' is-holiday':''),text:String(Number(d.slice(8)))}),
-   ss.length?el('span',{class:'r32-marks','aria-hidden':'true'},...regCalMarks(ss)):null);
+   ss.length?el('span',{class:'r32-marks'+(ss.length>2?' n3':''),'aria-hidden':'true'},...regCalMarks(ss)):null);
   grid7.append(cell);
  });
  wrap.append(grid7,el('p',{class:'r31-cal-legend r32-legend'},
@@ -450,16 +446,13 @@ function regDayRow(d){
  const ss=regSessionsForDay(d);
  const w='日一二三四五六'[trainingWeekday(d)];
  return div('r32-row',
-  el('div',{class:'r32-date'},el('strong',{text:d.slice(5)}),el('small',{class:isTrainingHoliday(d)?'is-holiday':'',text:'（'+w+'）'})),
+  el('div',{class:'r32-date'+(isTrainingHoliday(d)?' is-holiday':'')},el('strong',{text:d.slice(5)}),el('small',{class:isTrainingHoliday(d)?'is-holiday':'',text:'（'+w+'）'})),
   ss.length?el('div',{class:'r32-slots n'+Math.min(ss.length,3),style:'--n:'+ss.length},...ss.map(regCalSlot)):el('span',{class:'muted',text:'這天沒有場次'}));
 }
 function regCalStatus(){
  const msg=regCal.msg;
  return msg?el('p',{class:'r31-status '+(msg.state==='saved'?'is-saved':msg.state==='failed'?'is-failed':'is-saving'),role:msg.state==='failed'?'alert':'status'},
   msg.state==='saving'?el('span',{class:'btn-spinner','aria-hidden':'true'}):null,msg.text):el('p',{class:'r31-status r31-empty','aria-hidden':'true'});
-}
-function regCalNote(){
- return el('input',{type:'text',class:'r31-note',maxlength:'200',value:regCal.note,placeholder:'請假原因（選填，想寫再寫；改原因再按一次 ✗）','aria-label':'請假原因（選填）',input:e=>{regCal.note=e.target.value;regCal.noteSet=true}});
 }
 function regCalList(){
  const kid=data.bound.find(k=>k.id===player);
@@ -468,6 +461,5 @@ function regCalList(){
  if(data.bound.length>1&&kid)box.append(el('p',{class:'r32-for',text:'替 '+kid.name+' 登記'}));
  box.append(div('r32-head',el('span',{text:'日期'}),el('span',{text:'✓ 出席　✗ 請假'})));
  regCal.sel.forEach(d=>box.append(regDayRow(d)));
- if(regCal.sel.some(d=>regSessionsForDay(d).some(s=>regCan(s).leave)))box.append(regCalNote());
  return box;
 }
