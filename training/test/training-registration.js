@@ -31,7 +31,8 @@ let registrationKids=[];
 let registrationQueue=Promise.resolve();
 let regNoteDraft=null;
 let regStripScroll=0;
-let regCal={open:false,month:'',day:'',multi:false,sel:[],off:[]};
+let regCal={open:false,month:'',sel:[],q:{},busy:{},sending:false,msg:null,note:'',key:''};
+let regCalTimer=0;
 let regMore={key:'',sessions:[],roster:{},loaded:[],loading:{},ahead:'',ended:false,months:{}};
 function regKey(){return (typeof stateCacheKey==='string'?stateCacheKey:'')+'|'+todayTaipei()}
 function regStore(){if(regMore.key!==regKey())regMore={key:regKey(),sessions:[],roster:{},loaded:[],loading:{},ahead:'',ended:false,months:{}};return regMore}
@@ -200,7 +201,7 @@ function regDateStrip(saving){
    el('span',{class:'date-label'},date.slice(5),el('span',{class:isTrainingHoliday(date)?'date-holiday':''},'（',el('b',{class:'date-weekday',text:weekday}),'）')),
    regDots(date));
  }));
- const today=el('button',{type:'button',class:'r31-today',hidden:true,text:'今天',click:()=>{strip.scrollTo({left:0,behavior:'smooth'});const first=ds[0];if(first){day=first;slot=regSessionsForDay(first)[0]?.id||'';regNoteDraft=null;regStripScroll=0;render()}}});
+ const today=el('button',{type:'button',class:'r31-today',hidden:true,text:'‹ 回今天','aria-label':'回到今天',click:()=>{strip.scrollTo({left:0,behavior:'smooth'});const first=ds[0];if(first){day=first;slot=regSessionsForDay(first)[0]?.id||'';regNoteDraft=null;regStripScroll=0;render()}}});
  today.hidden=true;
  const sync=()=>{regStripScroll=strip.scrollLeft;today.hidden=strip.scrollLeft<40;if(strip.scrollLeft>0&&strip.scrollWidth>strip.clientWidth&&strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-60)regLoadMore()};
  strip.addEventListener('scroll',sync,{passive:true});
@@ -215,7 +216,7 @@ function regKidSwitch(saving){
  if(data.bound.length<2)return null;
  return el('div',{class:'player-strip registration-kids r31-kids',role:'group','aria-label':'選擇要登記的孩子'},
   ...data.bound.map(p=>el('button',{type:'button',class:p.id===player?'selected':'','aria-pressed':String(p.id===player),disabled:saving,text:p.name,
-   click:()=>{if(p.id===player)return;player=p.id;regNoteDraft=null;registrationSave=null;regCal.sel=[];regCal.off=[];render()}})));
+   click:()=>{if(p.id===player)return;player=p.id;regNoteDraft=null;registrationSave=null;render()}})));
 }
 // ---- 送出（等後端確認才算存好）----
 function regSaving(){return registrationSave?.model===data&&registrationSave.state==='saving'}
@@ -282,6 +283,7 @@ function regNoteBox(session,saving,noteKey){
 }
 function reg(){
  regStore();regEnsureAhead();
+ if(regCal.key!==regKey()){regCal.key=regKey();regCal.sel=[];regCal.msg=null;regCal.note=''}
  if(!data.bound.some(k=>k.id===player))player=data.bound[0]?.id||'';
  const ds=regDates();
  if(!ds.includes(day))day=ds[0]||'';
@@ -296,7 +298,7 @@ function reg(){
  const head=div('registration-schedule-heading',
   el('h2',{text:'近期訓練'}),
   el('span',{class:'r31-head-right'},deadline?el('span',{class:'deadline-note'},deadline+' 截止'):null,
-   btn(regCal.open?'關閉月曆':'多選',()=>{regCal.open=!regCal.open;if(regCal.open){regCal.month=(day||todayTaipei()).slice(0,7);regCal.day=day||'';regCal.multi=false;regCal.sel=[];regCal.off=[]}render()},'r31-cal-toggle'+(regCal.open?' is-on':''),saving)));
+   btn(regCal.open?'✕ 關閉月曆':'多選',()=>{regCal.open=!regCal.open;if(regCal.open){regCal.month=(day||todayTaipei()).slice(0,7);regCal.sel=day&&regSessionsForDay(day).length?[day]:[];regCal.msg=null}else regCalFlushNow();render()},'r31-cal-toggle'+(regCal.open?' is-on':''),saving)));
  const block=el('section',{class:'registration-schedule registration-block'},head,regKidSwitch(saving));
  root.append(block);
  if(regCal.open){block.append(regCalendar(saving));return root}
@@ -328,7 +330,7 @@ function reg(){
  if(peek)root.append(peek);
  return root;
 }
-// ---- 月曆（多選）----
+// ---- 月曆：點日子加到下面的列表，每一列直接按 ✓ 出席、✗ 請假（第三十二批）----
 function regMonthDays(ym){
  const [y,m]=ym.split('/').map(Number);
  const first=new Date(Date.UTC(y,m-1,1)),days=new Date(Date.UTC(y,m,0)).getUTCDate();
@@ -347,90 +349,114 @@ function regMonthLoad(ym){
  if(from>to){m.months[ym]='done';return Promise.resolve(false)}
  return regLoad(from,to).then(x=>{m.months[ym]='done';return x},e=>{m.months[ym]='error';throw e});
 }
-function regSelectable(s){const c=regCan(s);return c.attend||c.leave}
+// 畫面上顯示的狀態：還沒送出或正在存的，先顯示按下去的那個
+function regCalShown(s,pid=player){const k=s.id+'|'+pid;return regCal.q[k]?.status||regCal.busy[k]||registrationState(s,regRecord(s.id,pid))}
+function regCalTap(s,st){
+ const c=regCan(s);if(st==='出席'?!c.attend:!c.leave)return;
+ const k=s.id+'|'+player;
+ if(regCalShown(s)===st)return;
+ if(registrationState(s,c.record)===st&&!regCal.busy[k]){delete regCal.q[k]}
+ else regCal.q[k]={sessionId:s.id,playerId:player,status:st};
+ regCal.msg={state:'saving',text:'儲存中…'};
+ clearTimeout(regCalTimer);regCalTimer=setTimeout(regCalFlush,500);
+ if(!Object.keys(regCal.q).length&&!regCal.sending)regCal.msg=null;
+ render();
+}
+function regCalFlushNow(){clearTimeout(regCalTimer);regCalFlush()}
+async function regCalFlush(){
+ if(regCal.sending||!Object.keys(regCal.q).length)return;
+ const model=data;
+ const items=Object.values(regCal.q).map(it=>{const rec=regRecord(it.sessionId,it.playerId);
+  return {...it,note:it.status==='請假'?(regCal.note.trim()||rec?.note||''):(rec?.note||'')}});
+ regCal.q={};items.forEach(it=>{regCal.busy[it.sessionId+'|'+it.playerId]=it.status});
+ regCal.sending=true;regCal.msg={state:'saving',text:'儲存中…'};
+ if(view==='register')render();
+ const bad=[];let ok=0;
+ const name=it=>{const s=regSessionsAll().find(x=>x.id===it.sessionId);return (s?.date||'').slice(5)+' '+(s?.slot||'')};
+ for(let i=0;i<items.length;i+=20){
+  const part=items.slice(i,i+20);
+  try{
+   const res=await api('registerMany',{items:part,...regExtra()},{keepalive:true});
+   if(!Array.isArray(res))throw Error('伺服器回應看不懂');
+   res.forEach((r,j)=>{const it=part[j];if(r&&r.ok){regApply(it);ok++}else bad.push(name(it)+(r?.error?'（'+r.error+'）':''))});
+  }catch(e){part.forEach(it=>bad.push(name(it)));bad.err=e.message}
+ }
+ items.forEach(it=>{delete regCal.busy[it.sessionId+'|'+it.playerId]});
+ regCal.sending=false;
+ if(data===model)saveStateCache(model);
+ if(bad.length)regCal.msg={state:'failed',text:'沒有存到：'+bad.join('、')+(bad.err?'（'+bad.err+'）':'')+'。請再按一次'};
+ else regCal.msg={state:'saved',text:'✓ 已儲存'+(ok>1?' '+ok+' 場':'')};
+ if(Object.keys(regCal.q).length){regCal.msg={state:'saving',text:'儲存中…'};regCalFlush();return}
+ if(view==='register')render();
+}
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden&&Object.keys(regCal.q).length)regCalFlushNow()});
+function regCalMarks(ss){
+ const sts=ss.map(s=>s.status==='取消'?'停':regCalShown(s));
+ const one=st=>st==='出席'?el('span',{class:'r32-m is-yes',text:'✓'}):st==='請假'?el('span',{class:'r32-m is-no',text:'✗'}):st==='停'?el('span',{class:'r32-m is-stop',text:'停'}):el('span',{class:'r32-m is-dot'});
+ return sts.every(x=>x===sts[0])?[one(sts[0])]:sts.map(one);
+}
 function regCalendar(saving){
  const td=todayTaipei(),ym=regCal.month||td.slice(0,7);
  const m=regStore();
  if(!m.months?.[ym])regMonthLoad(ym).then(()=>regRerender()).catch(e=>{toast('月曆載入失敗：'+e.message,'error');regRerender()});
  const minYm=td.slice(0,7),maxYm=regMonthShift(minYm,2);
- const wrap=div('r31-cal');
+ const wrap=div('r31-cal r32-cal');
  wrap.append(div('r31-cal-head',
   btn('‹',()=>{regCal.month=regMonthShift(ym,-1);render()},'r31-cal-nav',ym<=minYm),
   el('strong',{text:ym.slice(0,4)+' 年 '+Number(ym.slice(5))+' 月'}),
-  btn('›',()=>{regCal.month=regMonthShift(ym,1);render()},'r31-cal-nav',ym>=maxYm)),
-  div('r31-cal-mode',
-   btn('點一天',()=>{regCal.multi=false;regCal.sel=[];regCal.off=[];render()},regCal.multi?'':'selected',saving),
-   btn('多選幾天',()=>{regCal.multi=true;regCal.sel=[];regCal.off=[];render()},regCal.multi?'selected':'',saving)));
+  btn('›',()=>{regCal.month=regMonthShift(ym,1);render()},'r31-cal-nav',ym>=maxYm)));
  const grid7=div('r31-cal-grid');
  '日一二三四五六'.split('').forEach((w,i)=>grid7.append(el('span',{class:'r31-cal-w'+(i===0||i===6?' is-weekend':''),text:w})));
  regMonthDays(ym).forEach(d=>{
   if(!d){grid7.append(el('span',{class:'r31-cal-cell is-blank'}));return}
-  const ss=regSessionsForDay(d),can=ss.some(regSelectable);
-  const picked=regCal.multi?regCal.sel.includes(d):regCal.day===d;
-  const cell=el('button',{type:'button',class:'r31-cal-cell'+(d===td?' is-today':'')+(d<td?' is-past':'')+(picked?' is-picked':'')+(ss.length?'':' is-empty'),
-   disabled:saving||!ss.length||(regCal.multi&&!can),'aria-pressed':String(picked),
-   'aria-label':d+(ss.length?'，'+ss.map(s=>s.slot+' '+registrationState(s,regRecord(s.id))).join('，'):'，沒有場次'),
-   click:()=>{if(regCal.multi){regCal.sel=picked?regCal.sel.filter(x=>x!==d):[...regCal.sel,d].sort()}else{regCal.day=d}render()}},
-   el('span',{class:'r31-cal-num'+(isTrainingHoliday(d)?' is-holiday':''),text:String(Number(d.slice(8)))}),
-   el('span',{class:'r31-cal-bars','aria-hidden':'true'},...ss.map(s=>{const st=registrationState(s,regRecord(s.id));
-    return el('span',{class:'r31-bar '+(s.status==='取消'?'is-stop':{出席:'is-yes',請假:'is-leave',尚未登記:'is-pending'}[st]||'is-na')})})));
+  const ss=regSessionsForDay(d),picked=regCal.sel.includes(d);
+  const cell=el('button',{type:'button',class:'r32-cell'+(ss.length?' is-train':' is-off')+(d===td?' is-today':'')+(d<td?' is-past':'')+(picked?' is-picked':''),
+   disabled:!ss.length,'aria-pressed':String(picked),
+   'aria-label':d+(ss.length?'，'+ss.map(s=>s.slot+' '+(s.status==='取消'?'停練':regCalShown(s))).join('，'):'，沒有場次'),
+   click:()=>{regCal.sel=picked?regCal.sel.filter(x=>x!==d):[...regCal.sel,d].sort();render()}},
+   el('span',{class:'r32-num'+(isTrainingHoliday(d)?' is-holiday':''),text:String(Number(d.slice(8)))}),
+   ss.length?el('span',{class:'r32-marks','aria-hidden':'true'},...regCalMarks(ss)):null);
   grid7.append(cell);
  });
- wrap.append(grid7,el('p',{class:'r31-cal-legend'},
-  el('span',{},el('i',{class:'r31-bar is-yes'}),'出席'),el('span',{},el('i',{class:'r31-bar is-leave'}),'請假'),
-  el('span',{},el('i',{class:'r31-bar is-pending'}),'未登記'),el('span',{},el('i',{class:'r31-bar is-stop'}),'停練'),
-  el('span',{class:'muted',text:'一條＝一場（早上、下午、晚上）'})));
+ wrap.append(grid7,el('p',{class:'r31-cal-legend r32-legend'},
+  el('span',{},el('i',{class:'r32-m is-yes',text:'✓'}),'出席'),el('span',{},el('i',{class:'r32-m is-no',text:'✗'}),'請假'),
+  el('span',{},el('i',{class:'r32-m is-dot'}),'未登記'),el('span',{},el('i',{class:'r32-m is-stop',text:'停'}),'停練')));
  if(m.months?.[ym]==='loading')wrap.append(el('p',{class:'muted',text:'載入中…'}));
  if(m.months?.[ym]==='error')wrap.append(el('p',{class:'warn'},'這個月沒有載入成功。',btn('重新載入',()=>{delete m.months[ym];render()},'link')));
- wrap.append(regCal.multi?regMultiPanel(saving):regDayPanel(saving));
+ wrap.append(regCalList());
  return wrap;
 }
-function regSlotRowLabel(s){return el('span',{class:'r31-row-label'},el('strong',{text:s.slot}),s.time?el('small',{text:s.time}):null)}
-function regDayPanel(saving){
- const d=regCal.day;
- if(!d)return el('p',{class:'muted r31-cal-tip',text:'點一天，下面會出現那天的場次，可以直接按出席或請假。'});
- const ss=regSessionsForDay(d);
- const w='日一二三四五六'[trainingWeekday(d)];
- const box=div('r31-day',el('h3',{text:d.slice(5)+'（'+w+'）'+(data.bound.length>1?'・'+(data.bound.find(k=>k.id===player)?.name||''):'')}));
- if(!ss.length){box.append(el('p',{class:'muted',text:'這天沒有場次'}));return box}
- box.append(regStatusLine(r=>r.items.length===1&&ss.some(s=>s.id===r.items[0].sessionId)&&r.items[0].playerId===player));
- ss.forEach(s=>{
-  if(s.status==='取消'){box.append(div('r31-day-row',regSlotRowLabel(s),el('span',{class:'r31-stop',text:'停練'+(s.reason?'：'+s.reason:'')})));return}
-  const c=regCan(s);
-  box.append(div('r31-day-row',regSlotRowLabel(s),
-   c.record?registrationAttendance(s,data.bound.find(k=>k.id===player)):txt('不可登記','muted'),
-   (c.attend||c.leave)?regBigButtons(s,saving,'day:'+d+'|'+player):txt(c.record?'已截止':'','muted')));
- });
- const first=ss.find(s=>regCan(s).leave);
- if(first)box.append(regNoteBox(first,saving,'day:'+d+'|'+player));
- return box;
+function regCalSlot(s){
+ const name=el('span',{class:'r32-slot-name',text:s.slot});
+ if(s.status==='取消')return div('r32-slot is-stop',name,el('span',{class:'r32-stop',text:'停練'}));
+ const c=regCan(s);
+ if(!c.record)return div('r32-slot',name,el('span',{class:'r32-na',text:'不可登記'}));
+ const k=s.id+'|'+player,shown=regCalShown(s),busy=regCal.busy[k];
+ const stale=!!window.spartansStale;
+ const mk=st=>{const on=shown===st,can=st==='出席'?c.attend:c.leave;
+  const b=el('button',{type:'button',class:'r32-mark '+(st==='出席'?'is-yes':'is-no')+(on?' is-on':''),disabled:!can||stale,
+   'aria-pressed':String(on),'aria-label':s.date.slice(5)+' '+s.slot+(st==='出席'?' 出席':(c.lateOnly?' 臨時請假':' 請假')),click:()=>regCalTap(s,st)});
+  if(busy===st)b.append(el('span',{class:'btn-spinner','aria-hidden':'true'}));else b.append(st==='出席'?'✓':'✗');
+  return b};
+ return div('r32-slot',name,div('r32-pair',mk('出席'),mk('請假')),c.lateOnly?el('small',{class:'r32-late',text:'只能臨時請假'}):null);
 }
-function regMultiPanel(saving){
- const box=div('r31-day r31-multi');
+function regCalList(){
  const kid=data.bound.find(k=>k.id===player);
- if(!regCal.sel.length){box.append(regStatusLine(r=>r.items.length>1||r.multi),el('p',{class:'muted r31-cal-tip',text:'點月曆上的日子（可以點好幾天），整天會選起來；下面可以剔掉某個半天，再按一次出席或請假'+(kid&&data.bound.length>1?'，存給 '+kid.name:'')+'。'}));return box}
- const picked=[];
+ const box=div('r32-list');
+ const msg=regCal.msg;
+ box.append(msg?el('p',{class:'r31-status '+(msg.state==='saved'?'is-saved':msg.state==='failed'?'is-failed':'is-saving'),role:msg.state==='failed'?'alert':'status'},
+  msg.state==='saving'?el('span',{class:'btn-spinner','aria-hidden':'true'}):null,msg.text):el('p',{class:'r31-status r31-empty','aria-hidden':'true'}));
+ if(!regCal.sel.length){box.append(el('p',{class:'muted r31-cal-tip',text:'點月曆上的日子，那天會加到下面；再點一次就拿掉。'}));return box}
+ if(data.bound.length>1&&kid)box.append(el('p',{class:'r32-for',text:'替 '+kid.name+' 登記'}));
+ box.append(div('r32-head',el('span',{text:'日期'}),el('span',{text:'✓ 出席　✗ 請假'})));
  regCal.sel.forEach(d=>{
-  const ss=regSessionsForDay(d).filter(regSelectable);
-  if(!ss.length)return;
+  const ss=regSessionsForDay(d);
   const w='日一二三四五六'[trainingWeekday(d)];
-  box.append(div('r31-multi-day',el('strong',{text:d.slice(5)+'（'+w+'）'}),
-   ...ss.map(s=>{const on=!regCal.off.includes(s.id);if(on)picked.push(s);
-    const st=registrationState(s,regRecord(s.id));
-    return el('label',{class:'r31-chip'+(on?' is-on':'')},
-     el('input',{type:'checkbox',...(on?{checked:'checked'}:{}),disabled:saving,change:e=>{regCal.off=e.target.checked?regCal.off.filter(x=>x!==s.id):[...regCal.off,s.id];render()}}),
-     s.slot,el('small',{text:st==='尚未登記'?'未登記':st}))})));
+  box.append(div('r32-row',
+   el('div',{class:'r32-date'},el('strong',{text:d.slice(5)}),el('small',{class:isTrainingHoliday(d)?'is-holiday':'',text:'（'+w+'）'})),
+   ss.length?div('r32-slots',...ss.map(regCalSlot)):el('span',{class:'muted',text:'這天沒有場次'})));
  });
- const label=(kid&&data.bound.length>1?kid.name+'・':'')+'已選 '+picked.length+' 場';
- box.append(el('p',{class:'r31-multi-count',text:label}),
-  regStatusLine(r=>r.items.length>1||r.multi));
- const note={value:''};
- const noteInput=el('input',{type:'text',class:'r31-note',maxlength:'200',disabled:saving,placeholder:'請假原因（選填，想寫再寫）','aria-label':'請假原因（選填）',input:e=>{note.value=e.target.value}});
- const send=st=>{const items=picked.filter(s=>st==='出席'?regCan(s).attend:regCan(s).leave).map(s=>({sessionId:s.id,playerId:player,status:st,note:st==='請假'?note.value:(regRecord(s.id)?.note||'')}));
-  if(!items.length){toast('選到的場次都不能'+st,'error');return}
-  regSend(items,regExtra()).then(()=>{if(registrationSave?.state==='saved'){regCal.sel=[];regCal.off=[];registrationSave.multi=true;render()}})};
- const sb=(st,cls)=>{const r=registrationSave,b=el('button',{type:'button',class:'r31-big '+cls,disabled:saving||!picked.length,click:()=>send(st)});
-  if(saving&&r?.items.length>1&&r.status===st)b.append(el('span',{class:'btn-spinner','aria-hidden':'true'}),'處理中…');else b.append(st+(picked.length?' '+picked.length+' 場':''));return b};
- box.append(grid(2,sb('出席','good'),sb('請假','bad')),noteInput);
+ if(regCal.sel.some(d=>regSessionsForDay(d).some(s=>regCan(s).leave)))
+  box.append(el('input',{type:'text',class:'r31-note',maxlength:'200',value:regCal.note,placeholder:'請假原因（選填，想寫再寫）','aria-label':'請假原因（選填）',input:e=>{regCal.note=e.target.value}}));
  return box;
 }
