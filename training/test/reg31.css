@@ -77,15 +77,23 @@
 .r32-date strong{font-size:17px;font-variant-numeric:tabular-nums}
 .r32-date small{font-size:13px}
 .r32-date small.is-holiday{color:#ff8884}
-.r32-slots{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:flex-start}
-.r32-slot{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:96px}
+.r32-slots{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:6px;align-items:start}
+.r32-slot{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
 .r32-slot-name{font-size:13px;font-weight:700}
-.r32-pair{display:flex;gap:6px}
+.r32-pair{display:flex;gap:6px;justify-content:center;width:100%}
 .r32-mark{width:44px;min-height:42px;padding:0;font-size:22px;font-weight:900;line-height:1;border-radius:10px;background:#26352c!important;border:2px solid #657e70!important;color:#8fa197!important;display:inline-flex;align-items:center;justify-content:center}
 .r32-mark.is-yes.is-on{background:#45cf81!important;border-color:#45cf81!important;color:#0d2417!important}
 .r32-mark.is-no.is-on{background:#c8342e!important;border-color:#c8342e!important;color:#fff!important}
 .r32-mark:disabled{opacity:.35}
 .r32-mark.is-on:disabled{opacity:.75}
-.r32-stop{display:inline-flex;align-items:center;min-height:42px;padding:0 10px;border-radius:8px;background:#fff;color:#1f2622;border:2px solid #8a918c;font-weight:800}
-.r32-na{display:inline-flex;align-items:center;min-height:42px;font-size:12px;color:var(--overview-muted,#c9d7ce)}
 .r32-late{font-size:11px;color:#ffb3ad}
+/* 第三十三批：一天一行；三場縮小擠同一行；停練是小灰「停」 */
+.r32-slots.n3 .r32-pair{gap:3px}
+.r32-slots.n3 .r32-mark{width:34px;min-height:38px;font-size:18px;border-radius:8px}
+.r32-slots.n3 .r32-slot-name{font-size:12px}
+.r33-tag{display:inline-flex;align-items:center;justify-content:center;min-height:42px;font-size:12px;color:var(--overview-muted,#c9d7ce)}
+.r33-tag.is-stop{min-height:28px;margin:7px 0;padding:0 10px;border-radius:6px;background:#a8b2af;color:#1f2622;font-size:14px;font-weight:800}
+.r32-slots.n3 .r33-tag.is-stop{margin:5px 0}
+.r33-form .r32-row{margin-top:4px}
+.r33-form .r31-note{margin-top:6px}
+@media(max-width:360px){.r32-row{grid-template-columns:52px 1fr;gap:6px;padding:8px 4px}.r32-mark{width:40px}.r32-slots.n3 .r32-mark{width:30px}}
