@@ -3,7 +3,7 @@
 .r31-head-right{display:inline-flex;align-items:center;gap:8px}
 .r31-cal-toggle{min-height:34px;padding:4px 12px;font-size:14px;font-weight:800;border-radius:999px;background:#22352b;color:#f5c542;border:2px solid #f5c542}
 .registration-screen button.r31-cal-toggle{opacity:1!important}
-.registration-screen button.r31-cal-toggle.is-on{background:#fff!important;color:#102419!important;border:2px solid #f5c542!important;font-size:15px;font-weight:900;text-shadow:none}
+.registration-screen button.r31-cal-toggle.is-on{background:#fff!important;color:#102419!important;border:1.5px solid #f5c542!important;font-size:13px;font-weight:900;text-shadow:none}
 .r31-kids{display:flex;gap:6px;margin:6px 0 4px;overflow-x:auto;flex-wrap:nowrap}
 .r31-kids button{flex:1 1 0;min-width:84px;min-height:40px;font-weight:800}
 .r31-kids button:not(.selected){opacity:.75}
