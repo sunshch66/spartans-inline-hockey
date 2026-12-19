@@ -96,23 +96,22 @@ function registrationRosterPeek(session){
  const record=regRosterOf(session.id);
  if(!record||session.status==='取消')return null;
  const c=record.counts||{};
- const groups=[['出席','登記出席'],['請假','已請假'],['尚未登記','尚未登記']];
- const body=div('reg-roster-body');
- for(const [value,label] of groups){
+ // 第三十七批：已出席展開、一行三個名字；請假、未登記收起來，點了才打開
+ const groups=[['出席','已出席',true],['請假','請假',false],['尚未登記','未登記',false]];
+ const body=div('reg-roster-body r37-roster');
+ for(const [value,label,open] of groups){
   const list=record.list.filter(p=>(p.status||'尚未登記')===value);
-  if(!list.length)continue;
-  body.append(el('h3',{class:'roster-status-heading'},dotFor(value),label+' '+list.length+' 人'));
-  for(const category of ['正式球員','合訓球員','臨時試訓']){
-   const people=list.filter(p=>catName(p.category)===category);
-   if(!people.length)continue;
-   body.append(el('p',{class:'reg-roster-cat',text:category+' '+people.length+' 人'}),
-    ...people.map(p=>div('roster',txt(p.number||'—','number'),div('',txt(p.name),el('div',{class:'muted',text:p.group||''})),
-     statePill(value,p.late&&value==='請假'?'臨時請假':label))));
-  }
+  const names=el('div',{class:'r37-names'},...list.map(p=>el('span',{class:'r37-name'+(catName(p.category)==='臨時試訓'?' is-trial':'')},
+   p.number?el('b',{text:'#'+p.number}):null,p.name,value==='請假'&&p.late?el('small',{text:'臨時'}):null)));
+  const sum=el('summary',{},dotFor(value),label+' '+list.length+' 人');
+  const d=el('details',{class:'r37-group is-'+({出席:'yes',請假:'no',尚未登記:'pending'}[value])},sum,list.length?names:el('p',{class:'muted',text:'沒有'}));
+  if(open)d.open=true;
+  body.append(d);
  }
- if(!body.childNodes.length)body.append(txt('目前沒有可顯示的球員','muted'));
  const attend=(c.attend||0)+(c.trial||0);
- return el('details',{class:'reg-roster'},el('summary',{text:'看出席名單（出席 '+attend+'・請假 '+(c.leave||0)+'・未登記 '+(c.pending||0)+'）'}),body);
+ const box=el('details',{class:'reg-roster'},el('summary',{text:'出席名單（出席 '+attend+'・請假 '+(c.leave||0)+'・未登記 '+(c.pending||0)+'）'}),body);
+ box.open=true;
+ return box;
 }
 function restoreRegistrationDraft(){}
 // 存好之後，把畫面上的人數和狀態改成新的（正式資料和往後日期的資料都改）
