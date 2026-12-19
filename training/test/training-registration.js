@@ -219,7 +219,7 @@ function regKidSwitch(saving){
    click:()=>{if(p.id===player)return;player=p.id;regNoteDraft=null;registrationSave=null;render()}})));
 }
 // ---- 送出（等後端確認才算存好）----
-function regSaving(){return registrationSave?.model===data&&registrationSave.state==='saving'}
+function regSaving(){return (registrationSave?.model===data&&registrationSave.state==='saving')||regCal.sending||Object.keys(regCal.q).length>0}
 async function regSend(items,extra={},label=''){
  if(regSaving()||!items.length)return;
  const model=data;
@@ -353,9 +353,11 @@ function regMonthLoad(ym){
 function regCalShown(s,pid=player){const k=s.id+'|'+pid;return regCal.q[k]?.status||regCal.busy[k]||registrationState(s,regRecord(s.id,pid))}
 function regCalTap(s,st){
  const c=regCan(s);if(st==='出席'?!c.attend:!c.leave)return;
+ if(registrationSave?.model===data&&registrationSave.state==='saving')return;
  const k=s.id+'|'+player;
- if(regCalShown(s)===st)return;
- if(registrationState(s,c.record)===st&&!regCal.busy[k]){delete regCal.q[k]}
+ const noteChanged=st==='請假'&&!!regCal.note.trim()&&regCal.note.trim()!==(c.record?.note||'').trim();
+ if(regCalShown(s)===st&&!(noteChanged&&!regCal.q[k]&&!regCal.busy[k]))return;
+ if(registrationState(s,c.record)===st&&!regCal.busy[k]&&!noteChanged){delete regCal.q[k]}
  else regCal.q[k]={sessionId:s.id,playerId:player,status:st};
  regCal.msg={state:'saving',text:'儲存中…'};
  clearTimeout(regCalTimer);regCalTimer=setTimeout(regCalFlush,500);
@@ -457,6 +459,6 @@ function regCalList(){
    ss.length?div('r32-slots',...ss.map(regCalSlot)):el('span',{class:'muted',text:'這天沒有場次'})));
  });
  if(regCal.sel.some(d=>regSessionsForDay(d).some(s=>regCan(s).leave)))
-  box.append(el('input',{type:'text',class:'r31-note',maxlength:'200',value:regCal.note,placeholder:'請假原因（選填，想寫再寫）','aria-label':'請假原因（選填）',input:e=>{regCal.note=e.target.value}}));
+  box.append(el('input',{type:'text',class:'r31-note',maxlength:'200',value:regCal.note,placeholder:'請假原因（選填，想寫再寫；改原因再按一次 ✗）','aria-label':'請假原因（選填）',input:e=>{regCal.note=e.target.value}}));
  return box;
 }
