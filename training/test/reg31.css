@@ -135,3 +135,7 @@
 .training-date.is-holiday.selected .date-label,.training-date.is-holiday.selected .date-label *{color:#8e2424!important}
 .r32-cell.is-train .r32-num.is-holiday{color:#c8342e!important}
 .r32-cell.is-today .r32-num.is-holiday{color:#8e2424!important}
+/* 不撐滿整個畫面：內容多高就多高，區塊間距一致 */
+.registration-screen.r31 > section.registration-block{flex:0 0 auto!important;display:grid!important;gap:10px;justify-content:stretch!important;align-content:start}
+.registration-screen.r31{gap:10px}
+.registration-screen.r31 .training-slot{min-height:0!important}
