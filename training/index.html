@@ -151,7 +151,7 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
 .title-count{display:block;font-weight:400;color:var(--muted);margin:-6px 0 10px}.title-count.over{color:var(--red);font-weight:700}button.delete-session{color:var(--red);border-color:var(--red);background:#fff}
-</style><link rel="stylesheet" href="home-overview.css?v=35"><link rel="stylesheet" href="fee-game.css?v=8"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><div class="header-actions"><div class="header-row"><div id="mode-switch" class="mode-switch" role="group" aria-label="切換管理模式或家長模式" hidden><button type="button" data-mode="manage" aria-pressed="true">管理</button><button type="button" data-mode="parent" aria-pressed="false">家長</button></div><button id="week-overview" type="button" hidden>本週總覽</button></div><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="training-registration.js?v=17"></script><script src="training-roster.js?v=18"></script><script src="fee-game.js?v=9"></script><script src="team-handbook.js?v=1"></script><script src="team-board.js?v=3"></script><script src="role-perm.js?v=2"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=35"><link rel="stylesheet" href="fee-game.css?v=8"><link rel="stylesheet" href="reg31.css?v=8"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="v7-test/logo.png" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><div class="header-actions"><div class="header-row"><div id="mode-switch" class="mode-switch" role="group" aria-label="切換管理模式或家長模式" hidden><button type="button" data-mode="manage" aria-pressed="true">管理</button><button type="button" data-mode="parent" aria-pressed="false">家長</button></div><button id="week-overview" type="button" hidden>本週總覽</button></div><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="training-registration.js?v=27"></script><script src="training-roster.js?v=18"></script><script src="fee-game.js?v=10"></script><script src="team-handbook.js?v=1"></script><script src="team-board.js?v=4"></script><script src="role-perm.js?v=2"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -190,7 +190,7 @@ async function api(action,p={},opt={}){apiCount++;if(busy)toast('處理中…','
  if(!res.ok)throw Error('伺服器暫時有問題（代碼 '+res.status+'），請稍後再試一次');
  let r;try{r=await res.json()}catch{throw Error('伺服器回應看不懂，請稍後再試一次')}
  if(!r||typeof r!=='object')throw Error('伺服器回應看不懂，請稍後再試一次');
- if(!r.ok)throw Error(r.error||'操作失敗');return r.data}
+ if(!r.ok)throw Error(r.error||'操作失敗');if((action==='feeAdmin'||action==='feeMine')&&typeof feeCacheSave==='function')feeCacheSave(action,r.data);return r.data}
 async function run(f){if(busy){toast('上一個動作還在處理中，請稍候','busy');return}busy=true;
  const b=pressedButton&&Date.now()-pressedAt<1500&&pressedButton.isConnected?pressedButton:null;pressedButton=null;
  const done=b?markBusy(b):null,calls=apiCount;lastMsg=null;
@@ -220,7 +220,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='31';
+const TEST_BUILD='39';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -574,6 +574,7 @@ function eventsPage(games=data.sessions.filter(s=>s.type==='比賽')){
   ...(manageGames?[]:(data&&data.courses)||[]).filter(c=>c.type==='比賽').map(c=>({date:c.date,title:c.date+' '+c.name,line:[c.location,eventSignupText(c)].filter(Boolean).join('｜')}))]
   .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  // 第二十四批：杯賽只列自己小孩那組的場次，可以回出席／請假
+ if(data?.bound?.length&&typeof feeMineHydrate==='function')feeMineHydrate();
  const cup=typeof cupMineCards==='function'&&data?.bound?.length?cupMineCards(feeMemberData):[];
  // 第二十八版：每次打開賽事行程都重抓一次自己小孩的報名和場次，資料有變才重畫
  if(data?.bound?.length&&!eventsPage.loading&&Date.now()-(eventsPage.doneAt||0)>20000){const before=JSON.stringify(feeMemberData||null);eventsPage.loading=api('feeMine').then(d=>{feeMemberData=d;if(view==='events'&&JSON.stringify(d)!==before)render()}).catch(()=>{}).finally(()=>{eventsPage.loading=null;eventsPage.doneAt=Date.now()})}
@@ -715,6 +716,7 @@ function playerCardSection(){
   rows.replaceChildren(...[cardTraining(child),reg,money,cardGame(child,fee)].filter(Boolean));
  });
  const card=sec(data.bound.length>1?'我的球員卡（'+data.bound.length+' 位）':'我的球員卡',div('service-players',...cards));
+ if(typeof feeMineHydrate==='function')feeMineHydrate();
  fill(feeMemberData);
  api('feeMine').then(d=>{feeMemberData=d;if(card.isConnected)fill(d)}).catch(()=>{if(card.isConnected)fill({regs:[],charges:[],matches:[]})});
  return card;
@@ -985,7 +987,8 @@ function adminOverviewCards(){
   const feeLine=el('p',{class:'muted',text:'未繳：載入中…'});
   feeBox=div('home-line',feeLine,btn('看收費',()=>{feeTab='收費總覽';feeFilter='未繳';openAdminCenter('收費管理')}));
   const fill=d=>{const due=(d?.charges||[]).filter(c=>c.status==='未繳'&&!feeTbd(c));feeLine.className=due.length?'':'muted';feeLine.textContent=due.length?'未繳 '+due.length+' 筆，共 '+feeMoney(feeSum(due)):'未繳：沒有'};
-  if(feeData&&!feeData.error)fill(feeData);
+  const shown=feeData&&!feeData.error?feeData:(typeof feeCacheRead==='function'?feeCacheRead('feeAdmin'):null);
+  if(shown)fill(shown);
   if(!feeData||feeData.error||Date.now()-(adminOverviewCards.feeAt||0)>60000){adminOverviewCards.feeAt=Date.now();api('feeAdmin').then(d=>{feeData=d;if(feeLine.isConnected)fill(d)}).catch(()=>{adminOverviewCards.feeAt=0;if(!feeData)feeLine.textContent='未繳：暫時無法載入'})}
  }
  const tools=[
@@ -1051,7 +1054,7 @@ function eventsAdminBox(){
    btn('管理',()=>{eventsOpenGames.add(g.id);render()},'primary full'));
  };
  const now=all.filter(g=>!done(g)),past=all.filter(done);
- return div('',gameSlot.node,sec('比賽（'+now.length+'）',...(now.length?now.map(card):[txt('目前沒有進行中的比賽。按上方「＋新增比賽」。','muted')]),
+ return div('',gameSlot.node,feeUpdating(),sec('比賽（'+now.length+'）',...(now.length?now.map(card):[txt('目前沒有進行中的比賽。按上方「＋新增比賽」。','muted')]),
   past.length?fold('已結束／已取消（'+past.length+'）',...past.map(card)):null));
 }
 function sessionManager(opts={}){

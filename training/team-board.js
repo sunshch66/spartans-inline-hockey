@@ -1,11 +1,22 @@
 'use strict';
 // 第十五批：本週總覽、比賽報名名單（領隊、教練）、一般球員的出席名單（自己報名的課程）。
-// 每次打開都向後端重讀，不留在手機上，避免切換身分後看到別人的資料。
+// 每次打開都向後端重讀；第三十一批起先顯示同一身分上次的結果（依身分分開存，換身分看不到別人的資料）。
 
+// 第三十一批：同一個身分（同一支手機、同一個登入、同一個模式）先顯示上次的結果，背景再更新；換身分就是另一份
+function boardCacheKey(action){return 'spartans-board:'+action+':'+(typeof stateCacheKey==='string'?stateCacheKey:'')}
+function boardCached(action){try{const c=JSON.parse(localStorage.getItem(boardCacheKey(action))||'null');return c&&c.day===todayTaipei()&&Date.now()-c.t<12*3600000?c.data:null}catch{return null}}
 function boardLoad(title,action,body,empty){
- const box=sec(title,el('p',{class:'muted',role:'status',text:'正在載入…'}));
- api(action).then(d=>{if(box.isConnected)box.replaceChildren(h(title),...body(d))})
-  .catch(e=>{if(box.isConnected)box.replaceChildren(h(title),el('p',{class:'warn',text:(empty||title)+'載入失敗：'+e.message}),btn('重新載入',()=>render()))});
+ const cached=stateCacheKey?boardCached(action):null;
+ let shown=null;try{shown=cached?body(cached):null}catch{shown=null}
+ const box=shown?sec(title,...shown,el('p',{class:'muted board-refresh',role:'status',text:'更新中…'})):sec(title,el('p',{class:'muted',role:'status',text:'正在載入…'}));
+ api(action).then(d=>{
+  try{if(stateCacheKey)localStorage.setItem(boardCacheKey(action),JSON.stringify({t:Date.now(),day:todayTaipei(),data:d}))}catch{}
+  if(box.isConnected)box.replaceChildren(h(title),...body(d));
+ }).catch(e=>{
+  if(!box.isConnected)return;
+  if(shown){const n=box.querySelector('.board-refresh');if(n)n.replaceWith(el('p',{class:'warn',text:'更新沒有成功，顯示的是剛才的資料：'+e.message}));return}
+  box.replaceChildren(h(title),el('p',{class:'warn',text:(empty||title)+'載入失敗：'+e.message}),btn('重新載入',()=>render()));
+ });
  return box;
 }
 const boardWeekday=d=>'日一二三四五六'[new Date(String(d).replaceAll('/','-')+'T00:00:00Z').getUTCDay()];

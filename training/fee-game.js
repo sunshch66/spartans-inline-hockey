@@ -28,9 +28,19 @@ function feeLoad(){
  if(feeLoading)return;
  feeLoading=api('feeAdmin').then(d=>{const changed=JSON.stringify(d)!==JSON.stringify(feeData);feeData=d;return changed})
   .catch(e=>{if(!feeData||feeData.error){feeData={error:e.message};return true}msg(e.message,true);return false})
-  .then(changed=>{feeLoading=null;if(changed&&((view==='admin'&&['收費管理','課程報名','報名管理'].includes(module))||view==='events'))render()});
+  .then(changed=>{feeLoading=null;const shown=feeShowedUpdating;feeShowedUpdating=false;if((changed||shown)&&((view==='admin'&&['收費管理','課程報名','報名管理'].includes(module))||view==='events'))render()});
 }
-function feeEnter(){if(feeStale||!feeData||feeData.error){feeStale=false;if(feeData?.error)feeData=null;feeLoad()}}
+// 第三十二批：比賽、費用資料記在手機（同一天、同一個身分），進頁面先顯示上次內容，背景再更新
+let feeFromCache=false;
+function feeCacheKey(a){return 'spartans-fee:'+a+':'+(typeof stateCacheKey==='string'?stateCacheKey:'')}
+function feeCacheRead(a){try{if(!stateCacheKey)return null;const c=JSON.parse(localStorage.getItem(feeCacheKey(a))||'null');return c&&c.day===todayTaipei()&&Date.now()-c.t<12*3600000?c.data:null}catch{return null}}
+function feeCacheSave(a,d){try{if(stateCacheKey&&d&&typeof d==='object'&&!d.error)localStorage.setItem(feeCacheKey(a),JSON.stringify({t:Date.now(),day:todayTaipei(),data:d}))}catch{}}
+function feeMineHydrate(){if(!feeMemberData){const c=feeCacheRead('feeMine');if(c)feeMemberData=c}return feeMemberData}
+function feeEnter(){
+ if(!feeData){const c=feeCacheRead('feeAdmin');if(c){feeData=c;feeFromCache=true}}
+ if(feeFromCache||feeStale||!feeData||feeData.error){feeFromCache=false;feeStale=false;if(feeData?.error)feeData=null;feeLoad()}}
+let feeShowedUpdating=false;
+function feeUpdating(){if(!feeLoading)return null;feeShowedUpdating=true;return el('p',{class:'muted board-refresh',role:'status',text:'更新中…'})}
 function feePlayerName(id){const p=feeData?.players.find(x=>x.id===id);return p?(p.number?'#'+p.number+' ':'')+p.name:id}
 function feeSortedPlayers(all=false){const order={'正式球員':0,'合訓球員':1,'一般球員':2,'臨時試訓':3};return (feeData.players||[]).filter(p=>all||p.active).slice().sort((a,b)=>(order[catName(a.category)]??3)-(order[catName(b.category)]??3)||(Number(a.number)||999)-(Number(b.number)||999)||a.name.localeCompare(b.name,'zh-Hant'))}
 
@@ -403,6 +413,7 @@ function feeMemberSections(only){
  const title=isFee?'我的費用':'報名專區';
  const box=sec(title,el('p',{class:'muted',role:'status',text:isFee?'正在載入費用…':'正在載入課程…'}));
  box.id=isFee?'my-fees':'my-courses';
+ feeMineHydrate();
  const fill=d=>{feeMemberData=d;box.replaceChildren(...(isFee?feeMineBody(d):gameMineBody(d)));document.dispatchEvent(new CustomEvent('fee-member-data'))};
  if(feeMemberData)fill(feeMemberData);
  api('feeMine').then(d=>{if(box.isConnected||!feeMemberData)fill(d);else feeMemberData=d}).catch(e=>{if(!feeMemberData)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()))});
