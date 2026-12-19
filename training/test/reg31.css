@@ -110,7 +110,7 @@
 .training-date.is-holiday.selected .date-label,.training-date.is-holiday.selected .date-weekday{color:#8e2424}
 .r32-date.is-holiday strong,.r32-date.is-holiday small{color:#ff8884}
 /* 第三十五批：日期列不放記號；版面緊湊、間距一致；多選鈕縮小；假日紅字一致 */
-.r31 .registration-block{display:grid;gap:10px}
+.r31 .registration-block{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .r31 .registration-block > *{margin:0!important}
 .r31 .registration-block .registration-form{padding-top:10px;gap:8px}
 .r31 .r31-strip .r31-date{height:auto;min-height:40px;padding:4px 2px;gap:0}
@@ -136,6 +136,6 @@
 .r32-cell.is-train .r32-num.is-holiday{color:#c8342e!important}
 .r32-cell.is-today .r32-num.is-holiday{color:#8e2424!important}
 /* 不撐滿整個畫面：內容多高就多高，區塊間距一致 */
-.registration-screen.r31 > section.registration-block{flex:0 0 auto!important;display:grid!important;gap:10px;justify-content:stretch!important;align-content:start}
+.registration-screen.r31 > section.registration-block{flex:0 0 auto!important;display:grid!important;grid-template-columns:minmax(0,1fr);gap:10px;justify-content:stretch!important;align-content:start}
 .registration-screen.r31{gap:10px}
 .registration-screen.r31 .training-slot{min-height:0!important}
