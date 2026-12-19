@@ -97,3 +97,15 @@
 .r33-form .r32-row{margin-top:4px}
 .r33-form .r31-note{margin-top:6px}
 @media(max-width:360px){.r32-row{grid-template-columns:52px 1fr;gap:6px;padding:8px 4px}.r32-mark{width:40px}.r32-slots.n3 .r32-mark{width:30px}}
+/* 第三十四批：日期列用月曆記號；假日日期整個紅；三場記號縮小放得下 */
+.training-date .r34-marks{display:flex;gap:2px;align-items:center;justify-content:center;min-height:14px}
+.training-date .r34-marks .r32-m{width:14px;height:14px;font-size:10px}
+.training-date .r34-marks .r32-m.is-dot{width:8px;height:8px}
+.training-date .r34-marks .r32-m.is-stop{width:auto;height:14px;padding:0 2px;font-size:10px;border-radius:3px}
+.r32-marks.n3{gap:1px}
+.r32-marks.n3 .r32-m{width:13px;height:13px;font-size:9px}
+.r32-marks.n3 .r32-m.is-dot{width:8px;height:8px}
+.r32-marks.n3 .r32-m.is-stop{width:13px;height:13px;padding:0;font-size:9px;border-radius:3px}
+.training-date.is-holiday .date-label,.training-date.is-holiday .date-weekday{color:#ff958e}
+.training-date.is-holiday.selected .date-label,.training-date.is-holiday.selected .date-weekday{color:#8e2424}
+.r32-date.is-holiday strong,.r32-date.is-holiday small{color:#ff8884}
