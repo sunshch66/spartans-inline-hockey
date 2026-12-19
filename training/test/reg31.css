@@ -109,3 +109,29 @@
 .training-date.is-holiday .date-label,.training-date.is-holiday .date-weekday{color:#ff958e}
 .training-date.is-holiday.selected .date-label,.training-date.is-holiday.selected .date-weekday{color:#8e2424}
 .r32-date.is-holiday strong,.r32-date.is-holiday small{color:#ff8884}
+/* 第三十五批：日期列不放記號；版面緊湊、間距一致；多選鈕縮小；假日紅字一致 */
+.r31 .registration-block{display:grid;gap:10px}
+.r31 .registration-block > *{margin:0!important}
+.r31 .registration-block .registration-form{padding-top:10px;gap:8px}
+.r31 .r31-strip .r31-date{height:auto;min-height:40px;padding:4px 2px;gap:0}
+.r31 .training-slot{min-height:0}
+.r31 .training-slots{gap:8px}
+.r31-status.r31-empty{display:none}
+.registration-screen button.r31-cal-toggle{min-height:30px;padding:2px 12px;font-size:13px;font-weight:800;border-width:1.5px;letter-spacing:.5px}
+.r31-head-right{gap:6px}
+.r33-form .registration-title-row{align-items:center}
+.r33-form .registration-title-row h2{font-size:16px}
+.r32-row{padding:6px 8px;gap:8px}
+.r33-form .r32-row{grid-template-columns:auto 1fr}
+.r32-date{min-width:44px}
+.r32-date strong{font-size:16px}
+.r32-date small{font-size:12px}
+.r32-slot{gap:2px}
+.r32-slot-name{font-size:12px;line-height:1.2}
+.r32-mark{min-height:38px}
+.r32-list{gap:6px}
+.r32-date.is-holiday strong,.r32-date.is-holiday small,.r32-date.is-holiday small.is-holiday{color:#ff8884!important}
+.training-date.is-holiday .date-label,.training-date.is-holiday .date-label *{color:#ff958e!important}
+.training-date.is-holiday.selected .date-label,.training-date.is-holiday.selected .date-label *{color:#8e2424!important}
+.r32-cell.is-train .r32-num.is-holiday{color:#c8342e!important}
+.r32-cell.is-today .r32-num.is-holiday{color:#8e2424!important}
