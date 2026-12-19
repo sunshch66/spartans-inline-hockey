@@ -170,3 +170,19 @@
 .r36-dots{display:flex;justify-content:center;gap:10px}
 .r36-dot{width:12px;height:12px;min-height:0!important;padding:0!important;border-radius:50%;background:transparent!important;border:2px solid #a8b2af!important}
 .r36-dot.is-on{background:#f5c542!important;border-color:#f5c542!important}
+/* 第三十七批：卡片標題訓練項目靠右、分隔線在狀態下面、間距放寬；出席名單三人一行 */
+.r36-card{gap:10px;padding:14px}
+.r36-head{align-items:center}
+.r36-head .training-item{margin-left:auto}
+.r36-status{border-top:0;padding-top:0;border-bottom:1px solid #3a4a40;padding-bottom:10px}
+.r36-act{gap:8px}
+.r37-roster{display:grid;gap:8px}
+.r37-group{border:1px solid #304237;border-radius:10px;padding:6px 10px;background:#1b2821}
+.r37-group > summary{cursor:pointer;font-weight:800;display:flex;align-items:center;gap:6px;min-height:32px}
+.r37-names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 0 4px}
+.r37-name{display:flex;align-items:baseline;gap:4px;min-width:0;padding:5px 6px;border-radius:8px;background:#22352b;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r37-name b{font-size:12px;color:#f5c542}
+.r37-name small{font-size:11px;color:#ffb3ad}
+.r37-name.is-trial{outline:1px dashed #8fc8ff}
+.r37-group.is-no .r37-name{background:#3a2323}
+.r37-group .muted{margin:4px 0}
