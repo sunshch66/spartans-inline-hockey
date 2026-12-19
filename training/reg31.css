@@ -1,0 +1,196 @@
+/* 第三十、三十一批：訓練登記（一次一個孩子、日期左右滑、今天、月曆多選、已儲存在按鈕上方） */
+.r31 .registration-schedule-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.r31-head-right{display:inline-flex;align-items:center;gap:8px}
+.r31-cal-toggle{min-height:34px;padding:4px 12px;font-size:14px;font-weight:800;border-radius:999px;background:#22352b;color:#f5c542;border:2px solid #f5c542}
+.registration-screen button.r31-cal-toggle{opacity:1!important}
+.registration-screen button.r31-cal-toggle.is-on{background:#fff!important;color:#102419!important;border:1.5px solid #f5c542!important;font-size:13px;font-weight:900;text-shadow:none}
+.r31-kids{display:flex;gap:6px;margin:6px 0 4px;overflow-x:auto;flex-wrap:nowrap}
+.r31-kids button{flex:1 1 0;min-width:84px;min-height:40px;font-weight:800}
+.r31-kids button:not(.selected){opacity:.75}
+.r31-strip-wrap{position:relative;margin:6px 0}
+.r31-strip{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0}
+.r31-strip::-webkit-scrollbar{display:none}
+.r31-strip .r31-date{flex:0 0 calc((100% - 18px)/4);width:auto;min-height:52px;scroll-snap-align:start}
+.r31-today{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:3;min-height:48px;padding:6px 16px;border-radius:999px;background:#f5c542!important;color:#102419!important;border:3px solid #fff!important;font-size:17px;font-weight:900;letter-spacing:1px;opacity:1!important;box-shadow:0 0 0 3px #bd8d0c,0 4px 14px rgba(0,0,0,.6)}
+.r31-today[hidden]{display:none}
+.r31-dots{display:flex;gap:7px;justify-content:center}
+.r31-dot-group{display:inline-flex;gap:3px}
+.r31 .training-attendance.is-me .pill{outline:2px solid rgba(245,197,66,.65);outline-offset:1px}
+.r31-status{margin:4px 0 2px;min-height:34px;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 10px;border-radius:10px;font-weight:800;font-size:15px;text-align:center}
+.r31-status.r31-empty{min-height:0;padding:0;margin:0}
+.r31-status.is-saving{background:#22352b;color:#f5c542;border:1px solid #6b5a1f}
+.r31-status.is-saved{background:#203d32;color:#7ee2a8;border:1px solid #598774}
+.r31-status.is-failed{background:#3d2020;color:#ffb3ad;border:1px solid #c8342e}
+.r31-big{min-height:54px;font-size:17px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.r31-big.is-now{box-shadow:0 0 0 2px rgba(255,255,255,.22) inset}
+.r31-note-row{display:flex;gap:6px;align-items:stretch}
+.r31-note{flex:1 1 auto;min-height:42px;margin:0}
+.r31-note-save{flex:0 0 auto;min-height:42px}
+.r31-note-save[hidden]{display:none}
+/* 月曆 */
+.r31-cal{display:grid;gap:8px;margin-top:6px}
+.r31-cal-head{display:flex;align-items:center;justify-content:space-between}
+.r31-cal-head strong{font-size:17px}
+.r31-cal-nav{min-width:44px;min-height:40px;font-size:20px;font-weight:800}
+.r31-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.r31-cal-w{text-align:center;font-size:12px;color:var(--overview-muted,#c9d7ce);padding:2px 0}
+.r31-cal-w.is-weekend{color:#ff8884}
+.r31-cal-cell{aspect-ratio:1/1.08;min-height:0;width:100%;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;border-radius:9px;background:#1b2821;border:1px solid #304237;color:inherit;overflow:hidden}
+.r31-cal-cell.is-blank{background:none;border:0}
+.r31-cal-cell.is-empty{opacity:.45}
+.r31-cal-cell.is-past{opacity:.55}
+.r31-cal-cell.is-today .r31-cal-num{background:#f5c542;color:#102419;border-radius:50%}
+.r31-cal-cell.is-picked{border:2px solid #f5c542;background:#2a3a24}
+.r31-cal-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.r31-cal-num.is-holiday{color:#ff8884}
+.r31-cal-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin:0}
+.r31-cal-tip{margin:4px 0}
+.r31-row-label{display:flex;flex-direction:column}
+.r31-row-label strong{font-size:17px}
+.r31-row-label small{font-size:12px;color:var(--overview-muted,#c9d7ce)}
+.r31-stop{color:#ffb3ad;font-weight:700}
+.board-refresh{font-size:12px}
+/* 第三十二批：月曆樣式（有練的日子白底灰框、一個記號；今天黃圈、點到的黃框）＋日期列表 */
+.r32-cell{aspect-ratio:1/1.08;min-height:0;width:100%;padding:3px 1px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;border-radius:9px;overflow:hidden;opacity:1}
+.r32-cell.is-train{background:#fff!important;border:2px solid #8a918c!important;color:#1f2622!important}
+.r32-cell.is-off{background:none!important;border:0!important;color:var(--overview-muted,#c9d7ce)!important;opacity:1}
+.r32-cell.is-off:disabled{opacity:.75}
+.r32-cell.is-train.is-past{opacity:.6}
+.r32-cell.is-picked{border:3px solid #f5c542!important;box-shadow:0 0 0 2px #bd8d0c}
+.r32-num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;border-radius:50%}
+.r32-cell.is-train .r32-num.is-holiday{color:#9e1b1a}
+.r32-cell.is-off .r32-num.is-holiday{color:#ff8884}
+.r32-cell.is-today .r32-num{background:#f5c542;color:#102419}
+.r32-marks{display:flex;gap:2px;align-items:center;justify-content:center;min-height:16px}
+.r32-m{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-size:11px;font-weight:900;line-height:1;font-style:normal;color:#fff}
+.r32-m.is-yes{background:#45cf81}
+.r32-m.is-no{background:#c8342e}
+.r32-m.is-dot{width:9px;height:9px;background:#a8b2af}
+.r32-m.is-stop{width:auto;padding:0 3px;border-radius:4px;background:#a8b2af;color:#1f2622;font-size:11px}
+.r32-legend{align-items:center}
+.r32-legend span{display:inline-flex;align-items:center;gap:4px}
+.r32-list{display:grid;gap:6px;border-top:1px solid #304237;padding-top:8px}
+.r32-for{margin:0;font-weight:800;color:#f5c542}
+.r32-head{display:flex;justify-content:space-between;font-size:12px;color:var(--overview-muted,#c9d7ce);padding:0 4px}
+.r32-row{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;padding:8px 6px;border:1px solid #304237;border-radius:10px;background:#1b2821}
+.r32-date{display:flex;flex-direction:column;line-height:1.2}
+.r32-date strong{font-size:17px;font-variant-numeric:tabular-nums}
+.r32-date small{font-size:13px}
+.r32-date small.is-holiday{color:#ff8884}
+.r32-slots{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:6px;align-items:start}
+.r32-slot{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.r32-slot-name{font-size:13px;font-weight:700}
+.r32-pair{display:flex;gap:6px;justify-content:center;width:100%}
+.r32-mark{width:44px;min-height:42px;padding:0;font-size:22px;font-weight:900;line-height:1;border-radius:10px;background:#26352c!important;border:2px solid #657e70!important;color:#8fa197!important;display:inline-flex;align-items:center;justify-content:center}
+.r32-mark.is-yes.is-on{background:#45cf81!important;border-color:#45cf81!important;color:#0d2417!important}
+.r32-mark.is-no.is-on{background:#c8342e!important;border-color:#c8342e!important;color:#fff!important}
+.r32-mark:disabled{opacity:.35}
+.r32-mark.is-on:disabled{opacity:.75}
+.r32-late{font-size:11px;color:#ffb3ad}
+/* 第三十三批：一天一行；三場縮小擠同一行；停練是小灰「停」 */
+.r32-slots.n3 .r32-pair{gap:3px}
+.r32-slots.n3 .r32-mark{width:34px;min-height:38px;font-size:18px;border-radius:8px}
+.r32-slots.n3 .r32-slot-name{font-size:12px}
+.r33-tag{display:inline-flex;align-items:center;justify-content:center;min-height:42px;font-size:12px;color:var(--overview-muted,#c9d7ce)}
+.r33-tag.is-stop{min-height:28px;margin:7px 0;padding:0 10px;border-radius:6px;background:#a8b2af;color:#1f2622;font-size:14px;font-weight:800}
+.r32-slots.n3 .r33-tag.is-stop{margin:5px 0}
+.r33-form .r32-row{margin-top:4px}
+.r33-form .r31-note{margin-top:6px}
+@media(max-width:360px){.r32-row{grid-template-columns:52px 1fr;gap:6px;padding:8px 4px}.r32-mark{width:40px}.r32-slots.n3 .r32-mark{width:30px}}
+/* 第三十四批：日期列用月曆記號；假日日期整個紅；三場記號縮小放得下 */
+.training-date .r34-marks{display:flex;gap:2px;align-items:center;justify-content:center;min-height:14px}
+.training-date .r34-marks .r32-m{width:14px;height:14px;font-size:10px}
+.training-date .r34-marks .r32-m.is-dot{width:8px;height:8px}
+.training-date .r34-marks .r32-m.is-stop{width:auto;height:14px;padding:0 2px;font-size:10px;border-radius:3px}
+.r32-marks.n3{gap:1px}
+.r32-marks.n3 .r32-m{width:13px;height:13px;font-size:9px}
+.r32-marks.n3 .r32-m.is-dot{width:8px;height:8px}
+.r32-marks.n3 .r32-m.is-stop{width:13px;height:13px;padding:0;font-size:9px;border-radius:3px}
+.training-date.is-holiday .date-label,.training-date.is-holiday .date-weekday{color:#ff958e}
+.training-date.is-holiday.selected .date-label,.training-date.is-holiday.selected .date-weekday{color:#8e2424}
+.r32-date.is-holiday strong,.r32-date.is-holiday small{color:#ff8884}
+/* 第三十五批：日期列不放記號；版面緊湊、間距一致；多選鈕縮小；假日紅字一致 */
+.r31 .registration-block{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.r31 .registration-block > *{margin:0!important}
+.r31 .registration-block .registration-form{padding-top:10px;gap:8px}
+.r31 .r31-strip .r31-date{height:auto;min-height:40px;padding:4px 2px;gap:0}
+.r31 .training-slot{min-height:0}
+.r31 .training-slots{gap:8px}
+.r31-status.r31-empty{display:none}
+.registration-screen button.r31-cal-toggle{min-height:30px;padding:2px 12px;font-size:13px;font-weight:800;border-width:1.5px;letter-spacing:.5px}
+.r31-head-right{gap:6px}
+.r33-form .registration-title-row{align-items:center}
+.r33-form .registration-title-row h2{font-size:16px}
+.r32-row{padding:6px 8px;gap:8px}
+.r33-form .r32-row{grid-template-columns:auto 1fr}
+.r32-date{min-width:44px}
+.r32-date strong{font-size:16px}
+.r32-date small{font-size:12px}
+.r32-slot{gap:2px}
+.r32-slot-name{font-size:12px;line-height:1.2}
+.r32-mark{min-height:38px}
+.r32-list{gap:6px}
+.r32-date.is-holiday strong,.r32-date.is-holiday small,.r32-date.is-holiday small.is-holiday{color:#ff8884!important}
+.training-date.is-holiday .date-label,.training-date.is-holiday .date-label *{color:#ff958e!important}
+.training-date.is-holiday.selected .date-label,.training-date.is-holiday.selected .date-label *{color:#8e2424!important}
+.r32-cell.is-train .r32-num.is-holiday{color:#c8342e!important}
+.r32-cell.is-today .r32-num.is-holiday{color:#8e2424!important}
+/* 不撐滿整個畫面：內容多高就多高，區塊間距一致 */
+.registration-screen.r31 > section.registration-block{flex:0 0 auto!important;display:grid!important;grid-template-columns:minmax(0,1fr);gap:10px;justify-content:stretch!important;align-content:start}
+.registration-screen.r31{gap:10px}
+.registration-screen.r31 .training-slot{min-height:0!important}
+.registration-screen.r31 > *{margin-top:0!important;margin-bottom:0!important}
+/* 第三十六批：一次一張場次卡片，左右滑換場；✓ ✗ 在卡片裡 */
+.r36-track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:0}
+.r36-track::-webkit-scrollbar{display:none}
+.r36-slide{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always;padding:0 1px;box-sizing:border-box}
+.r36-card{display:grid;gap:6px;padding:12px;border:2px solid #304237;border-radius:14px;background:#1b2821;font-size:16px;line-height:1.35}
+.r36-card.is-current{border-color:#f5c542;background:#262414}
+.r36-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+.r36-date{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.r36-date.is-holiday{color:#ff8884}
+.r36-slot{font-size:20px}
+.r36-head .training-item{font-size:15px}
+.r36-card .training-icon-line{font-size:16px}
+.r36-note{white-space:pre-wrap;font-size:15px}
+.r36-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #3a4a40;padding-top:6px}
+.r36-kids{display:flex;flex-wrap:wrap;gap:6px 10px}
+.r36-kids .training-attendance{display:inline-flex;align-items:center;gap:4px}
+.r36-count{font-size:13px;color:var(--overview-muted,#c9d7ce);white-space:nowrap}
+.r36-act{display:grid;gap:6px}
+.r36-for{margin:0;font-size:13px;font-weight:800;color:#f5c542}
+.r36-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.r36-btn{min-height:48px;font-size:18px;font-weight:900;border-radius:12px;background:#26352c!important;border:2px solid #657e70!important;color:#c9d7ce!important;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.r36-btn.is-yes.is-on{background:#45cf81!important;border-color:#45cf81!important;color:#0d2417!important}
+.r36-btn.is-no.is-on{background:#c8342e!important;border-color:#c8342e!important;color:#fff!important}
+.r36-btn:disabled{opacity:.4}
+.r36-btn.is-on:disabled{opacity:.8}
+.r36-hint{margin:0;font-size:13px;color:#ffb3ad}
+.r36-card .stop-card{margin:0}
+.r36-dots{display:flex;justify-content:center;gap:10px}
+.r36-dot{width:12px;height:12px;min-height:0!important;padding:0!important;border-radius:50%;background:transparent!important;border:2px solid #a8b2af!important}
+.r36-dot.is-on{background:#f5c542!important;border-color:#f5c542!important}
+/* 第三十七批：卡片標題訓練項目靠右、分隔線在狀態下面、間距放寬；出席名單三人一行 */
+.r36-card{gap:10px;padding:14px}
+.r36-head{align-items:center}
+.r36-head .training-item{margin-left:auto}
+.r36-status{border-top:0;padding-top:0;border-bottom:1px solid #3a4a40;padding-bottom:10px}
+.r36-act{gap:8px}
+.r37-roster{display:grid;gap:8px}
+.r37-group{border:1px solid #304237;border-radius:10px;padding:6px 10px;background:#1b2821}
+.r37-group > summary{cursor:pointer;font-weight:800;display:flex;align-items:center;gap:6px;min-height:32px}
+.r37-names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 0 4px}
+.r37-name{display:flex;align-items:baseline;gap:4px;min-width:0;padding:5px 6px;border-radius:8px;background:#22352b;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r37-name b{font-size:12px;color:#f5c542}
+.r37-name small{font-size:11px;color:#ffb3ad}
+.r37-name.is-trial{outline:1px dashed #8fc8ff}
+.r37-group.is-no .r37-name{background:#3a2323}
+.r37-group .muted{margin:4px 0}
+/* 第三十八批：「回今天」放在標題右邊；「已儲存」浮在按鈕上方約 2 秒淡出，不佔版面 */
+.r38-head-left{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.registration-screen button.r38-today{min-height:30px;padding:2px 10px;border-radius:999px;background:#f5c542!important;color:#102419!important;border:1.5px solid #f5c542!important;font-size:13px;font-weight:900;opacity:1!important;white-space:nowrap;width:auto}
+.registration-screen button.r38-today[hidden]{display:none}
+.r36-pair,.r32-list{position:relative}
+.r38-saved{position:absolute;left:50%;bottom:calc(100% + 6px);z-index:4;margin:0;padding:6px 14px;border-radius:999px;background:#203d32;color:#7ee2a8;border:1px solid #598774;font-weight:800;font-size:15px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.45);animation:r38fade 2s ease forwards;transform:translateX(-50%)}
+.r32-list > .r38-saved{bottom:auto;top:0}
+@keyframes r38fade{0%{opacity:0;transform:translate(-50%,4px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;visibility:hidden}}
