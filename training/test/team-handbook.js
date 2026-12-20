@@ -141,6 +141,7 @@ const TEAM_HANDBOOK=`
 1. 本手冊經管理委員會通過後實施。
 1. 得依實際運作狀況滾動修正；修正內容應公告並視需要重新簽署。
 1. 版本：2026 年修訂版。
+1. 生效日期：2027 年 1 月 1 日。
 `;
 function parseHandbook(src){
  const chapters=[];let ch=null,list=null;
@@ -170,5 +171,5 @@ function handbookPage(){
    return el(b.kind,{class:'handbook-list'},...b.items.map(it=>el('li',{},...handbookItemText(it.text),
     it.sub?el('ul',{class:'handbook-sublist'},...it.sub.map(s=>el('li',{text:s}))):null)));
   })));
- return div('handbook-page',sec('斯巴達球隊管理手冊',el('p',{class:'muted',text:'隊規與收費規定，2026 年修訂版。點章節展開閱讀。'})),...body);
+ return div('handbook-page',sec('斯巴達球隊管理手冊',el('p',{class:'muted',text:'隊規與收費規定，2026 年修訂版，2027/01/01 起生效。點章節展開閱讀。'})),...body);
 }
