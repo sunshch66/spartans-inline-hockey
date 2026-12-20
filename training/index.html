@@ -151,7 +151,7 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
 .title-count{display:block;font-weight:400;color:var(--muted);margin:-6px 0 10px}.title-count.over{color:var(--red);font-weight:700}button.delete-session{color:var(--red);border-color:var(--red);background:#fff}
-</style><link rel="stylesheet" href="home-overview.css?v=36"><link rel="stylesheet" href="fee-game.css?v=9"><link rel="stylesheet" href="reg31.css?v=13"></head><body><header class="team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><small id="identity">隊員服務</small></div><div class="header-actions"><div class="header-row"><div id="mode-switch" class="mode-switch" role="group" aria-label="切換管理模式或家長模式" hidden><button type="button" data-mode="manage" aria-pressed="true">管理</button><button type="button" data-mode="parent" aria-pressed="false">家長</button></div><button id="week-overview" type="button" hidden>本週總覽</button></div><button id="role-preview" type="button" hidden>切換測試身分</button></div></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="training-registration.js?v=32"></script><script src="training-roster.js?v=22"></script><script src="fee-game.js?v=12"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=4"></script><script src="role-perm.js?v=3"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=37"><link rel="stylesheet" href="fee-game.css?v=9"><link rel="stylesheet" href="reg31.css?v=13"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="training-registration.js?v=32"></script><script src="training-roster.js?v=22"></script><script src="fee-game.js?v=12"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=4"></script><script src="role-perm.js?v=3"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -211,7 +211,7 @@ function readStateCache(){try{const c=JSON.parse(localStorage.getItem(stateCache
 function saveStateCache(d){try{if(stateCacheKey)localStorage.setItem(stateCacheKey,JSON.stringify({t:Date.now(),day:todayTaipei(),data:d}))}catch{}}
 let dataDay='';
 function setStale(on){window.spartansStale=on;let b=$('stale-banner');if(!b){b=el('div',{id:'stale-banner',class:'stale-banner',role:'status',text:'資料更新中…'});document.body.append(b)}b.hidden=!on}
-function prepareData(){adminHomeRequest=null;const td=todayTaipei();data.sessions=(data.sessions||[]).filter(s=>s.date>=td);$('role-preview').hidden=!data.admin||!IS_TEST;$('week-overview').hidden=!(data.admin||data.coach||data.staff||data.bound.length);if(manageMode()&&data.bound.length){data.ownKids=data.bound;data.bound=[]}$('identity').textContent='身分：'+roleLabel(data)+(previewAs()?'（測試）':data.parentView?'（家長模式）':'');$('identity').classList.remove('identity-back');$('identity').title='';modeSwitchSync();previewBanner();data.badges=data.badges||{};if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';}
+function prepareData(){adminHomeRequest=null;const td=todayTaipei();data.sessions=(data.sessions||[]).filter(s=>s.date>=td);$('role-preview').hidden=!data.admin||!IS_TEST;if(manageMode()&&data.bound.length){data.ownKids=data.bound;data.bound=[]}syncHeaderRole();previewBanner();data.badges=data.badges||{};if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';}
 async function reloadState(){const fresh=await api('state');if(parentView()&&!fresh.parentView){try{localStorage.removeItem(PARENT_VIEW_KEY)}catch{}try{stateCacheKey=stateKeyFor()}catch{}}data=fresh;dataDay=todayTaipei();saveStateCache(fresh);prepareData();if(typeof regMore!=='undefined')regMore.key=''}
 // 第十三批：畫面開著跨過半夜，或隔天從背景切回來，就重新讀資料
 // 第二十一批：跨日更新失敗（例如沒網路）就記回舊日期，下一次切回畫面或每分鐘檢查時再試
@@ -220,7 +220,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='47';
+const TEST_BUILD='48';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -261,15 +261,18 @@ function updateHomeButton(atHome) {
  else homeButton.removeAttribute('aria-current');
 }
 homeButton.addEventListener('click',()=>data?showMemberPage('home'):openPublicView('home'));
-$('week-overview').addEventListener('click',()=>{if(data)showMemberPage('week')});
-// 第二十七批：管理員頁首「管理｜家長」切換（記住上次的選擇）。管理模式只管球隊、不看自己的小孩；家長模式跟一般家長一模一樣
+// 管理／家長在隊名下點目前身分切換；權限與資料沿用後端判定。
 function manageMode(d=data){return !!(d&&d.admin&&!d.parentView&&!previewAs())}
-function modeSwitchSync(){
- const box=$('mode-switch'),show=!!(data&&data.canParentView&&!previewAs());
- box.hidden=!show;
- box.querySelectorAll('button').forEach(b=>{b.hidden=!show;const on=(b.dataset.mode==='parent')===!!data?.parentView;b.setAttribute('aria-pressed',String(on));b.classList.toggle('selected',on)});
+function headerRoleControl(d=data){
+ const role=d?.parentView?'家長':d?roleLabel(d):'訪客';
+ const label=role==='隊員'?'球員':role;
+ if(!d?.canParentView||previewAs())return el('small',{class:'team-role-label',text:label});
+ const opposite=d.parentView?'管理模式':'家長模式';
+ return el('button',{type:'button',class:'team-role-label team-role-toggle',text:label,
+  'aria-label':'目前身分：'+label+'，切換到'+opposite,title:'切換到'+opposite,
+  click:()=>switchParentView(!d.parentView)});
 }
-$('mode-switch').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b||!data?.canParentView||previewAs())return;const want=b.dataset.mode==='parent';if(want!==!!data.parentView)switchParentView(want)});
+function syncHeaderRole(){$('team-role').replaceChildren(headerRoleControl())}
 function showMemberPage(page,filter='') {
  if(page!=='admin')annDraft=null;
  rosterFilter=filter;
@@ -436,7 +439,6 @@ function openHomeAnnouncement(item,member) {
   nav();
  } else {
   publicPageRoute='announcement-detail';
-  $('identity').textContent='球隊公告';
  }
  updateHomeButton(false);
  document.body.classList.remove('home-page');
@@ -668,7 +670,9 @@ function servicePage(){
  rows.push(serviceRow('📘','球隊手冊','隊規與收費規定',()=>showMemberPage('handbook')));
  rows.push(serviceRow('🌐','球隊官網','球隊介紹、賽事成果',null,TEAM_SITE));
  rows.push(serviceRow('💬','聯絡管理員','開啟球隊官方 LINE',null,OA_CHAT));
- return sec('球隊服務',div('service-rows',...rows));
+ const week=data.admin||data.coach||data.staff||bound
+  ?serviceRow('🗓️','本週總覽','查看這一週的場次',()=>showMemberPage('week')):null;
+ return sec('球隊服務',div('service-rows',week,...rows));
 }
 // 第二十五批：首頁＝球員卡。每位球員一張，列訓練、報名、費用、比賽四行，每行右邊小箭頭進對應的頁面
 // 費用那行只列自己綁定的孩子（教練、領隊、球隊管理有綁孩子也看得到自己孩子的費用，看不到全隊）
@@ -1505,7 +1509,6 @@ async function openPublicView(route) {
   publicPageRoute=route;
   updateHomeButton(route==='home');
   document.body.classList.toggle('home-page',route==='home');
-  $('identity').textContent=publicViews[route]||'球隊服務';
   setTabbar([
     {label:'首頁',icon:'home',run:()=>openPublicView('home'),active:route==='home'},
     {label:'球隊公告',icon:'announce',run:()=>openPublicView('announcements'),active:route==='announcements'},
@@ -1614,11 +1617,19 @@ async function init(){
 // 測試身分：用 STG 的假帳號看各身分的真實畫面（資料都是測試資料）
 const PREVIEW_IDS=['正式球員（家長）','合訓球員','一般球員','訪客','領隊','教練','財務'];
 async function switchParentView(on){
- try{if(on)localStorage.setItem(PARENT_VIEW_KEY,'1');else localStorage.removeItem(PARENT_VIEW_KEY)}catch{}
- admin=null;feeData=null;feeMemberData=null;module='';registrationKids=[];
- try{stateCacheKey=stateKeyFor()}catch{}
- view='home';msg('正在切換…');
- await run(async()=>{await reloadState();setStale(false);render();window.scrollTo(0,0);msg(on?'已切換成家長模式':'已切換成管理模式')});
+ if(!data?.canParentView||previewAs()||on===!!data.parentView)return;
+ await run(async()=>{
+  const oldKey=stateCacheKey,oldMode=localStorage.getItem(PARENT_VIEW_KEY);
+  const writeMode=set=>{if(set===null)localStorage.removeItem(PARENT_VIEW_KEY);else localStorage.setItem(PARENT_VIEW_KEY,set)};
+  writeMode(on?'1':null);
+  msg('正在切換…');
+  try{stateCacheKey=stateKeyFor();await reloadState()}
+  catch(error){try{writeMode(oldMode)}finally{stateCacheKey=oldKey}throw error}
+  admin=null;feeData=null;feeMemberData=null;module='';registrationKids=[];
+  view='home';setStale(false);render();window.scrollTo(0,0);
+  const applied=!!data.parentView===on;
+  msg(applied?(on?'已切換成家長模式':'已切換成管理模式'):'暫時無法切換成家長模式',!applied);
+ });
 }
 function previewBanner(){
  let b=$('preview-banner');
