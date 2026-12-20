@@ -8,6 +8,13 @@ let rosterFilter='';
 // 舊資料的「外隊合訓」一律顯示為「合訓球員」
 function catName(c){return c==='外隊合訓'?'合訓球員':c}
 function todayTaipei(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}).replaceAll('-','/')}
+// 第三十九批：場次結束了沒有（過了結束時間才算，例如 09:00-12:00 的早上場，12:00 後才進歷史）；沒寫結束時間就算到當天結束
+function sessionEndMs(s){
+ const d=String(s&&s.date||'').replaceAll('/','-'),m=String(s&&s.time||'').match(/(\d{1,2}):(\d{2})\s*[-–—~～－至]\s*(\d{1,2}):(\d{2})/);
+ const t=Date.parse(d+'T'+(m?String(Math.min(+m[3],23)).padStart(2,'0')+':'+(+m[3]>=24?'59':m[4]):'23:59')+':00+08:00');
+ return Number.isFinite(t)?t+(m?0:60000):0;
+}
+function sessionEnded(s){const t=sessionEndMs(s);return !!t&&Date.now()>=t}
 const plannedOrder={出席:0,請假:1,尚未登記:2};
 function lineShareLink(text,label='分享到 LINE'){
  return el('a',{class:'button-link line-share',href:'https://line.me/R/share?text='+encodeURIComponent(text),target:'_blank',rel:'noopener',text:label});
@@ -63,7 +70,7 @@ function rosterCheckInSection(session){
   }finally{load.disabled=false}
  }));
  return div('roster-check-in',el('h3',{text:'出缺狀況'}),
-  result?div('',txt(result.finalized?'本場點名已確認':'本場點名尚未確認','muted'),
+  result?div('',txt(result.finalized?'本場點名已確認':'待管理員確認','muted'),
    result.records.length?rosterCheckInSummary(result.records):txt('本場沒有應點球員','muted')):div('',load,feedback));
 }
 
@@ -174,15 +181,43 @@ function roster(){
 
 const attendanceChoices=['實到','遲到','請假','缺席'];
 
+// 第三十九批：只有管理員能確認本場點名；教練存了就是「待管理員確認」。管理員 7 天內可以補確認，前幾天的場次另外載入
+let attendanceRecent=null;
+function attendancePastSessions(){
+ if(!data.admin)return [];
+ if(attendanceRecent?.model!==data){
+  attendanceRecent={model:data,list:[],loading:true};
+  const mine=attendanceRecent;
+  api('attendanceRecent').then(list=>{mine.list=Array.isArray(list)?list:[];mine.loading=false;if(attendanceRecent===mine&&view==='attendance-admin')(mine.refresh||render)()})
+   .catch(()=>{mine.loading=false});
+ }
+ return attendanceRecent.list;
+}
 function staffAttendance(manage=false){
  const title=manage?'點名管理':'教練點名';
- const choices=data.sessions.map(s=>[s.id,s.date+' '+s.slot]);
+ const past=manage?attendancePastSessions():[];
+ const reviewTag=s=>s.review==='已確認'?'（已確認）':s.marked?'（待管理員確認）':'（未點名）';
+ const allSessions=[...past,...data.sessions.filter(s=>!past.some(x=>x.id===s.id))];
+ const choices=allSessions.map(s=>[s.id,s.date+' '+s.slot+(past.includes(s)?reviewTag(s):'')]);
  const selected=dropdown('選擇場次',choices,slot);
  const content=div('');
  const loadButton=btn('載入本場名單',load,'primary full checkin-load');
  const selectInput=selected.node.querySelector('select');
- const root=sec(title,el('p',{class:'module-help',text:manage?'選場次後按「載入本場名單」。訓練開始後才能點名；管理員可在訓練當天晚上 12 點前修正。確認後，「次繳」的球員會自動記一筆費用（實到、遲到才收），改成請假或缺席會自動作廢。':'選場次後按「載入本場名單」。訓練開始後才能點名，點完按「確認本場點名」。確認後，繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node,loadButton,content);
+ const root=sec(title,el('p',{class:'module-help',text:manage?'選場次後按「載入本場名單」。訓練開始後才能點名；只有管理員能按「確認本場點名」，訓練後 7 天內都能確認或修正。確認後，「次繳」的球員會自動記一筆費用（實到、遲到才收），改成請假或缺席會自動作廢。':'選場次後按「載入本場名單」。訓練開始後才能點名，點完按「儲存已點名」。管理員確認後才算出席；繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node,loadButton,content);
  root.classList.add('staff-attendance');
+ // 前幾天的場次晚一點才載入：只補下拉選單，不重畫，正在點的名單和未存的勾選都保留
+ if(manage&&attendanceRecent)attendanceRecent.refresh=()=>{
+  if(!root.isConnected||!choices.length){render();return}
+  const cur=selectInput.value;
+  attendanceRecent.list.slice().reverse().forEach(s=>{
+   past.push(s);
+   const label=s.date+' '+s.slot+reviewTag(s);
+   const i=allSessions.findIndex(x=>x.id===s.id);
+   if(i>=0){allSessions[i]=s;const o=[...selectInput.options].find(o=>o.value===s.id);if(o)o.textContent=label}
+   else{allSessions.unshift(s);selectInput.insertBefore(new Option(label,s.id),selectInput.firstChild)}
+  });
+  selectInput.value=cur;
+ };
  function lockControls(locked){
   loadButton.disabled=locked;
   selectInput.disabled=locked;
@@ -194,7 +229,7 @@ function staffAttendance(manage=false){
  }
  function load(){
   const sid=selected.get();
-  const session=data.sessions.find(s=>s.id===sid);
+  const session=allSessions.find(s=>s.id===sid);
   return run(async()=>{
    msg('');
    lockControls(true);
@@ -213,7 +248,7 @@ function staffAttendance(manage=false){
    }finally{lockControls(false)}
   });
  }
- function showSession(session,{records,finalized,started,startTime}){
+  function showSession(session,{records,finalized,started,startTime,review,canConfirm}){
   records=records||[];
   const start=attendanceStart(session);
   const hasStarted=started??start.started;
@@ -227,8 +262,10 @@ function staffAttendance(manage=false){
   const search=manage?el('input',{type:'search',placeholder:'搜尋球員姓名或背號','aria-label':'搜尋球員姓名或背號',
    input:()=>drawPlayers()}):null;
   records=[...records].sort((a,b)=>(plannedOrder[a.planned||'尚未登記']??3)-(plannedOrder[b.planned||'尚未登記']??3));
-  const expired=todayTaipei()>session.date;
-  const canEdit=hasStarted&&!expired&&(manage||!finalized);
+  const admin=canConfirm??!!data.admin;
+  const lastDay=admin?new Date(Date.parse(session.date.replaceAll('/','-')+'T12:00:00Z')+7*86400000).toISOString().slice(0,10).replaceAll('-','/'):session.date;
+  const expired=todayTaipei()>lastDay;
+  const canEdit=hasStarted&&!expired&&(admin||!finalized);
   let onlyAbsent=false;
   const pendingToggle=el('button',{type:'button',class:'checkin-filter','aria-pressed':'false',text:'○ 只看缺席',
    click:()=>{onlyAbsent=!onlyAbsent;pendingToggle.setAttribute('aria-pressed',String(onlyAbsent));
@@ -239,13 +276,14 @@ function staffAttendance(manage=false){
    drawPlayers();updateProgress();
   },'checkin-fill full'):null;
   const fillHelp=canEdit?el('p',{class:'module-help',text:'一鍵帶入：登記出席→實到、請假→請假、未登記→缺席。晚到的人用「只看缺席」找出來改成遲到。帶入後記得按儲存。'}):null;
-  const save=btn(manage&&finalized?'儲存修正':'儲存已點名',()=>commit(finalized?'confirm':'draft'),'primary full',true);
-  const confirm=canEdit&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
+  const save=btn(admin&&finalized?'儲存修正':'儲存已點名',()=>commit(finalized?'confirm':'draft'),'primary full',true);
+  const confirm=admin&&canEdit&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
+  const waiting=!finalized&&(review==='草稿'||records.some(p=>p.actual));
   function updateProgress(){
    const left=pending();
-   progress.textContent=!records.length?'本場沒有應點球員':expired&&hasStarted?(finalized?'本場點名已確認，已過訓練當天，不能再修改':'已過訓練當天，點名已鎖定'):!hasStarted
+   progress.textContent=!records.length?'本場沒有應點球員':expired&&hasStarted?(finalized?'本場點名已確認，已過可修改的期限':'已過可點名的期限，點名已鎖定'):!hasStarted
     ?(time?'本場 '+time+' 開始，目前可查看名單，開訓後可儲存點名。':'本場未設定有效開始時間，目前可查看名單。')
-    :finalized?'本場點名已確認':left?'還有 '+left+' 人待點名':'本場已點齊，請按「確認本場點名」';
+    :finalized?'本場點名已確認':left?'還有 '+left+' 人待點名':admin?'本場已點齊，請按「確認本場點名」':waiting&&!changes.size?'已存好，待管理員確認':'本場已點齊，按「儲存已點名」後交給管理員確認';
    if(hasStarted&&records.length)summary.replaceChildren(rosterCheckInSummary(records.map(p=>({actual:statusOf(p)}))));
    save.disabled=!changes.size;
    if(confirm)confirm.disabled=left>0||!records.length;
@@ -281,7 +319,7 @@ function staffAttendance(manage=false){
      const updated=await api('attendanceView',{sessionId:session.id,includeProgress:true});
      if(root.isConnected&&selected.get()===session.id){
       showSession(session,updated);
-      msg(mode==='confirm'?'本場點名已確認':'已儲存本次點名');
+      msg(mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認');
      }
     }finally{content.inert=false;lockControls(false)}
    });
@@ -303,7 +341,7 @@ function previewAttendance(action,p,demo,record){
  if(action==='attendanceView')return p.includeProgress?{records,finalized:!!record.finalized,started,startTime}:records;
  if(!started)throw Error('尚未開始訓練，無法儲存點名');
  if(record.finalized&&!demo.admin)throw Error('本場已確認，請由管理員修正');
- if(p.mode==='confirm'&&!demo.admin&&!demo.coach)throw Error('僅教練或管理員可以確認本場點名');
+ if(p.mode==='confirm'&&!demo.admin)throw Error('只有管理員可以確認本場點名');
  const items=new Map(p.items.map(x=>[x.id,x.status]));
  if(p.mode==='confirm'&&!records.every(x=>items.has(x.id)||x.actual))throw Error('請先完成全部球員點名');
  record.list.forEach(x=>{if(items.has(x.id))x.actual=items.get(x.id)});
