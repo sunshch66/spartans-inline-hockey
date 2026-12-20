@@ -10,8 +10,8 @@ function catName(c){return c==='外隊合訓'?'合訓球員':c}
 function todayTaipei(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}).replaceAll('-','/')}
 // 第三十九批：場次結束了沒有（過了結束時間才算，例如 09:00-12:00 的早上場，12:00 後才進歷史）；沒寫結束時間就算到當天結束
 function sessionEndMs(s){
- const d=String(s&&s.date||'').replaceAll('/','-'),m=String(s&&s.time||'').match(/([0-2]\d):([0-5]\d)\s*[-~～－]\s*([0-2]\d):([0-5]\d)/);
- const t=Date.parse(d+'T'+(m?m[3]+':'+m[4]:'23:59')+':00+08:00');
+ const d=String(s&&s.date||'').replaceAll('/','-'),m=String(s&&s.time||'').match(/(\d{1,2}):(\d{2})\s*[-–—~～－至]\s*(\d{1,2}):(\d{2})/);
+ const t=Date.parse(d+'T'+(m?String(Math.min(+m[3],23)).padStart(2,'0')+':'+(+m[3]>=24?'59':m[4]):'23:59')+':00+08:00');
  return Number.isFinite(t)?t+(m?0:60000):0;
 }
 function sessionEnded(s){const t=sessionEndMs(s);return !!t&&Date.now()>=t}
