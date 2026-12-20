@@ -647,11 +647,13 @@ body:not(.home-page) main .registration-form .registration-kids{display:flex;fle
 .player-card .card-row-note{font-size:12px;font-weight:500;color:#f5c542}
 .player-card .card-row-go{font-size:20px;line-height:1;color:#f5c542;text-align:right}
 .ann-card{position:relative}
-body:not(.home-page) main .ann-card button.ann-head{display:block;width:100%;min-height:0;margin:0;padding:0 26px 0 0;border:0;background:transparent;color:inherit;text-align:left;box-shadow:none}
-.ann-card .ann-head h3{margin:0 0 2px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
-.ann-card .ann-head{position:relative}
-.ann-card .ann-head::after{position:absolute;right:4px;top:50%;color:#f5c542;transform:translateY(-50%) rotate(90deg)}
-.ann-card .ann-head[aria-expanded='true']::after{transform:translateY(-50%) rotate(-90deg)}
+body:not(.home-page) main .ann-card button.ann-head{display:grid;grid-template-columns:minmax(0,1fr) var(--arrow-track);align-items:center;gap:8px;width:100%;min-height:32px;margin:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;box-shadow:none;font:inherit}
+main .card.ann-card{padding-inline:var(--arrow-inset)}
+.ann-card .ann-heading{margin:0}
+.ann-card .ann-title{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+.ann-card .ann-date{display:block;margin-top:2px}
+.ann-card .ann-head::after{justify-self:center;color:#f5c542;transform:rotate(90deg)}
+.ann-card .ann-head[aria-expanded='true']::after{transform:rotate(-90deg)}
 .ann-card .ann-body{white-space:pre-wrap}
 .ann-card.folded .ann-body{display:none}
 .ann-card.important{border-left:4px solid #f5c542}
@@ -693,3 +695,19 @@ body > header.shared-team-header .team-brand h1{font-size:clamp(14px,4.4vw,20px)
 .shared-team-header #team-role .team-role-label{font-size:12px;line-height:1.2;color:#c9d6cd}
 .shared-team-header #team-role .team-role-toggle{min-height:24px;height:auto;min-width:44px;margin:0;padding:0 2px;text-align:center;background:transparent;border:0;border-radius:4px;box-shadow:none;font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .shared-team-header #team-role .team-role-toggle:focus-visible{outline:2px solid #f5c542}
+
+
+/* 一人一卡：待辦先看，其他資訊按需展開，不限卡片高度。 */
+:root{--arrow-track:18px;--arrow-inset:12px}
+.player-card{gap:4px;padding:8px var(--arrow-inset)}
+.player-card-head{padding:3px 0 6px;gap:9px}
+.player-card-head .service-player-number{width:38px;height:38px;font-size:18px;flex:none}
+.player-card .service-player-name{overflow-wrap:anywhere}
+.player-card-more>summary{cursor:pointer;min-height:44px;padding:5px 0;color:var(--overview-muted);font-size:13px;font-weight:700;border-top:1px solid var(--overview-divider,#3d5145)}
+:is(.player-card-more,.reg-roster,.r37-group)>summary::after{width:var(--arrow-track);flex:0 0 var(--arrow-track);-webkit-mask-size:var(--nav-chevron-size);mask-size:var(--nav-chevron-size)}
+.player-card-more>summary:focus-visible{outline:2px solid #f5c542;outline-offset:1px}
+.home-overview .player-card button.card-row,body:not(.home-page) main .player-card button.card-row,.player-card .card-row{grid-template-columns:40px minmax(0,1fr) var(--arrow-track);padding-inline:0}
+.player-card .card-row-go{width:var(--arrow-track)}
+:is(details.reg-roster,details.reg-roster .r37-group)>summary{box-sizing:border-box}
+details.reg-roster>summary{padding-inline:var(--arrow-inset)}
+details.reg-roster .r37-group{padding-inline:var(--arrow-inset)}
