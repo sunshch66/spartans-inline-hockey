@@ -225,29 +225,43 @@ function regKidSwitch(saving){
   ...data.bound.map(p=>el('button',{type:'button',class:p.id===player?'selected':'','aria-pressed':String(p.id===player),disabled:saving,text:p.name,
    click:()=>{if(p.id===player)return;player=p.id;regNoteDraft=null;registrationSave=null;regNoteReset();render()}})));
 }
-// ---- 送出（等後端確認才算存好）----
+// ---- 送出（等後端逐筆確認才算存好）----
+function regApplyResults(part,res,onOk,onUnknown,onFailed){
+ if(!Array.isArray(res))throw Error('伺服器回應看不懂');
+ part.forEach((it,i)=>{
+  const r=res[i];
+  if(r?.ok===true){regApply(it);onOk(it)}
+  else if(r?.ok===false)onFailed(it,r.error);
+  else onUnknown(it);
+ });
+}
+function regSaveMessage(ok,bad,unknown){
+ const parts=[ok?'已儲存 '+ok+' 場':'',bad.length?'未儲存：'+bad.join('、'):'',unknown.length?'未能確認：'+unknown.join('、')+'，請先重新整理確認':''].filter(Boolean);
+ if(bad.length&&!unknown.length)parts.push('請重試未儲存的場次');
+ return parts.join('；');
+}
+function regAttemptName(it){
+ const s=regSessionsAll().find(x=>x.id===it.sessionId);
+ return s?((s.date||'').slice(5)+' '+(s.slot||'')).trim()||it.sessionId:it.sessionId;
+}
 function regSaving(){return (registrationSave?.model===data&&registrationSave.state==='saving')||regCal.sending||Object.keys(regCal.q).length>0}
 async function regSend(items,extra={},label=''){
  if(regSaving()||!items.length)return;
  const model=data;
  const attempt={model,items,state:'saving',status:items[0].status,label,message:'處理中…'};
  registrationSave=attempt;render();
- const bad=[];let okN=0;
- try{
-  for(let i=0;i<items.length;i+=20){
-   const part=items.slice(i,i+20);
+ const bad=[],unknown=[];let okN=0;
+ for(let i=0;i<items.length;i+=20){
+  const part=items.slice(i,i+20);
+  try{
    const res=await api('registerMany',{items:part,...extra},{keepalive:true});
-   if(!Array.isArray(res))throw Error('伺服器回應看不懂');
-   res.forEach((r,j)=>{const it=part[j];if(r&&r.ok){regApply(it);okN++}else bad.push((regSessionsAll().find(s=>s.id===it.sessionId)?.date||'').slice(5)+' '+(regSessionsAll().find(s=>s.id===it.sessionId)?.slot||'')+(r?.error?'（'+r.error+'）':''))});
-  }
-  if(data===model)saveStateCache(model);
-  if(bad.length)throw Error((okN?'已存 '+okN+' 場，':'')+'這些沒有存到：'+bad.join('、'));
-  attempt.state='saved';
-  attempt.message='✓ 已儲存'+(items.length>1?' '+items.length+' 場':'')+(label?'（'+label+'）':'');
- }catch(e){
-  attempt.state='failed';
-  attempt.message='沒有存到：'+(e.message||'請再試一次')+'。請再按一次';
+   regApplyResults(part,res,()=>okN++,it=>unknown.push(regAttemptName(it)),(it,error)=>bad.push(regAttemptName(it)+(error?'（'+error+'）':'')));
+  }catch{part.forEach(it=>unknown.push(regAttemptName(it)))}
  }
+ if(data===model)saveStateCache(model);
+ const partial=bad.length||unknown.length;
+ attempt.state=partial?'failed':'saved';
+ attempt.message=partial?regSaveMessage(okN,bad,unknown):'✓ 已儲存'+(items.length>1?' '+items.length+' 場':'')+(label?'（'+label+'）':'');
  attempt.model=data;
  if(registrationSave===attempt&&view==='register')render();
 }
@@ -313,7 +327,9 @@ function reg(){
  block.append(regDateStrip(saving,todayBtn));
  if(!sessions.length){block.append(txt(Object.keys(regStore().loading).length?'載入中…':'目前沒有場次'));return root}
  // 第三十六批：一次一張場次卡片（佔滿寬度），左右滑換場；✓ ✗ 放在卡片裡，只管這一場
- const all=regDates().flatMap(d=>regSessionsForDay(d).filter(s=>!sessionEnded(s)));
+ const td=todayTaipei();
+ const all=regSessionsAll().filter(s=>s.date>=td&&!sessionEnded(s))
+  .sort((a,b)=>a.date.localeCompare(b.date)||(REG_ORDER[a.slot]??9)-(REG_ORDER[b.slot]??9));
  block.append(regCarousel(all,familyMember),regDayDots());
  if(session&&session.status!=='取消'&&data.coach&&hasPerm('點名管理'))block.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'full roll-call-go'));
  if(!session||!child)return root;
@@ -346,7 +362,7 @@ function regSlideCard(s,showNames,isCur){
  if(c.record){
   const k=s.id+'|'+player,shown=regCalShown(s),busy=regCal.busy[k]||regCal.q[k]?.status,stale=!!window.spartansStale;
   const mk=st=>{const on=shown===st,can=st==='出席'?c.attend:c.leave;
-   const b=el('button',{type:'button',class:'r36-btn '+(st==='出席'?'is-yes':'is-no')+(on?' is-on':''),disabled:!can||stale,'aria-pressed':String(on),click:()=>regCalTap(s,st)});
+   const b=el('button',{type:'button',class:'r36-btn '+(st==='出席'?'is-yes':'is-no')+(on?' is-on':''),disabled:!can||stale,'aria-pressed':String(on),click:()=>regCalTap(s,st,120)});
    if(busy===st)b.append(el('span',{class:'btn-spinner','aria-hidden':'true'}),'處理中');else b.append(st==='出席'?'✓ 出席':(c.lateOnly?'✗ 臨時請假':'✗ 請假'));
    return b};
   parts.push(div('r36-act',
@@ -398,7 +414,7 @@ function regMonthLoad(ym){
 }
 // 畫面上顯示的狀態：還沒送出或正在存的，先顯示按下去的那個
 function regCalShown(s,pid=player){const k=s.id+'|'+pid;return regCal.q[k]?.status||regCal.busy[k]||registrationState(s,regRecord(s.id,pid))}
-function regCalTap(s,st){
+function regCalTap(s,st,delay=500){
  const c=regCan(s);if(st==='出席'?!c.attend:!c.leave)return;
  if(registrationSave?.model===data&&registrationSave.state==='saving')return;
  const k=s.id+'|'+player;
@@ -407,7 +423,7 @@ function regCalTap(s,st){
  if(registrationState(s,c.record)===st&&!regCal.busy[k]&&!noteChanged){delete regCal.q[k]}
  else regCal.q[k]={sessionId:s.id,playerId:player,status:st};
  regCal.msg={state:'saving',text:'儲存中…'};
- clearTimeout(regCalTimer);regCalTimer=setTimeout(regCalFlush,500);
+ clearTimeout(regCalTimer);regCalTimer=setTimeout(regCalFlush,delay);
  if(!Object.keys(regCal.q).length&&!regCal.sending)regCal.msg=null;
  render();
 }
@@ -420,20 +436,18 @@ async function regCalFlush(){
  regCal.q={};items.forEach(it=>{regCal.busy[it.sessionId+'|'+it.playerId]=it.status});
  regCal.sending=true;regCal.msg={state:'saving',text:'儲存中…'};
  if(view==='register')render();
- const bad=[];let ok=0;
- const name=it=>{const s=regSessionsAll().find(x=>x.id===it.sessionId);return (s?.date||'').slice(5)+' '+(s?.slot||'')};
+ const bad=[],unknown=[];let ok=0;
  for(let i=0;i<items.length;i+=20){
   const part=items.slice(i,i+20);
   try{
    const res=await api('registerMany',{items:part,...regExtra()},{keepalive:true});
-   if(!Array.isArray(res))throw Error('伺服器回應看不懂');
-   res.forEach((r,j)=>{const it=part[j];if(r&&r.ok){regApply(it);ok++}else bad.push(name(it)+(r?.error?'（'+r.error+'）':''))});
-  }catch(e){part.forEach(it=>bad.push(name(it)));bad.err=e.message}
+   regApplyResults(part,res,()=>ok++,it=>unknown.push(regAttemptName(it)),(it,error)=>bad.push(regAttemptName(it)+(error?'（'+error+'）':'')));
+  }catch{part.forEach(it=>unknown.push(regAttemptName(it)))}
  }
  items.forEach(it=>{delete regCal.busy[it.sessionId+'|'+it.playerId]});
  regCal.sending=false;
  if(data===model)saveStateCache(model);
- if(bad.length)regCal.msg={state:'failed',text:'沒有存到：'+bad.join('、')+(bad.err?'（'+bad.err+'）':'')+'。請再按一次'};
+ if(bad.length||unknown.length)regCal.msg={state:'failed',text:regSaveMessage(ok,bad,unknown)};
  else regCal.msg={state:'saved',text:'✓ 已儲存'+(ok>1?' '+ok+' 場':''),at:Date.now()};
  if(Object.keys(regCal.q).length){regCal.msg={state:'saving',text:'儲存中…'};regCalFlush();return}
  if(view==='register')render();

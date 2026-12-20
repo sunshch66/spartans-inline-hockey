@@ -244,7 +244,7 @@ function staffAttendance(manage=false){
     if(root.isConnected&&selected.get()===sid)showSession(session,result);
    }catch(error){
     if(root.isConnected)content.replaceChildren(el('p',{class:'muted',role:'alert',
-     text:'載入名單失敗：'+error.message+'。可重新載入。'}));
+     text:'載入名單失敗：'+error.message}),btn('重新載入名單',load,'full'));
    }finally{lockControls(false)}
   });
  }
@@ -316,10 +316,16 @@ function staffAttendance(manage=false){
     try{
      await api('attendanceSave',{sessionId:session.id,mode,items});
      rosterCheckIn=null;
-     const updated=await api('attendanceView',{sessionId:session.id,includeProgress:true});
-     if(root.isConnected&&selected.get()===session.id){
-      showSession(session,updated);
-      msg(mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認');
+     const success=mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認';
+     try{
+      const updated=await api('attendanceView',{sessionId:session.id,includeProgress:true});
+      if(root.isConnected&&selected.get()===session.id)showSession(session,updated);
+      msg(success);
+     }catch{
+      const note=success+'；名單更新失敗，不必再送出。';
+      if(root.isConnected&&selected.get()===session.id)content.replaceChildren(
+       el('p',{role:'status',text:note}),btn('重新載入名單',load,'full'));
+      msg(note);
      }
     }finally{content.inert=false;lockControls(false)}
    });

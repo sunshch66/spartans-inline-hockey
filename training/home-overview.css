@@ -492,7 +492,7 @@ body:not(.home-page) main .card-line .card-link.due{color:#ff9b9b}
 /* 第十四批：App 式底部導覽列（每一頁同一排，依身分 4 格） */
 :root{--tabbar-height:62px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(var(--tabs,4),minmax(0,1fr));
- background:linear-gradient(180deg,#132b1f,#0d1712);border-top:2px solid #e4ac15;box-shadow:0 -4px 16px #0006;
+ background:linear-gradient(180deg,#132b1f,#0d1712);border-top:0;box-shadow:0 -6px 18px #0004;
  padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left))}
 .tabbar:empty{display:none}
 .tabbar .tab{appearance:none;border:0;border-radius:0;background:transparent;color:#c9d6cd;min-height:var(--tabbar-height);height:var(--tabbar-height);
@@ -501,7 +501,7 @@ body:not(.home-page) main .card-line .card-link.due{color:#ff9b9b}
 .tabbar .tab .tab-icon svg{width:24px;height:24px;display:block}
 .tabbar .tab .tab-label{white-space:nowrap}
 .tabbar .tab.is-current{color:#f5c542;font-weight:800}
-.tabbar .tab.is-current::before{content:'';position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:#f5c542}
+.tabbar .tab.is-current .tab-icon{background:#f5c54224}
 .tabbar .tab:is(:active,.is-pressing){background:#ffffff14;transform:none;filter:none}
 body.has-tabbar{padding-bottom:calc(var(--tabbar-height) + env(safe-area-inset-bottom,0px))}
 body.has-tabbar .stale-banner{bottom:calc(var(--tabbar-height) + 10px + env(safe-area-inset-bottom,0px))}
@@ -579,7 +579,8 @@ body > header.team-header{padding-top:max(var(--space-sm),env(safe-area-inset-to
 :root{--tabbar-height:50px;--tabbar-pad:max(2px,calc(env(safe-area-inset-bottom,0px) - 18px))}
 .tabbar{padding-bottom:var(--tabbar-pad)}
 .tabbar .tab{gap:2px;padding:3px 2px}
-.tabbar .tab .tab-icon,.tabbar .tab .tab-icon svg{width:21px;height:21px}
+.tabbar .tab .tab-icon{display:grid;place-items:center;width:min(42px,100%);height:27px;border-radius:9px}
+.tabbar .tab .tab-icon svg{width:22px;height:22px}
 .tabbar .tab .tab-label{line-height:1.15}
 body.has-tabbar{padding-bottom:calc(var(--tabbar-height) + var(--tabbar-pad))}
 body.has-tabbar .stale-banner{bottom:calc(var(--tabbar-height) + 10px + var(--tabbar-pad))}
