@@ -401,7 +401,7 @@ function regCarousel(all,showNames){
 function regDayDots(){
  const ss=regLiveForDay(day);
  if(ss.length<2)return null;
- return el('div',{class:'r36-dots',role:'group','aria-label':'這天的場次'},...ss.map(s=>el('button',{type:'button',class:'r36-dot'+(s.id===slot?' is-on':''),'aria-label':s.slot,'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}})));
+ return el('div',{class:'r36-dots',role:'group','aria-label':'這天的場次'},...ss.map(s=>el('button',{type:'button',class:'r36-dot'+regSlotTone(s.slot)+(s.id===slot?' is-on':''),'aria-label':s.slot,'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}})));
 }
 // ---- 月曆：點日子加到下面的列表，每一列直接按 ✓ 出席、✗ 請假（第三十二批）----
 function regMonthDays(ym){

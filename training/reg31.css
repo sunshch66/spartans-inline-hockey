@@ -149,10 +149,10 @@
 .r36-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
 .r36-date{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
 .r36-date.is-holiday{color:#ff8884}
-.r36-slot{font-size:20px}
-.r36-slot.is-morning{color:#9cdaff}
-.r36-slot.is-afternoon{color:#ffb997}
-.r36-slot.is-evening{color:#d7bfff}
+.r36-slot{font-size:20px;color:var(--session-slot-color,inherit)}
+:is(.r36-slot,.r36-dot).is-morning{--session-slot-color:#9cdaff}
+:is(.r36-slot,.r36-dot).is-afternoon{--session-slot-color:#ffb997}
+:is(.r36-slot,.r36-dot).is-evening{--session-slot-color:#d7bfff}
 .r36-head .training-item{font-size:15px}
 .r36-card .training-icon-line{font-size:16px}
 .r36-note{white-space:pre-wrap;font-size:15px}
@@ -172,7 +172,7 @@
 .r36-card .stop-card{margin:0}
 .r36-dots{display:flex;justify-content:center;gap:10px}
 .r36-dot{width:12px;height:12px;min-height:0!important;padding:0!important;border-radius:50%;background:transparent!important;border:2px solid #a8b2af!important}
-.r36-dot.is-on{background:#f5c542!important;border-color:#f5c542!important}
+.r36-dot.is-on{background:var(--session-slot-color,#f5c542)!important;border-color:var(--session-slot-color,#f5c542)!important}
 /* 第三十七批：卡片標題訓練項目靠右、分隔線在狀態下面、間距放寬；出席名單三人一行 */
 .r36-card{gap:10px;padding:14px}
 .r36-head{align-items:center}
