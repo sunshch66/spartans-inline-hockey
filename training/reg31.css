@@ -178,7 +178,8 @@
 .r36-act{gap:8px}
 .r37-roster{display:grid;gap:8px}
 .r37-group{border:1px solid #304237;border-radius:10px;padding:6px 10px;background:#1b2821}
-.r37-group > summary{cursor:pointer;font-weight:800;display:flex;align-items:center;gap:6px;min-height:32px}
+.r37-group > summary,.r37-empty-title{font-weight:800;display:flex;align-items:center;gap:6px;min-height:32px}
+.r37-group > summary{cursor:pointer}
 .r37-names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 0 4px}
 .r37-name{display:flex;align-items:baseline;gap:4px;min-width:0;padding:5px 6px;border-radius:8px;background:#22352b;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .r37-name b{font-size:12px;color:#f5c542}

@@ -106,11 +106,13 @@ function registrationRosterPeek(session){
  for(const [value,label,open] of groups){
   const list=record.list.filter(p=>(p.status||'尚未登記')===value);
   // 第三十九批：一行四個；臨時請假（截止後才請假）不寫字，名字改橘色
+  const cls='r37-group is-'+({出席:'yes',請假:'no',尚未登記:'pending'}[value]);
+  const title=[dotFor(value),label+' '+list.length+' 人',value==='請假'&&list.some(p=>p.late)?el('small',{class:'r39-late-note',text:'橘色＝臨時請假'}):null];
+  if(!list.length){body.append(div(cls,div('r37-empty-title',...title)));continue}
   const names=el('div',{class:'r37-names'},...list.map(p=>el('span',{class:'r37-name'+(catName(p.category)==='臨時試訓'?' is-trial':'')+(value==='請假'&&p.late?' is-late':''),
    ...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
    p.number?el('b',{text:'#'+p.number}):null,p.name)));
-  const sum=el('summary',{},dotFor(value),label+' '+list.length+' 人',value==='請假'&&list.some(p=>p.late)?el('small',{class:'r39-late-note',text:'橘色＝臨時請假'}):null);
-  const d=el('details',{class:'r37-group is-'+({出席:'yes',請假:'no',尚未登記:'pending'}[value])},sum,list.length?names:el('p',{class:'muted',text:'沒有'}));
+  const d=el('details',{class:cls},el('summary',{},...title),names);
   if(open)d.open=true;
   body.append(d);
  }
