@@ -215,3 +215,11 @@ body.home-page > main,body:not(.home-page) > main{padding-top:var(--space-md)}
 .player-card-head .service-player-info{display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:2px 8px;padding-top:3px}
 .player-card-head .service-player-name{line-height:1.2}
 .player-card-head .player-groups{margin-top:0}
+/* 第四十批：綁定申請 3 格表、管理員「待綁定」 */
+.b40-label{display:block;margin:var(--space-sm) 0 var(--space-xs);font-size:16px;font-weight:600}
+.b40-kids{display:grid;gap:6px}
+.b40-kids input{margin:0}
+.b40-kid-box > button{margin-top:6px}
+.b40-bind .b40-wait{font-weight:700}
+.b40-app label{margin-top:6px}
+.b40-app select{margin:4px 0 0}
