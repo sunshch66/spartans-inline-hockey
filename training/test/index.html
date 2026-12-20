@@ -1297,7 +1297,8 @@ function familyAdminPage(){
  const directForm=()=>form('管理員直接綁定',{uid:field('對方的 LINE 代碼（U 開頭）'),playerId:dropdown('球員',ps),relation:dropdown('對方是',[['家長','球員的家長'],['本人','球員本人']])},'bind',()=>({}),'確認綁定');
  const chooser=()=>{
   const area=div('');
-  const ways=[a.family?['邀請代碼（家長自己綁）',inviteForm]:null,['直接綁定',directForm]].filter(Boolean);
+  // 第四十批：家長改用綁定連結申請，不再發邀請代碼
+  const ways=[['直接綁定',directForm]];
   const buttons=ways.map(([label,build])=>{const b=el('button',{type:'button',text:label,'aria-pressed':'false',click:()=>{
    buttons.forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b))});
    area.replaceChildren(build());
