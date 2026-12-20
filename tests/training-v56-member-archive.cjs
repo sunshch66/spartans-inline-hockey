@@ -12,11 +12,14 @@ vm.runInContext(cut(fee,'const ARCHIVED_MEMBER_GAME=','let feeData')+`
  `,c);
 assert.deepEqual([...c.filtered],['two']);assert.deepEqual([...c.matches],['two']);assert.equal(c.near,false);
 assert.equal(d.games.length,2); assert.equal(d.matches.length,3);
-const service=vm.createContext({data:{bound:[]},serviceRow:(i,title,note,click)=>({title,note,click}),sec:(title,x)=>x,div:(cls,...x)=>x,manageMode:()=>false,extraManager:()=>false,generalOnlyBound:()=>false,hasPerm:()=>false,TEAM_SITE:'/',OA_CHAT:'/',showMemberPage:page=>page});
-vm.runInContext(cut(html,'function servicePage(){','// 第二十五批：首頁＝球員卡'),service);
+const service=vm.createContext({previewAs:()=>'',data:{bound:[]},serviceRow:(i,title,note,click)=>({title,note,click}),sec:(title,x)=>x,div:(cls,...x)=>x,manageMode:()=>false,extraManager:()=>false,generalOnlyBound:()=>false,hasPerm:()=>false,TEAM_SITE:'/',OA_CHAT:'/',showMemberPage:page=>page});
+vm.runInContext(html.split('\n').find(line=>line.startsWith('function canSeeHistoryPreview'))+'\n'+cut(html,'function servicePage(){','// 第二十五批：首頁＝球員卡'),service);
 assert.equal(vm.runInContext("servicePage().some(x=>x.title==='我的費用')",service),false);
 service.data.bound=[{id:'dummy'}];
 const rows=vm.runInContext('servicePage()',service);
 const i=rows.findIndex(x=>x.title==='我的費用');assert(i>0);assert.equal(rows[i-1].title,'報名專區');assert.equal(rows[i].click(),'fees');
 service.manageMode=()=>true;assert.equal(vm.runInContext("servicePage().some(x=>x.title==='我的費用')",service),false);
+for(const [data,show] of [[{superAdmin:true,admin:true},true],[{superAdmin:true,admin:true,parentView:true},false],[{admin:true},false],[{staff:'領隊'},false],[{},false]]){
+ service.data={...data,bound:[]};assert.equal(vm.runInContext("servicePage().some(x=>x.title==='操作試用（假資料）')",service),show);
+}
 console.log('PASS: member-only exact archive, original records unchanged, fee shortcut access and placement');

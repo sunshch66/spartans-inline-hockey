@@ -227,7 +227,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='60';
+const TEST_BUILD='61';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -687,6 +687,7 @@ function servicePage(){
   if(hasPerm('收費管理'))rows.push(serviceRow('💰','收費管理','收費標準、繳費紀錄',()=>openAdminCenter('收費管理')));
   rows.push(serviceRow('🛠️','管理中心',data.admin?'報名管理、審核、名冊等其他管理功能':'開放給你的管理功能',()=>openAdminCenter()));
  }
+ if(canSeeHistoryPreview())rows.push(serviceRow('🧪','操作試用（假資料）','練習修改公告、訓練場次與家長撤回；不會更動正式資料',null,'https://spartans-staff-edit-practice.alkalidugong33.chatgpt.site'));
  if(data.coach&&hasPerm('點名管理'))rows.push(serviceRow('✅','點名','訓練當天點名',()=>showMemberPage('coach')));
  // 第二十七批：教練、領隊、球隊管理只開放發公告（在 App 裡發）
  if(!data.admin&&!extraManager()&&hasPerm('球隊公告'))rows.push(serviceRow('📣','發公告','發球隊公告給隊員',()=>openAdminCenter('球隊公告')));
