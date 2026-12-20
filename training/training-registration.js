@@ -346,12 +346,20 @@ function reg(){
  if(peek)root.append(peek);
  return root;
 }
+function regSlotTone(slot){
+ switch(slot){
+  case '早上':return ' is-morning';
+  case '下午':return ' is-afternoon';
+  case '晚上':return ' is-evening';
+  default:return '';
+ }
+}
 function regSlideCard(s,showNames,isCur){
  const {item,note}=trainingContent(s);
  const w='日一二三四五六'[trainingWeekday(s.date)];
  const parts=[div('r36-head',
   el('span',{class:'r36-date'+(isTrainingHoliday(s.date)?' is-holiday':'')},s.date.slice(5)+'（'+w+'）'),
-  el('strong',{class:'r36-slot',text:s.slot||'訓練'}),
+  el('strong',{class:'r36-slot'+regSlotTone(s.slot),text:s.slot||'訓練'}),
   item?trainingItemLine(item):s.type?txt(s.type,'training-item'):null)];
  if(s.status==='取消'){parts.push(stopSessionCard(s));return div('r36-card is-stopped'+(isCur?' is-current':''),...parts)}
  if(s.time)parts.push(registrationIconLine('🕒',s.time,'training-time'));

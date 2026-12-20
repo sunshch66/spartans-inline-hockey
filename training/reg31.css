@@ -150,6 +150,9 @@
 .r36-date{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
 .r36-date.is-holiday{color:#ff8884}
 .r36-slot{font-size:20px}
+.r36-slot.is-morning{color:#9cdaff}
+.r36-slot.is-afternoon{color:#ffb997}
+.r36-slot.is-evening{color:#d7bfff}
 .r36-head .training-item{font-size:15px}
 .r36-card .training-icon-line{font-size:16px}
 .r36-note{white-space:pre-wrap;font-size:15px}
