@@ -6,7 +6,7 @@ const el=(t,a,...kids)=>node(a?.text??t,...kids);
 const txt=n=>n==null?'':typeof n==='string'?n:[n.t,...(n.kids||[]).map(txt)].join(' ');
 const tick=()=>new Promise(r=>setImmediate(r));
 const html=read('index.html'), fee=read('fee-game.js'), reg=read('training-registration.js'), roster=read('training-roster.js');
-const base={el,h:node,div:node,sec:node,txt:node,btn:node,cardTraining:()=>null,cardGame:()=>null,cardRow:node,playerGroups:()=>null,canSeeFees:()=>true,showMemberPage:()=>{},setTimeout:()=>0,clearTimeout:()=>{},render:()=>{},serviceRange:'month'};
+const base={archivedMemberGameIds:()=>new Set(),el,h:node,div:node,sec:node,txt:node,btn:node,cardTraining:()=>null,cardGame:()=>null,cardRow:node,playerGroups:()=>null,canSeeFees:()=>true,showMemberPage:()=>{},setTimeout:()=>0,clearTimeout:()=>{},render:()=>{},serviceRange:'month'};
 async function main(){
  let c=vm.createContext({...base,data:{bound:[{id:'A',name:'假球員'}]},feeMemberData:null,readFeeOnce:async()=>{throw Error('mock offline')},api:async()=>{throw Error('mock offline')}});
  vm.runInContext(chunk(html,'function playerCardSection(){','// 第十六批：首頁最上面')+'\nglobalThis.card=playerCardSection()',c);

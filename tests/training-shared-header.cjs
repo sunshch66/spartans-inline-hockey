@@ -22,6 +22,6 @@ async function test(on, fail){
  assert.equal(toggle.tag,'button');assert.equal(toggle.props.text,on?'管理員':'家長');
  await toggle.props.click();
  if(fail){assert.equal(cache,on?null:'1');assert.equal(c.data.parentView,!on);assert.equal(c.stateCacheKey,'previous-key');assert.equal(screens,0);assert(calls.includes('test offline'))}
- else{assert.equal(cache,on?'1':null);assert.equal(c.data.parentView,on);assert.equal(c.view,'home');assert.equal(vm.runInContext('headerRoleControl()',c).props.text,on?'家長':'管理員');assert.equal(screens,1);assert.equal(c.feeData,null)}
+ else{assert.equal(cache,on?'1':null);assert.equal(c.data.parentView,on);assert.equal(c.view,'home');assert.equal(vm.runInContext('headerRoleControl()',c).props.text,on?'家長':'管理員');assert.equal(screens,1);assert.equal(c.feeData,null);assert.equal(calls.at(-1),'');assert(!calls.some(s=>s.includes('已切換')))}
 }
 Promise.all([test(true,false),test(false,false),test(true,true),test(false,true)]).then(()=>console.log('PASS: shared header, single role hidden, both role switches, failed request restores prior mode')).catch(e=>{console.error(e);process.exitCode=1});

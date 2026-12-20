@@ -18,7 +18,7 @@ const test=async n=>{
   sessionEnded:()=>false,todayTaipei:()=> '2026/12/20',catName:x=>x,
   currentRecord:()=>({status:'尚未登記'}),openChildRegistration:(k,s)=>selected=[k.id,s.id],
   showMemberPage:()=>{}});
- vm.runInContext(between(fees,'const feeMoney=','function feeDueTag')+between(html,'const canSeeFees=','// 第十六批：首頁最上面')+'\nglobalThis.out=playerCardSection()',c);
+ vm.runInContext(between(fees,'const ARCHIVED_MEMBER_GAME=','let feeData')+between(fees,'const feeMoney=','function feeDueTag')+between(html,'const canSeeFees=','// 第十六批：首頁最上面')+'\nglobalThis.out=playerCardSection()',c);
  await new Promise(r=>setImmediate(r));
  const cards=c.out.children[1].children;
  assert.equal(cards.length,n);

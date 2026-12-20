@@ -1,6 +1,15 @@
 'use strict';
 // 收費（只記帳）與報名（課程、比賽、球隊活動）。
 // 管理員：管理中心「收費管理」「報名管理」；球員／家長：「我的費用」「報名專區」。
+// 指定賽事只從會員介面撤下；管理員仍可查賽果、報名和作廢紀錄。
+const ARCHIVED_MEMBER_GAME='第30屆台中曲棍球聯賽季後賽';
+const archivedMemberGameName=name=>String(name||'').replace(/\s/gu,'').replace(/臺/g,'台')===ARCHIVED_MEMBER_GAME;
+const archivedMemberGame=g=>(g?.type==='比賽'||g?.kind==='比賽')&&archivedMemberGameName(g.name);
+function archivedMemberGameIds(d){
+ return new Set([...(d?.games||[]).filter(archivedMemberGame).map(g=>g.id),
+  ...(d?.matches||[]).filter(m=>archivedMemberGameName(m.game)).map(m=>m.gameId)].filter(Boolean));
+}
+const visibleMemberMatch=(m,hidden)=>!archivedMemberGameName(m.game)&&!hidden.has(m.gameId);
 let feeData=null,feeLoading=null,feeTab='收費總覽',feeFilter='未繳',feePlayer='',feeRemindPreview=null,feeMemberData=null;
 const FEE_VENUE=['次繳','季繳','不收'],FEE_TRAIN=['次繳','月繳','大學生月繳','不收'];
 const feeMoney=n=>n===null||n===undefined||n===''?'金額待定':'$'+Number(n).toLocaleString('en-US');
@@ -441,10 +450,11 @@ function gameMineBody(d){
  const mine=d.players.filter(p=>p.canRegister);
  if(!d.players.length)out.push(el('p',{class:'hint',text:'這裡可以先看課程、比賽和活動。要報名，請先綁定球員（加入球隊或成為一般球員），管理員審核後就能報名。'}));
  const kinds=['課程','比賽','活動'];
- const count=k=>d.games.filter(g=>KIND_OF(g)===k).length;
- if(!courseZoneTab)courseZoneTab=kinds.find(k=>d.games.some(g=>KIND_OF(g)===k&&g.open))||kinds.find(count)||'課程';
+ const visibleGames=d.games.filter(g=>!archivedMemberGame(g));
+ const count=k=>visibleGames.filter(g=>KIND_OF(g)===k).length;
+ if(!courseZoneTab)courseZoneTab=kinds.find(k=>visibleGames.some(g=>KIND_OF(g)===k&&g.open))||kinds.find(count)||'課程';
  out.push(div('pick-filters zone-tabs',...kinds.map(k=>el('button',{type:'button',class:courseZoneTab===k?'selected':'','aria-pressed':String(courseZoneTab===k),text:k+(count(k)?'（'+count(k)+'）':''),click:()=>{courseZoneTab=k;render()}}))));
- const games=d.games.filter(g=>KIND_OF(g)===courseZoneTab).sort((x,y)=>String(x.date).localeCompare(String(y.date)));
+ const games=visibleGames.filter(g=>KIND_OF(g)===courseZoneTab).sort((x,y)=>String(x.date).localeCompare(String(y.date)));
  if(!games.length){out.push(emptyState('📅','目前沒有開放報名的'+courseZoneTab));return out}
  if(courseZoneTab!=='活動'&&mine.length&&games.some(g=>g.open))out.push(el('p',{class:'muted',text:'可以勾好幾組，每組各收一次費用。管理員確認資格後才算報名成功。'}));
  const reload=async()=>{feeMemberData=await api('feeMine');render()};
@@ -562,7 +572,8 @@ function cupAdminBox(g){
 }
 // 家長：賽事行程裡只看自己小孩那組的場次，可以回出席／請假（不另外收費）
 function cupMineCards(d){
- const list=(d?.matches||[]);
+ const hidden=archivedMemberGameIds(d);
+ const list=(d?.matches||[]).filter(m=>visibleMemberMatch(m,hidden));
  if(!list.length)return [];
  const names=new Map((d.players||[]).map(p=>[p.id,p.name]));
  return list.map(m=>{
