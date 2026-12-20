@@ -467,8 +467,10 @@ body:not(.home-page) main .service-row{display:flex;align-items:center;gap:12px;
 .service-row-text small{font-size:13px;color:var(--overview-muted,#aabbaf)}
 .service-row-go{font-size:22px;color:#f5c542;flex:none}
 /* 球員卡：背號和名字同一行置中，摘要一行可點 */
-.player-card{display:grid;gap:8px;padding:10px 0;border-bottom:1.5px solid var(--overview-divider,#3d5145)}
-.player-card:last-child{border-bottom:0}
+.home-overview section.player-cards-section{display:grid;gap:10px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.home-overview .player-cards-section>h2{margin:0;padding-inline:2px}
+.player-cards-section .service-players{gap:12px;margin:0}
+.player-card{display:grid;gap:8px;min-width:0;padding:var(--section-padding);border:2px solid var(--overview-border);border-radius:14px;background:var(--overview-surface)}
 .player-card-head{display:flex;align-items:center;gap:12px}
 .player-card-head .service-player-number{width:52px;height:52px;font-size:22px;line-height:1}
 .player-card-head .service-player-info{align-content:center}
