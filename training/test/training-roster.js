@@ -188,7 +188,7 @@ function attendancePastSessions(){
  if(attendanceRecent?.model!==data){
   attendanceRecent={model:data,list:[],loading:true};
   const mine=attendanceRecent;
-  api('attendanceRecent').then(list=>{mine.list=Array.isArray(list)?list:[];mine.loading=false;if(attendanceRecent===mine&&view==='attendance-admin')render()})
+  api('attendanceRecent').then(list=>{mine.list=Array.isArray(list)?list:[];mine.loading=false;if(attendanceRecent===mine&&view==='attendance-admin')(mine.refresh||render)()})
    .catch(()=>{mine.loading=false});
  }
  return attendanceRecent.list;
@@ -205,6 +205,19 @@ function staffAttendance(manage=false){
  const selectInput=selected.node.querySelector('select');
  const root=sec(title,el('p',{class:'module-help',text:manage?'選場次後按「載入本場名單」。訓練開始後才能點名；只有管理員能按「確認本場點名」，訓練後 7 天內都能確認或修正。確認後，「次繳」的球員會自動記一筆費用（實到、遲到才收），改成請假或缺席會自動作廢。':'選場次後按「載入本場名單」。訓練開始後才能點名，點完按「儲存已點名」。管理員確認後才算出席；繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node,loadButton,content);
  root.classList.add('staff-attendance');
+ // 前幾天的場次晚一點才載入：只補下拉選單，不重畫，正在點的名單和未存的勾選都保留
+ if(manage&&attendanceRecent)attendanceRecent.refresh=()=>{
+  if(!root.isConnected||!choices.length){render();return}
+  const cur=selectInput.value;
+  attendanceRecent.list.slice().reverse().forEach(s=>{
+   past.push(s);
+   const label=s.date+' '+s.slot+reviewTag(s);
+   const i=allSessions.findIndex(x=>x.id===s.id);
+   if(i>=0){allSessions[i]=s;const o=[...selectInput.options].find(o=>o.value===s.id);if(o)o.textContent=label}
+   else{allSessions.unshift(s);selectInput.insertBefore(new Option(label,s.id),selectInput.firstChild)}
+  });
+  selectInput.value=cur;
+ };
  function lockControls(locked){
   loadButton.disabled=locked;
   selectInput.disabled=locked;
