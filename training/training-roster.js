@@ -75,7 +75,7 @@ function rosterCheckInSection(session){
 }
 
 function roster(){
- const staff=data.admin||data.coach||!!data.staff;
+ const staff=!data.parentView&&(data.admin||data.coach||!!data.staff);
  const selectedFilter=staff?rosterFilter:'';
  const title='出席名單';
  // 第十四批：當天 2 場、3 場就平分撐滿一整列；只有 1 場不用選，整排拿掉
@@ -92,19 +92,21 @@ function roster(){
  slotRow?.classList.add('roster-slots');
  const root=sec(title,dateButtons(!staff),slotRow);
  const session=current();
- const record=data.roster[slot];
+ const record=staff?data.roster[slot]:regRosterOf(slot);
  if(!session)return root;
  if(session.status==='取消'){root.append(stopSessionCard(session));return root}
  const {item,note:sessionNote}=trainingContent(session);
  root.append(div('roster-session',item?trainingItemLine(item):null,
   session.time?registrationIconLine('🕒',session.time,'training-time'):null));
  // 第二十七批：教練看出席名單時，這一場旁邊可以直接點名
- if(data.coach&&hasPerm('點名管理'))root.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'primary full roll-call-go'));
+ if(staff&&data.coach&&hasPerm('點名管理'))root.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'primary full roll-call-go'));
  if(!record){
   root.append(txt('目前沒有可顯示的登記名單','muted'));
   return root;
  }
  if(sessionNote)root.append(el('p',{class:'muted training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),txt(sessionNote)));
+ // 球員與家長：與訓練登記共用同一份事前登記名單。
+ if(!staff){root.append(registrationRosterPeek(session));return root}
  const counts=record.counts;
  const total=counts.attend+counts.leave+counts.pending;
  const countLabel=(label,key)=>label+(key?' '+counts[key]+' 人':data.admin?' '+total+' 人':'');
