@@ -79,10 +79,12 @@ function roster(){
  const selectedFilter=staff?rosterFilter:'';
  const title='出席名單';
  // 第十四批：當天 2 場、3 場就平分撐滿一整列；只有 1 場不用選，整排拿掉
- const daySessions=sessionsForDay(day);
+ const browse=!staff&&data.bound.length>0;
+ if(browse)regEnsureAhead();
+ const daySessions=browse?regSessionsForDay(day).filter(s=>!sessionEnded(s)||s.id===slot):sessionsForDay(day);
  if(daySessions.length===1&&slot!==daySessions[0].id)slot=daySessions[0].id;
  const slotRow=daySessions.length>1?grid(Math.min(daySessions.length,3),...daySessions.map(s=>{
-  const c=data.roster[s.id]?.counts;
+  const c=(browse?regRosterOf(s.id):data.roster[s.id])?.counts;
   // 第十六批：停練的場次留著，灰色只寫「停練」
   return el('button',{type:'button',class:'slot-button'+(s.id===slot?' selected':'')+(s.status==='取消'?' is-stopped':''),
    'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}},
@@ -90,8 +92,14 @@ function roster(){
    s.status==='取消'?el('small',{class:'slot-count',text:'停練'}):
    c?el('small',{class:'slot-count',text:'出席 '+((c.attend||0)+(c.trial||0))+' 人'}):null)})):null;
  slotRow?.classList.add('roster-slots');
- const root=sec(title,dateButtons(!staff),slotRow);
- const session=current();
+ const today=browse?el('button',{type:'button',class:'r38-today',hidden:true,'aria-label':'回到今天'},'回今天'):null;
+ const root=sec(title,browse?regDateStrip(false,today,true):dateButtons(!staff),slotRow);
+ if(browse){
+  root.classList.add('roster-browse','r31');
+  const heading=root.querySelector('h2');
+  if(heading){const row=div('r38-head-left');heading.replaceWith(row);row.append(heading,today)}
+ }
+ const session=browse?regCurrent():current();
  const record=staff?data.roster[slot]:regRosterOf(slot);
  if(!session)return root;
  if(session.status==='取消'){root.append(stopSessionCard(session));return root}

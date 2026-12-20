@@ -30,7 +30,7 @@ let registrationReasonDraft=null;
 let registrationKids=[];
 let registrationQueue=Promise.resolve();
 let regNoteDraft=null;
-let regStripScroll=0;
+const regStripPosition={register:{left:0,day:''},roster:{left:0,day:''}};
 let regCal={open:false,month:'',sel:[],q:{},busy:{},sending:false,msg:null,note:'',key:''};
 let regCalTimer=0;
 let regCalSwipeAt=0;
@@ -64,7 +64,7 @@ function regLoad(from,to){
  }).finally(()=>{delete m.loading[k]});
 }
 function regRerender(){
- if(view!=='register'||!data)return;
+ if(!data||(view!=='register'&&!(view==='roster'&&document.querySelector('.roster-browse'))))return;
  const a=document.activeElement;
  if(a&&['INPUT','TEXTAREA'].includes(a.tagName)&&a.closest('#app'))return;
  render();
@@ -202,23 +202,35 @@ function regDots(date){
  const ss=regSessionsForDay(date);
  return el('span',{class:'r34-marks r32-marks'+(ss.length>2?' n3':''),'aria-hidden':'true'},...regCalMarks(ss));
 }
-function regDateStrip(saving,today){
- const ds=regDates(),td=todayTaipei();
+function regDateStrip(saving,today,readOnly=false){
+ const ds=regDates();
+ const position=regStripPosition[readOnly?'roster':'register'];
+ const pick=date=>{
+  day=date;slot=regLiveForDay(date)[0]?.id||'';
+  if(!readOnly){regNoteDraft=null;regNoteReset()}
+  render();
+ };
  const strip=el('div',{class:'r31-strip',role:'group','aria-label':'選擇日期（左右滑動）'},...ds.map(date=>{
   const weekday='日一二三四五六'[trainingWeekday(date)];
   return el('button',{type:'button',class:'training-date r31-date'+(date===day?' selected':'')+(isTrainingHoliday(date)?' is-holiday':''),'aria-pressed':String(date===day),disabled:saving,
-   'aria-label':date+' 星期'+weekday,click:()=>{day=date;slot=regLiveForDay(date)[0]?.id||'';regNoteDraft=null;regNoteReset();render()}},
+   'aria-label':date+' 星期'+weekday,click:()=>pick(date)},
    el('span',{class:'date-label'},date.slice(5),el('span',{class:isTrainingHoliday(date)?'date-holiday':''},'（',el('b',{class:'date-weekday',text:weekday}),'）')));
  }));
- // 第三十八批：「回今天」放在「近期訓練」標題右邊，不再蓋住日期列第一天
- if(today)today.onclick=()=>{strip.scrollTo({left:0,behavior:'smooth'});const first=ds[0];if(first){day=first;slot=regLiveForDay(first)[0]?.id||'';regNoteDraft=null;regStripScroll=0;render()}};
- const sync=()=>{regStripScroll=strip.scrollLeft;if(today)today.hidden=strip.scrollLeft<40&&day===ds[0];if(strip.scrollLeft>0&&strip.scrollWidth>strip.clientWidth&&strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-60)regLoadMore()};
+ if(today)today.onclick=()=>{if(ds[0]){position.left=0;pick(ds[0])}};
+ const sync=()=>{
+  position.left=strip.scrollLeft;
+  if(today)today.hidden=strip.scrollLeft<40&&day===ds[0];
+  if(strip.scrollLeft>0&&strip.scrollWidth>strip.clientWidth&&strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-60)regLoadMore();
+ };
  strip.addEventListener('scroll',sync,{passive:true});
- requestAnimationFrame(()=>{if(!strip.isConnected)return;
+ requestAnimationFrame(()=>{
+  if(!strip.isConnected)return;
+  strip.scrollLeft=position.left;
   const sel=strip.querySelector('.selected');
-  strip.scrollLeft=regStripScroll;
-  if(sel&&(sel.offsetLeft<strip.scrollLeft||sel.offsetLeft+sel.offsetWidth>strip.scrollLeft+strip.clientWidth))strip.scrollLeft=sel.offsetLeft-8;
-  sync();});
+  if(sel&&position.day!==day&&(sel.offsetLeft<strip.scrollLeft||sel.offsetLeft+sel.offsetWidth>strip.scrollLeft+strip.clientWidth))strip.scrollLeft=sel.offsetLeft-8;
+  position.day=day;
+  sync();
+ });
  return div('r31-strip-wrap',strip);
 }
 function regKidSwitch(saving){
