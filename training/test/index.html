@@ -1496,7 +1496,7 @@ async function init(){
    // 第三十九批：官方 LINE 選單的「訓練登記」開的是 ?view=roster；有綁孩子的人改到訓練登記頁，教練、工作人員沒綁孩子照舊看出席名單
    if(route==='roster'&&data.bound.length)view=generalOnlyBound()?'courses':'register';
    if(['trial','bind','courses','card','fees'].includes(route))view=route;
-   if(route==='contact')view='public';
+   if(route==='contact'||route==='service')view='public';
   };
   try{stateCacheKey=stateKeyFor()}catch{stateCacheKey=''}
   const cached=stateCacheKey?readStateCache():null;
