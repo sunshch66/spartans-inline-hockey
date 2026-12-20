@@ -209,3 +209,9 @@
 .home-page .home-overview{margin-top:0}
 .home-overview > .home-details:empty{display:none}
 .r31-cal-grid{touch-action:pan-y}
+/* 第四十批：五頁第一個框和上方標題列的距離統一；球員卡背號和名字置中，組別放在名字右邊稍偏下 */
+body.home-page > main,body:not(.home-page) > main{padding-top:var(--space-md)}
+.home-page .home-overview,body:not(.home-page) main #app > :first-child{margin-top:0}
+.player-card-head .service-player-info{display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:2px 8px;padding-top:3px}
+.player-card-head .service-player-name{line-height:1.2}
+.player-card-head .player-groups{margin-top:0}
