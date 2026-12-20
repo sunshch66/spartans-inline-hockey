@@ -2,7 +2,7 @@
 // 收費（只記帳）與報名（課程、比賽、球隊活動）。
 // 管理員：管理中心「收費管理」「報名管理」；球員／家長：「我的費用」「報名專區」。
 let feeData=null,feeLoading=null,feeTab='收費總覽',feeFilter='未繳',feePlayer='',feeRemindPreview=null,feeMemberData=null;
-const FEE_VENUE=['次繳','季繳','不收'],FEE_TRAIN=['次繳','月繳','不收'];
+const FEE_VENUE=['次繳','季繳','不收'],FEE_TRAIN=['次繳','月繳','大學生月繳','不收'];
 const feeMoney=n=>n===null||n===undefined||n===''?'金額待定':'$'+Number(n).toLocaleString('en-US');
 const feeMoneyTag=n=>el('span',{class:'fee-money',text:feeMoney(n)});
 const feeSum=list=>list.reduce((s,c)=>s+(Number(c.amount)||0),0);
@@ -118,7 +118,7 @@ function playerPicker(list,{filters=null,label='球員'}={}){
  return {node:div('player-picker',el('div',{class:'pick-head'},el('b',{text:label}),count,all),tabs,div('pick-list',...boxes.map(x=>x.row))),get:()=>boxes.filter(x=>x.b.checked).map(x=>x.p.id),set:ids=>{boxes.forEach(x=>x.b.checked=ids.includes(x.p.id));upd()}};
 }
 function feePlansPage(){
- const r=feeData.rates,std='標準：場地費 季繳 '+feeMoney(r['場地費季繳']||null)+'、次繳 '+feeMoney(r['場地費次繳']||null)+'；訓練費 月繳 '+feeMoney(r['訓練費月繳']||null)+'、次繳 '+feeMoney(r['訓練費次繳']||null)+'。';
+ const r=feeData.rates,std='標準：場地費 季繳 '+feeMoney(r['場地費季繳']||null)+'、次繳 '+feeMoney(r['場地費次繳']||null)+'；訓練費 月繳 '+feeMoney(r['訓練費月繳']||null)+'、次繳 '+feeMoney(r['訓練費次繳']||null)+'、大學生月繳 '+feeMoney(r['訓練費大學生月繳']||null)+'。';
  const plans=new Map(feeData.plans.map(x=>[x.playerId,x]));
  const changes=new Map();
  const save=btn('儲存全部變更',()=>run(async()=>{
@@ -167,10 +167,10 @@ function feeBatchPlan(plans){
 function feeRatesPage(){
  const r=feeData.rates;
  const num=(k,l)=>feeInput(l,r[k],'number',{inputmode:'numeric',min:'0',step:'1'});
- const f={'場地費季繳':num('場地費季繳','場地費・季繳（每季）'),'場地費次繳':num('場地費次繳','場地費・次繳（每次出席）'),'訓練費月繳':num('訓練費月繳','訓練費・月繳（每月）'),'訓練費次繳':num('訓練費次繳','訓練費・次繳（每次出席）'),
+ const f={'場地費季繳':num('場地費季繳','場地費・季繳（每季）'),'場地費次繳':num('場地費次繳','場地費・次繳（每次出席）'),'訓練費月繳':num('訓練費月繳','訓練費・月繳（每月）'),'訓練費次繳':num('訓練費次繳','訓練費・次繳（每次出席）'),'訓練費大學生月繳':num('訓練費大學生月繳','訓練費・大學生月繳（每月）'),
   '收費起算日':feeInput('收費起算日（這天以前的點名、月份都不收）',feeToDateInput(r['收費起算日']),'date')};
  const info=el('textarea',{'aria-label':'繳費方式說明',placeholder:'例如：現金交給管理員，或轉帳到 XX 銀行 XXX-XXX（請備註球員姓名）'});info.value=r['繳費說明']||'';
- return sec('收費標準',el('p',{class:'module-help',text:'季繳按季（1–3 月、4–6 月、7–9 月、10–12 月）。改金額只影響之後新記的費用，已經記好的不會變；要改某一筆請到「收費總覽」點那筆修改。'}),...Object.values(f).map(x=>x.node),el('label',{},'繳費方式說明（家長頁面和繳費提醒都會顯示）',info),
+ return sec('收費標準',el('p',{class:'module-help',text:'季繳按季（1–3 月、4–6 月、7–9 月、10–12 月）。大學生在「繳費方式」把訓練費選「大學生月繳」。改金額只影響之後新記的費用，已經記好的不會變；要改某一筆請到「收費總覽」點那筆修改。'}),...Object.values(f).map(x=>x.node),el('label',{},'繳費方式說明（家長的「我的費用」會顯示）',info),
   btn('確認儲存',()=>run(async()=>{const rates=Object.fromEntries(Object.entries(f).map(([k,v])=>[k,v.get()]));rates['繳費說明']=info.value;await api('feeRates',{rates});msg('已儲存收費標準');await feeReload()}),'primary full'));
 }
 
