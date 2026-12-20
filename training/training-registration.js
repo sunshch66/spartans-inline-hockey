@@ -318,7 +318,7 @@ function reg(){
  const saving=registrationSave?.model===data&&registrationSave.state==='saving';
  const root=div(session?'registration-screen r31':'registration-screen registration-empty r31');
  const deadline=registrationDeadline();
- const todayBtn=el('button',{type:'button',class:'r38-today',hidden:true,text:'‹ 回今天','aria-label':'回到今天'});
+ const todayBtn=el('button',{type:'button',class:'r38-today nav-left',hidden:true,'aria-label':'回到今天'},'回今天');
  const head=div('registration-schedule-heading',
   el('span',{class:'r38-head-left'},el('h2',{text:'近期訓練'}),todayBtn),
   el('span',{class:'r31-head-right'},deadline?el('span',{class:'deadline-note'+(deadline==='已截止'?' is-closed':'')},deadline):null,
@@ -475,9 +475,9 @@ function regCalendar(saving){
  const minYm=td.slice(0,7),maxYm=regMonthShift(minYm,2);
  const wrap=div('r31-cal r32-cal');
  wrap.append(div('r31-cal-head',
-  btn('‹',()=>{regCal.month=regMonthShift(ym,-1);render()},'r31-cal-nav',ym<=minYm),
+  el('button',{type:'button',class:'r31-cal-nav nav-left','aria-label':'上個月',disabled:ym<=minYm,click:()=>{regCal.month=regMonthShift(ym,-1);render()}}),
   el('strong',{text:ym.slice(0,4)+' 年 '+Number(ym.slice(5))+' 月'}),
-  btn('›',()=>{regCal.month=regMonthShift(ym,1);render()},'r31-cal-nav',ym>=maxYm)));
+  el('button',{type:'button',class:'r31-cal-nav nav-right','aria-label':'下個月',disabled:ym>=maxYm,click:()=>{regCal.month=regMonthShift(ym,1);render()}})));
  const grid7=div('r31-cal-grid');
  '日一二三四五六'.split('').forEach((w,i)=>grid7.append(el('span',{class:'r31-cal-w'+(i===0||i===6?' is-weekend':''),text:w})));
  regMonthDays(ym).forEach(d=>{

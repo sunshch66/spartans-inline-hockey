@@ -151,7 +151,7 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links.art-ready :is(button,a):active{background:#0002}
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
 .title-count{display:block;font-weight:400;color:var(--muted);margin:-6px 0 10px}.title-count.over{color:var(--red);font-weight:700}button.delete-session{color:var(--red);border-color:var(--red);background:#fff}
-</style><link rel="stylesheet" href="home-overview.css?v=40"><link rel="stylesheet" href="fee-game.css?v=9"><link rel="stylesheet" href="reg31.css?v=13"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><button id="header-week" type="button" hidden>本週總覽</button><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="training-registration.js?v=32"></script><script src="training-roster.js?v=22"></script><script src="fee-game.js?v=12"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=4"></script><script src="role-perm.js?v=3"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=41"><link rel="stylesheet" href="fee-game.css?v=9"><link rel="stylesheet" href="reg31.css?v=13"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="training-registration.js?v=33"></script><script src="training-roster.js?v=22"></script><script src="fee-game.js?v=12"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=4"></script><script src="role-perm.js?v=3"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -220,7 +220,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='51';
+const TEST_BUILD='52';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -549,13 +549,11 @@ function form(title,fields,action,extra=()=>({}),label='確認儲存'){const pan
 function announcementsPage(announcements=data.announcements){
  // 第十五批：領隊的「公告」＝看全部公告＋上方發公告按鈕
  const canPost=!!(data&&hasPerm('球隊公告')&&announcements===data.announcements);
- // 第二十五批：每則預設攤開，框右邊小箭頭收起；收起後點標題再攤開
+ // 公告預設攤開；標題整列可開合，方向配合目前狀態。
  const cards=[...announcements].sort((a,b)=>(b.important?1:0)-(a.important?1:0)||String(b.date||'').localeCompare(String(a.date||''))).map(x=>{
   const box=div('card ann-card'+(x.important?' important':''));
-  const head=el('button',{type:'button',class:'ann-head','aria-expanded':'true',click:()=>fold(false)},el('h3',{},x.important?txt('重要','news-tag'):null,annTitle(x)),x.date?el('small',{class:'muted',text:String(x.date).slice(0,10)}):null);
-  const arrow=collapseArrow(()=>fold(true));arrow.classList.add('ann-arrow');
-  const fold=shut=>{if(!shut&&!box.classList.contains('folded'))return;box.classList.toggle('folded',shut);head.setAttribute('aria-expanded',String(!shut));arrow.hidden=shut};
-  box.append(head,arrow,el('p',{class:'ann-body',text:x.body}));
+  const head=el('button',{type:'button',class:'ann-head','aria-expanded':'true',click:()=>{const closed=box.classList.toggle('folded');head.setAttribute('aria-expanded',String(!closed))}},el('h3',{},x.important?txt('重要','news-tag'):null,annTitle(x)),x.date?el('small',{class:'muted',text:String(x.date).slice(0,10)}):null);
+  box.append(head,el('p',{class:'ann-body',text:x.body}));
   return box;
  });
  return sec('球隊公告',canPost?btn('＋ 發公告',()=>openAdminCenter('球隊公告'),'primary full'):null,...(cards.length?cards:[txt('目前沒有公告')]));
@@ -647,7 +645,7 @@ const childLabel=child=>(child.number?'#'+child.number+' ':'')+child.name;
 const OA_CHAT='https://line.me/R/oaMessage/%40438aofpc/',TEAM_SITE='https://sunshch66.github.io/spartans-inline-hockey/';
 // 球隊服務的一列：一個按鈕對一個功能
 function serviceRow(icon,label,note,run,href){
- const inner=[el('span',{class:'service-row-icon','aria-hidden':'true',text:icon}),el('span',{class:'service-row-text'},el('b',{text:label}),note?el('small',{text:note}):null),el('span',{class:'service-row-go','aria-hidden':'true',text:'›'})];
+ const inner=[el('span',{class:'service-row-icon','aria-hidden':'true',text:icon}),el('span',{class:'service-row-text'},el('b',{text:label}),note?el('small',{text:note}):null),el('span',{class:'service-row-go','aria-hidden':'true'})];
  return href?el('a',{class:'service-row',href,target:'_blank',rel:'noopener'},...inner):el('button',{type:'button',class:'service-row',click:run},...inner);
 }
 // 球隊服務：只放要辦的事
@@ -678,7 +676,7 @@ function servicePage(){
 // 費用那行只列自己綁定的孩子（教練、領隊、球隊管理有綁孩子也看得到自己孩子的費用，看不到全隊）
 const canSeeFees=()=>!!(data&&data.bound&&data.bound.length);
 function cardRow(label,value,run,tone=''){
- const inner=[el('span',{class:'card-row-label',text:label}),el('span',{class:'card-row-value'+(tone?' '+tone:'')},value),run?el('span',{class:'card-row-go','aria-hidden':'true',text:'›'}):el('span')];
+ const inner=[el('span',{class:'card-row-label',text:label}),el('span',{class:'card-row-value'+(tone?' '+tone:'')},value),run?el('span',{class:'card-row-go','aria-hidden':'true'}):el('span')];
  return run?el('button',{type:'button',class:'card-row',click:run},...inner):div('card-row is-plain',...inner);
 }
 function cardTraining(child){
@@ -892,8 +890,7 @@ function scrollToTopOf(node){
  });
 }
 function scrollBack(y){if(y===null||y===undefined)return;requestAnimationFrame(()=>window.scrollTo({top:y,behavior:'smooth'}))}
-const ARROW_UP='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
-function collapseArrow(onClick){const b=el('button',{type:'button',class:'collapse-arrow','aria-label':'收合',title:'收合',click:onClick});b.innerHTML=ARROW_UP;return b}
+function collapseArrow(onClick){return el('button',{type:'button',class:'collapse-arrow','aria-label':'收合',title:'收合',click:onClick})}
 // 收合區塊（details）：使用者點開時捲到最上面，點右邊小箭頭收合時回到原本的位置
 let foldByUser=null;
 document.addEventListener('click',e=>{const s=e.target.closest?.('summary');if(s&&s.parentElement?.tagName==='DETAILS'&&s.parentElement.firstElementChild===s)foldByUser=s.parentElement},true);
