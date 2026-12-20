@@ -43,6 +43,8 @@ function regSessionsAll(){const m=regStore(),ids=new Set(data.sessions.map(s=>s.
 function regRosterOf(id){return data.roster[id]||regStore().roster[id]||null}
 function regRecord(sid,pid=player){return regRosterOf(sid)?.list.find(p=>p.id===pid)}
 const REG_ORDER={早上:0,下午:1,晚上:2};
+// 第三十九批：本頁卡片、小點只算還沒結束的場次（結束的移到歷史）
+function regLiveForDay(d){return regSessionsForDay(d).filter(s=>!sessionEnded(s))}
 function regSessionsForDay(d){return regSessionsAll().filter(s=>s.date===d).sort((a,b)=>(REG_ORDER[a.slot]??9)-(REG_ORDER[b.slot]??9))}
 // 第三十九批：過了結束時間的場次不再列（進歷史）
 function regDates(){const td=todayTaipei();return [...new Set(regSessionsAll().filter(s=>s.date>=td&&!sessionEnded(s)).map(s=>s.date))].sort()}
@@ -203,11 +205,11 @@ function regDateStrip(saving,today){
  const strip=el('div',{class:'r31-strip',role:'group','aria-label':'選擇日期（左右滑動）'},...ds.map(date=>{
   const weekday='日一二三四五六'[trainingWeekday(date)];
   return el('button',{type:'button',class:'training-date r31-date'+(date===day?' selected':'')+(isTrainingHoliday(date)?' is-holiday':''),'aria-pressed':String(date===day),disabled:saving,
-   'aria-label':date+' 星期'+weekday,click:()=>{day=date;slot=regSessionsForDay(date)[0]?.id||'';regNoteDraft=null;regNoteReset();render()}},
+   'aria-label':date+' 星期'+weekday,click:()=>{day=date;slot=regLiveForDay(date)[0]?.id||'';regNoteDraft=null;regNoteReset();render()}},
    el('span',{class:'date-label'},date.slice(5),el('span',{class:isTrainingHoliday(date)?'date-holiday':''},'（',el('b',{class:'date-weekday',text:weekday}),'）')));
  }));
  // 第三十八批：「回今天」放在「近期訓練」標題右邊，不再蓋住日期列第一天
- if(today)today.onclick=()=>{strip.scrollTo({left:0,behavior:'smooth'});const first=ds[0];if(first){day=first;slot=regSessionsForDay(first)[0]?.id||'';regNoteDraft=null;regStripScroll=0;render()}};
+ if(today)today.onclick=()=>{strip.scrollTo({left:0,behavior:'smooth'});const first=ds[0];if(first){day=first;slot=regLiveForDay(first)[0]?.id||'';regNoteDraft=null;regStripScroll=0;render()}};
  const sync=()=>{regStripScroll=strip.scrollLeft;if(today)today.hidden=strip.scrollLeft<40&&day===ds[0];if(strip.scrollLeft>0&&strip.scrollWidth>strip.clientWidth&&strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-60)regLoadMore()};
  strip.addEventListener('scroll',sync,{passive:true});
  requestAnimationFrame(()=>{if(!strip.isConnected)return;
@@ -292,7 +294,7 @@ function reg(){
  if(!data.bound.some(k=>k.id===player))player=data.bound[0]?.id||'';
  const ds=regDates();
  if(!ds.includes(day))day=ds[0]||'';
- let sessions=regSessionsForDay(day);
+ let sessions=regLiveForDay(day);
  if(!sessions.some(s=>s.id===slot))slot=sessions[0]?.id||'';
  const session=regCurrent();
  const child=data.bound.find(p=>p.id===player);
@@ -371,7 +373,7 @@ function regCarousel(all,showNames){
 }
 // 卡片下方小點：這天第幾場
 function regDayDots(){
- const ss=regSessionsForDay(day);
+ const ss=regLiveForDay(day);
  if(ss.length<2)return null;
  return el('div',{class:'r36-dots',role:'group','aria-label':'這天的場次'},...ss.map(s=>el('button',{type:'button',class:'r36-dot'+(s.id===slot?' is-on':''),'aria-label':s.slot,'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}})));
 }
