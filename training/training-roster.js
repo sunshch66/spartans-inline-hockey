@@ -327,15 +327,21 @@ function staffAttendance(manage=false){
     lockControls(true);
     content.inert=true;
     try{
-     await api('attendanceSave',{sessionId:session.id,mode,items});
+     const receipt=await api('attendanceSave',{sessionId:session.id,mode,items,...(mode==='confirm'?{includeBillingHint:true}:{})});
      rosterCheckIn=null;
-     const success=mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認';
+     const okText=mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認';
+     const feeNotice=mode==='confirm'&&receipt?.attendanceSaved===true?receipt.feeNotice:'';
+     const success=okText+(feeNotice==='needs_review'?'；費用未完整同步，請核對帳務，不必重送點名。':
+      feeNotice==='unverified'?'；費用同步未能確認，請先核對帳務，不必重送點名。':'');
      try{
       const updated=await api('attendanceView',{sessionId:session.id,includeProgress:true});
-      if(root.isConnected&&selected.get()===session.id)showSession(session,updated);
+      if(root.isConnected&&selected.get()===session.id){
+       showSession(session,updated);
+       if(feeNotice==='needs_review'||feeNotice==='unverified')content.prepend(el('p',{role:'status',text:success}));
+      }
       msg(success);
      }catch{
-      const note=success+'；名單更新失敗，不必再送出。';
+      const note=feeNotice==='needs_review'||feeNotice==='unverified'?success+' 名單更新失敗，可重新載入。':success+'；名單更新失敗，不必再送出。';
       if(root.isConnected&&selected.get()===session.id)content.replaceChildren(
        el('p',{role:'status',text:note}),btn('重新載入名單',load,'full'));
       msg(note);
