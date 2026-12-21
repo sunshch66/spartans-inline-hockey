@@ -198,10 +198,9 @@
 .r38-saved{position:absolute;left:50%;bottom:calc(100% + 6px);z-index:4;margin:0;padding:6px 14px;border-radius:999px;background:#203d32;color:#7ee2a8;border:1px solid #598774;font-weight:800;font-size:15px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.45);animation:r38fade 2s ease forwards;transform:translateX(-50%)}
 .r32-list > .r38-saved{bottom:auto;top:0}
 @keyframes r38fade{0%{opacity:0;transform:translate(-50%,4px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;visibility:hidden}}
-/* 第三十九批：出席名單一行四個；截止時間過了寫「已截止」；球員卡名字下面寫組別 */
-.r37-names{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.r37-name{padding:4px 5px;font-size:13px;gap:3px;justify-content:center}
-.r37-name b{font-size:11px}
+/* 第三十九批：出席名單一行三個；截止時間過了寫「已截止」；球員卡名字下面寫組別 */
+.r37-name{justify-content:center;white-space:normal;overflow-wrap:anywhere}
+.r37-name b{flex:none}
 .registration-block .registration-schedule-heading .deadline-note.is-closed{color:#ff8884;font-weight:800}
 .player-groups{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
 .service-player-info .player-group{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid rgba(245,197,66,.55);color:#f5c542;font-size:12px;font-weight:700;line-height:1.5}
