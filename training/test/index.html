@@ -272,7 +272,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='72-qa';
+const TEST_BUILD='73-qa';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -1115,6 +1115,7 @@ function dashboard(){
   const noticeQa=attendanceFeeNoticeQaPanel();
   if(noticeQa)root.append(noticeQa);
   if(attendanceQa)root.append(attendanceQa);
+  const moneyQa=externalMoneyLineQaPanel();if(moneyQa)root.append(moneyQa);
   return root;
  }
  if(!moduleAllowed(module)){root.append(sec(module,txt('你的身分目前沒有開放這個功能，請聯絡總管理員。','muted')));return root}
@@ -1125,6 +1126,38 @@ function dashboard(){
 }
 
 // STG-only display check using the same receipt/status language as the release candidate.
+
+function externalMoneyLineQaPanel(){
+ if(!IS_TEST||data?.capabilities?.externalRosterSandboxV1!==true)return null;
+ const region=div(''), status=el('p',{role:'status',text:'尚未讀取。'});
+ let amount=null, busy=false;
+ const actions=[];
+ const cash=n=>'NT$ '+Number(n).toLocaleString('zh-TW');
+ const call=async(action,done)=>{
+  if(busy)return;
+  busy=true;actions.forEach(x=>x.disabled=true);status.textContent='處理假資料…';
+  try{
+   const d=await api(action,action==='externalMoneyQaConfirmV1'?{expectedTotal:amount}:{});
+   if(d?.qa!==true)throw Error('沒有收到隔離測試結果');
+   done(d);
+  }catch(e){amount=null;status.textContent=e?.message||'操作未確認，請先重新讀取。';}
+  finally{busy=false;actions.forEach(x=>x.disabled=false);commit.disabled=amount===null;}
+ };
+ const billed=d=>{
+  if(!Number.isSafeInteger(d.rate)||d.rate<=0)throw Error('假費率尚未設定');
+  amount=d.pending===1&&d.settled===0?d.rate:null;
+  status.textContent=d.settled===1?'已記錄 1 筆假結算 '+cash(d.storedAmount)+'。沒有真實收款。':'待結算 1 場、1 人次：'+cash(d.rate)+'（測試設定）';
+ };
+ const preview=btn('讀取野馬假結算',()=>call('externalMoneyQaPreviewV1',billed),'full');
+ const commit=btn('確認假結算',()=>{if(amount!==null)call('externalMoneyQaConfirmV1',billed)},'primary full');
+ const coach=btn('試算單場代課免收',()=>call('externalMoneyQaCoachV1',d=>{
+  status.textContent=(d.plannedHold?'只有排班時暫不免收。':'')+'上午確認代課：場地 '+cash(d.morning.venue)+'、訓練 '+cash(d.morning.training)+'。同日下午照常：場地 '+cash(d.afternoon.venue)+'、訓練 '+cash(d.afternoon.training)+'。';
+ }),'full');
+ commit.disabled=true;actions.push(preview,commit,coach);
+ region.append(status,preview,commit,coach);
+ return sec('野馬結算與代課免收｜僅假資料',el('p',{class:'muted',text:'本區只讀寫隔離假帳，代課是試算，不影響正式帳款。'}),region);
+}
+
 function attendanceFeeNoticeQaPanel(){
  if(typeof attendanceBillingQaAuthorized!=='function'||!attendanceBillingQaAuthorized()||data.capabilities?.attendanceFeeNoticeQaV1!==true)return null;
  const model=data, sessionId='DEMO-NOTICE-20261221';
