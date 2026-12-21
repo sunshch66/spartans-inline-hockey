@@ -1,6 +1,6 @@
 'use strict';
 // Only for training/test. Authorization is checked again by the test backend.
-const feeCycleDemoPlayers=[['DEMO-A','示範球員 A'],['DEMO-B','示範球員 B'],['DEMO-C','示範球員 C'],['DEMO-FIRST','示範球員｜本期首次確認']];
+const feeCycleDemoPlayers=[['DEMO-A','示範球員 A'],['DEMO-B','示範球員 B'],['DEMO-C','示範球員 C'],['DEMO-FIRST','示範球員｜本期首次確認'],['DEMO-SCHEDULE','示範球員｜下月及下季']];
 let feeCycleSelection='DEMO-C';
 const feeCycleFirstAttempts=new Map();
 function feeCycleStagePanel(){
