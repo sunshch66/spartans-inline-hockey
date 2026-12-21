@@ -239,6 +239,28 @@ async function run(f){if(busy){toast('上一個動作還在處理中，請稍候
  const done=b?markBusy(b):null,calls=apiCount;lastMsg=null;
  try{await f();if(apiCount>calls)toast(lastMsg?.err?lastMsg.t:'✓ '+(lastMsg?.t||'已完成'),lastMsg?.err?'error':'ok');else if($('app-toast')?.classList.contains('busy'))$('app-toast').className='app-toast'}
  catch(e){msg(e.message,true);toast(e.message||'操作失敗，請再試一次','error')}finally{busy=false;done?.()}}
+function rosterKind(p){
+ const k=p?.externalKind,c=p?.category||'';
+ if(k==='free'||c==='自由球員')return 'free';
+ if(k==='joint'||k==='mustang'||['聯訓球員','野馬球員'].includes(c))return 'joint';
+ if(c==='正式球員')return 'regular';
+ if(c==='合訓球員'||c==='外隊合訓')return 'legacy';
+ if(c==='一般球員')return 'general';
+ if(c==='臨時試訓')return 'trial';
+ return 'other';
+}
+function rosterRowCaption(p){
+ const kind=rosterKind(p);
+ const team=String(p.externalTeamName??(p.externalKind==='mustang'?'野馬':'')).trim();
+ return (p.number?'#'+p.number+' ':'')+p.name+(kind==='joint'&&team?'（'+team+'）':'')+(p.group?'｜'+p.group:'');
+}
+function externalRosterBadge(p){
+ const k=rosterKind(p);
+ if(k==='free')return '自由球員';
+ if(k!=='joint')return '';
+ const q=String(p.externalTeamName??(p.externalKind==='mustang'?'野馬':'')).trim();
+ return q?'聯訓球員（'+q+'）':'聯訓球員';
+}
 function externalPlayerLabel(p){
  const kind=p?.externalKind;
  return kind==='mustang'?'野馬球員':kind==='free'?'自由球員':
@@ -859,7 +881,7 @@ function cardGame(child,fee){
 }
 // 第三十九批：球員卡名字下面只寫組別（主組別＋兼任組別），例如「公開組」「高中組」
 function playerGroups(child){
- const badge=externalPlayerLabel(child);
+ const badge=externalRosterBadge(child);
  const names=[child.group,...String(child.subGroup||'').split(/[,，、\s]+/)].map(x=>String(x||'').trim()).filter(Boolean)
   .map(x=>x.endsWith('組')?x:x+'組').filter((x,i,a)=>a.indexOf(x)===i);
  return names.length||badge?el('span',{class:'player-groups'},...names.map(x=>el('small',{class:'player-group',text:x})),badge?el('small',{class:'player-group external-role-badge',text:badge}):null):null;
@@ -1615,11 +1637,11 @@ function playerRoster(){
  const slotForm=formSlot('新增球員',()=>edit());
  const num=p=>{const n=parseInt(p.number,10);return Number.isFinite(n)?n:9999};
  const sorted=list=>[...list].sort((x,y)=>num(x)-num(y)||String(x.name).localeCompare(String(y.name),'zh-Hant'));
- const pick=p=>btn((p.number?'#'+p.number+' ':'')+p.name+(p.group?'｜'+p.group:''),()=>slotForm.edit(edit(p)),'full roster-pick');
- const groups=[['正式球員','正式球員'],['合訓球員','合訓球員'],['一般球員','一般球員'],['臨時試訓','試訓球員']];
+ const pick=p=>btn(rosterRowCaption(p),()=>slotForm.edit(edit(p)),'full roster-pick');
+ const groups=[['regular','正式球員'],['joint','聯訓球員'],['free','自由球員'],['legacy','合訓球員（原分類）'],['general','一般球員'],['trial','試訓球員']];
  const active=a.players.filter(p=>p.active);
- const parts=groups.map(([cat,label])=>{const list=sorted(active.filter(p=>catName(p.category)===cat));return list.length?div('roster-group',el('h3',{text:label+'（'+list.length+' 人）'}),...list.map(pick)):null});
- const others=sorted(active.filter(p=>!groups.some(([cat])=>cat===catName(p.category))));
+ const parts=groups.map(([cat,label])=>{const list=sorted(active.filter(p=>rosterKind(p)===cat));return list.length?div('roster-group',el('h3',{text:label+'（'+list.length+' 人）'}),...list.map(pick)):null});
+ const others=sorted(active.filter(p=>!groups.some(([cat])=>cat===rosterKind(p))));
  const stopped=sorted(a.players.filter(p=>!p.active));
  return div('',data?.capabilities?.externalRosterSandboxV1===true?externalRosterSandboxPanel():null,slotForm.node,sec('名冊（點一下可修改）',...parts,
   others.length?div('roster-group',el('h3',{text:'其他（'+others.length+' 人）'}),...others.map(pick)):null,
