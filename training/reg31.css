@@ -200,9 +200,9 @@
 @keyframes r38fade{0%{opacity:0;transform:translate(-50%,4px)}12%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;visibility:hidden}}
 /* 第三十九批：出席名單一行三個；截止時間過了寫「已截止」；球員卡名字下面寫組別 */
 .r37-names{container-type:inline-size}
-.r37-name{justify-content:center;gap:2px;padding-inline:2px;white-space:normal;overflow-wrap:anywhere;font-size:19px;font-size:clamp(16px,6.3cqi,21px);font-weight:500;line-height:1.04;min-height:32px;align-items:center}
-.r37-name b{flex:none;font-size:.86em}
-@media (max-width:345px){.r37-name{font-size:14px}}
+.r37-name{justify-content:center;gap:5px;padding-inline:3px;white-space:normal;overflow-wrap:anywhere;font-size:17px;font-size:clamp(13px,4.9cqi,18px);font-weight:500;line-height:1.11;min-height:32px;align-items:center}
+.r37-name b{flex:none;font-size:.84em;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:345px){.r37-name{gap:4px;font-size:clamp(12px,4.9cqi,14px)}}
 .registration-block .registration-schedule-heading .deadline-note.is-closed{color:#ff8884;font-weight:800}
 .player-groups{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
 .service-player-info .player-group{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid rgba(245,197,66,.55);color:#f5c542;font-size:12px;font-weight:700;line-height:1.5}
