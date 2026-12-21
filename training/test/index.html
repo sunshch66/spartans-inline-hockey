@@ -272,7 +272,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='73-qa';
+const TEST_BUILD='74-qa';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -1154,7 +1154,16 @@ function externalMoneyLineQaPanel(){
   status.textContent=(d.plannedHold?'只有排班時暫不免收。':'')+'上午確認代課：場地 '+cash(d.morning.venue)+'、訓練 '+cash(d.morning.training)+'。同日下午照常：場地 '+cash(d.afternoon.venue)+'、訓練 '+cash(d.afternoon.training)+'。';
  }),'full');
  commit.disabled=true;actions.push(preview,commit,coach);
- region.append(status,preview,commit,coach);
+ const flow=btn('驗收登記到結算',()=>{
+  if(busy)return;
+  busy=true;[...actions,flow].forEach(x=>x.disabled=true);
+  status.textContent='正在驗收固定假球員…';
+  api('externalMoneyQaFlowV1').then(d=>{
+   if(d?.qa!==true||!d.confirmed||d.replay!==0)throw Error('假資料流程尚未驗收');
+   status.textContent='驗收通過：登記 '+d.registered+' 位、已確認點名。家長場地費 '+cash(d.venue)+'、訓練費 '+cash(d.personalTraining)+'；教練假結算 '+d.settled+' 筆 '+cash(d.coachAmount)+'，本次新增 '+d.created+' 筆。';
+  }).catch(e=>{status.textContent=e?.message||'請重新驗收';}).finally(()=>{busy=false;[...actions,flow].forEach(x=>x.disabled=false);commit.disabled=amount===null;});
+ },'full');
+ region.append(status,preview,commit,coach,flow);
  return sec('野馬結算與代課免收｜僅假資料',el('p',{class:'muted',text:'本區只讀寫隔離假帳，代課是試算，不影響正式帳款。'}),region);
 }
 
