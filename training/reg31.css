@@ -236,3 +236,6 @@ body.home-page > main,body:not(.home-page) > main{padding-top:var(--space-md)}
 .r36-assignment{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:.82rem;color:var(--muted,#667085)}.r36-assignment .r36-for{font-size:inherit;margin:0}.r36-assignment-coach{margin-inline-start:auto;text-align:end;overflow-wrap:anywhere}.coach-edit-body{display:grid;gap:8px}
 
 .family-quick-panel{margin-block:0 12px}.family-quick-body{display:grid;gap:8px}.family-quick-panel h2{font-size:1.05rem;margin:0 0 8px}
+
+/* Pending edit leaves the clicked control and page in place. */
+.is-edit-opening{opacity:.55;cursor:progress}

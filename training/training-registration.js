@@ -64,6 +64,7 @@ function regLoad(from,to){
  }).finally(()=>{delete m.loading[k]});
 }
 function regRerender(){
+ if(typeof editOpenPending!=='undefined'&&editOpenPending)return;
  if(!data||(view!=='register'&&!(view==='roster'&&document.querySelector('.roster-browse'))))return;
  const a=document.activeElement;
  if(a&&['INPUT','TEXTAREA'].includes(a.tagName)&&a.closest('#app'))return;

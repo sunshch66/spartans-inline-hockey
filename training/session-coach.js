@@ -39,7 +39,7 @@ function coachWriteConfirmed(saved,command){
 function coachAdminAllowed(){
  return !!(sessionCoachV1(data)&&manageMode()&&hasPerm('場次管理'));
 }
-function sessionCoachEditor(s){
+function sessionCoachEditor(s,initial){
  if(!coachAdminAllowed()||!s?.id||s.status==='取消')return null;
  const body=div('coach-edit-body');
  const hint=el('p',{class:'module-help',text:'這一堂的教練可以先留空，確定後再補。只改教練，不修改出席、點名、繳費或教練費。'});
@@ -52,6 +52,12 @@ function sessionCoachEditor(s){
   try{
    const state=await api('sessionCoachGet',{sessionId:s.id});
    if(!panel.isConnected||gen!==generation||!coachAdminAllowed())return;
+   display(state);
+  }catch{
+   if(panel.isConnected&&gen===generation)err('教練資料暫時無法載入。',load,'重試');
+  }
+ }
+ function display(state){
    if(!validCoachSnapshot(state,s.id)){err('目前無法確認該場可編輯的教練資料。',load,'重試');return}
    const field=dropdown(state.editable==='actual'?'實際執教（選填）':'教練（選填）',
     [['','尚未指定'],...state.options.map(x=>[x.id,x.label])],state.selectedId);
@@ -76,12 +82,10 @@ function sessionCoachEditor(s){
    },'primary full',true);
    select.addEventListener('change',()=>{save.disabled=pending||unknown||!coachEditPayload(state,select.value)});
    body.replaceChildren(field.node,save,status,btn('重新讀取這一堂',()=>{if(!pending)load()},'link'));
-  }catch{
-   if(panel.isConnected&&gen===generation)err('教練資料暫時無法載入。',load,'重試');
-  }
  }
- // Mount first so scope checks cannot update a detached panel.
- queueMicrotask(load);
+ if(initial?.snapshot)display(initial.snapshot);
+ else if(initial?.failed)err('教練資料暫時無法載入。',load,'重試');
+ else queueMicrotask(load);
  return panel;
 }
 function sessionCoachPastPanel(){
