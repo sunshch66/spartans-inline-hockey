@@ -250,3 +250,9 @@ body.home-page > main,body:not(.home-page) > main{padding-top:var(--space-md)}
 .staff-attendance .checkin-choice.tone-late.selected{background:#f6b567}
 .staff-attendance .checkin-choice.tone-leave.selected{background:#f27c7c}
 .staff-attendance .checkin-choice.tone-absent.selected{background:#adb7b2}
+
+/* Center the full jersey-and-name unit, not its individual pieces. */
+.r37-name{display:grid;place-items:center;text-align:center}
+.r37-name-pair{display:inline-flex;align-items:baseline;justify-content:center;gap:5px;inline-size:max-content;max-inline-size:100%;min-inline-size:0}
+.r37-name-pair .r37-player-text{min-inline-size:0;text-align:center;overflow-wrap:anywhere}
+@media(max-width:345px){.r37-name-pair{gap:4px}}
