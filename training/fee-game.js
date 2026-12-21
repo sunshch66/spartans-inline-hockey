@@ -704,7 +704,9 @@ function feeMustangPanel(){
    try{
     const r=await api('mustangSettlementConfirm',{sessionIds,expectedKeys,expectedTotal});
     if(!active())return;
-    work.replaceChildren();info.textContent=r?.settled?'已記錄 '+r.settled+' 筆結算。':'這批已結算，沒有再新增。';feeMemberData=null;
+    if(!Number.isSafeInteger(r?.settled)||(r.settled!==0&&r.settled!==valid.length))throw Error('尚未核對到已結算筆數');
+    feeStale=true;
+    work.replaceChildren();info.textContent=r.settled?'已記錄 '+r.settled+' 筆結算。':'這批已結算，沒有再新增。';feeMemberData=null;
    }catch(e){
     if(active()){work.replaceChildren();info.textContent=(e.message||'無法確認結果')+'。請重新讀取待結算堂次。';}
    }finally{busy=false;refresh.disabled=false;}
