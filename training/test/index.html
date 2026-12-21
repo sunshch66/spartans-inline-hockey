@@ -1101,6 +1101,8 @@ function dashboard(){
   root.append(sec('管理功能',modules));
   let attendanceQa=null;
   if(typeof attendanceBillingQaPanel==='function')attendanceQa=attendanceBillingQaPanel();
+  const noticeQa=attendanceFeeNoticeQaPanel();
+  if(noticeQa)root.append(noticeQa);
   if(attendanceQa)root.append(attendanceQa);
   return root;
  }
@@ -1108,6 +1110,37 @@ function dashboard(){
  root.append(el('h2',{class:'module-title',text:module}));
  if(moduleHelp[module])root.append(el('details',{class:'fold module-help-box'},el('summary',{text:'使用說明'}),el('p',{class:'module-help',text:moduleHelp[module]})));
  root.append(adminPanel());
+ return root;
+}
+
+// STG-only display check using the same receipt/status language as the release candidate.
+function attendanceFeeNoticeQaPanel(){
+ if(typeof attendanceBillingQaAuthorized!=='function'||!attendanceBillingQaAuthorized()||data.capabilities?.attendanceFeeNoticeQaV1!==true)return null;
+ const model=data, sessionId='DEMO-NOTICE-20261221';
+ let pending=false;
+ const status=el('p',{role:'status',text:'請選擇假場次驗收情境。'});
+ const detail=el('p',{class:'muted'});
+ const actions=[];
+ const valid=()=>root.isConnected&&data===model&&attendanceBillingQaAuthorized();
+ async function operate(scenario,confirm){
+  if(!valid()||pending)return;
+  pending=true;actions.forEach(a=>a.disabled=true);status.textContent='處理假場次…';
+  try{
+   const r=await api(confirm?'attendanceBillingQaNoticeConfirm':'attendanceBillingQaNoticeView',{scenario,sessionId});
+   if(!valid())return;
+   if(r?.qa!==true||r.sessionId!==sessionId||r.confirmations!==(r.attendanceSaved===true?1:0)||!(r.attendanceSaved===true?['none','unverified'].includes(r.feeNotice):r.feeNotice===null))throw Error('假資料結果不符');
+   const okText='本場點名已確認',feeNotice=r.feeNotice;
+   const success=okText+(feeNotice==='needs_review'?'；費用未完整同步，請核對帳務，不必重送點名。':
+      feeNotice==='unverified'?'；費用同步未能確認，請先核對帳務，不必重送點名。':'');
+   status.textContent=r.attendanceSaved===true?success:'尚未確認這個假場次。';
+   detail.textContent='假點名確認次數：'+r.confirmations+'。本測試不寫入任何費用。';
+  }catch(e){if(valid()){status.textContent='沒有收到假場次結果，請重新讀取確認狀態。';detail.textContent='';}}
+  finally{pending=false;if(valid())actions.forEach(a=>a.disabled=false);}
+ }
+ actions.push(btn('確認本場點名（模擬同步未確認）',()=>operate('unverified',true),'full'),
+    btn('重新讀取假場次',()=>operate('unverified',false),'full'),
+    btn('確認本場點名（模擬同步正常）',()=>operate('normal',true),'full'));
+ const root=sec('費用同步提示｜隔離驗收',el('p',{class:'muted',text:'只使用假球員與假場次，不開帳、不補帳。'}),status,detail,...actions);
  return root;
 }
 async function reloadAdmin(){admin=await api('admin');render()}
