@@ -272,7 +272,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='71-qa';
+const TEST_BUILD='72-qa';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -1488,6 +1488,76 @@ function showStopNotice(s,fresh){
  box.replaceChildren(stopNoticeBox(s,fresh));
  requestAnimationFrame(()=>box.scrollIntoView({block:'start',behavior:'smooth'}));
 }
+function externalAdminBuildRosterChange(form,options){
+ const name=String(form.name??'').trim();
+ if(!name||name.length>40)throw Error('請輸入球員姓名（最多 40 字）');
+ const rosterId=String(form.id??'').trim(), revision=String(form.revision??'').trim(), category=String(form.category??'');
+ const external=['聯訓球員','自由球員'].includes(category);
+ if(!['待確認','正式球員','聯訓球員','自由球員','一般球員','臨時試訓'].includes(category))throw Error('請選擇球員身分');
+ if(rosterId&&!revision)throw Error('請重新讀取這筆球員資料');
+ const teamName=external?String(form.teamName??'').trim():'';
+ if(teamName.length>24)throw Error('隊名最多 24 字');
+ const membership={id:rosterId,revision,name,number:String(form.number??'').trim(),group:String(form.group??'').trim(),subGroup:String(form.subGroup??'').trim(),position:String(form.position??'球員').trim(),active:category!=='待確認'&&form.active!=='停用',category,teamName};
+ if(!options.canSetFees||form.applyFees!==true)return {membership};
+ if(category==='待確認'||!membership.active)throw Error('待確認或停用的球員不能設定新費用');
+ const payer=String(form.trainingPayer??'personal');
+ if(!['personal','mustangCoach'].includes(payer)||payer==='mustangCoach'&&(!external||!options.canAssignCoach))throw Error('沒有權限設定此付款方式');
+ const since=String(form.since??'').trim();const d=/^\d{4}-\d{2}-\d{2}$/.test(since)?new Date(since+'T00:00:00Z'):null;
+ if(!d||!Number.isFinite(+d)||d.toISOString().slice(0,10)!==since||options.minSince&&since<options.minSince)throw Error('請選擇允許的生效日，不回改舊帳');
+ function rate(label,mode,value,allowed){
+  if(!allowed.includes(mode))throw Error('請選擇'+label+'計費方式');
+  if(mode==='待設定')return {mode,amount:null};
+  if(mode==='免收')return {mode,amount:0};
+  const s=String(value??'').trim();
+  if(!/^\d+$/.test(s)||!Number.isSafeInteger(Number(s))||Number(s)<=0)throw Error(label+'請輸入大於 0 的整數；不收請選「免收」');
+  return {mode,amount:Number(s)};
+ }
+ const venue=rate('場地費',form.venueMode,form.venueAmount,['待設定','次繳','季繳','免收']);
+ const training=payer==='mustangCoach'?null:rate('訓練費',form.trainingMode,form.trainingAmount,['待設定','次繳','月繳','免收']);
+ return {membership,feeChange:{since,trainingPayer:payer,venue,training}};
+}
+function externalAdminRosterForm(p,a,onSaved){
+ const cap=a.capabilities||{}, canSetFees=cap.externalRosterFeesV1===true, canAssignCoach=cap.externalRosterCoachPayerV1===true;
+ const b=p?.externalRosterConfig||{}, edit=Boolean(p?.id);
+ const asCategory=b.category||((p?.externalKind==='mustang'||p?.externalKind==='joint')?'聯訓球員':p?.externalKind==='free'?'自由球員':p?.category||'待確認');
+ const defs={name:field('姓名（測試請以「示範」開頭）',p?.name),number:field('背號',p?.number),group:field('主組別',p?.group),subGroup:field('兼任組別',p?.subGroup),position:field('位置',p?.position||'球員'),category:dropdown('球員身分',['待確認','正式球員','聯訓球員','自由球員','一般球員','臨時試訓'],asCategory),active:dropdown('資格',['有效','停用'],edit&&!p.active?'停用':'有效'),teamName:field('隊名（選填）',b.teamName||p?.externalTeamName||'')};
+ const state=el('p',{class:'muted','aria-live':'polite'}),apply=el('input',{type:'checkbox'});
+ const fee={trainingPayer:dropdown('訓練費付款方式',canAssignCoach?[['personal','個人繳付'],['mustangCoach','野馬教練結算']]:[['personal','個人繳付']],b.trainingPayer==='mustangCoach'&&canAssignCoach?'mustangCoach':'personal'),venueMode:dropdown('場地費方式',['待設定','次繳','季繳','免收'],b.venue?.mode),venueAmount:field('場地費金額（元）',b.venue?.amount??'','number'),trainingMode:dropdown('訓練費方式',['待設定','次繳','月繳','免收'],b.training?.mode),trainingAmount:field('訓練費金額（元）',b.training?.amount??'','number'),since:field('費用生效日',b.nextSince||cap.externalRosterMinSince||'','date')};
+ const fields=div('external-roster-fees',...Object.values(fee).map(f=>f.node),state);
+ const repaint=()=>{
+  const category=defs.category.get(), outer=['聯訓球員','自由球員'].includes(category), personal=!outer||fee.trainingPayer.get()!=='mustangCoach';
+  defs.teamName.node.hidden=!outer;
+  fields.hidden=!apply.checked||category==='待確認'||defs.active.get()==='停用';
+  fee.trainingPayer.node.hidden=!outer;
+  fee.venueAmount.node.hidden=!['次繳','季繳'].includes(fee.venueMode.get());
+  fee.trainingMode.node.hidden=!personal;fee.trainingAmount.node.hidden=!personal||!['次繳','月繳'].includes(fee.trainingMode.get());
+  state.textContent=personal?'先確認計費方式與金額；生效前的帳務不會改動。':'由野馬教練結算；家長只看到待結算次數。';
+ };
+ const save=btn(edit?'儲存修改':'新增球員',()=>run(async()=>{
+  const read=d=>Object.fromEntries(Object.entries(d).map(([k,v])=>[k,v.get()]));
+  const f={...read(defs),...read(fee),id:p?.id||'',revision:b.revision||'',applyFees:canSetFees&&apply.checked};
+  if(!['聯訓球員','自由球員'].includes(f.category))f.trainingPayer='personal';
+  const result=externalAdminBuildRosterChange(f,{canSetFees,canAssignCoach,minSince:cap.externalRosterMinSince||''});
+  await api('externalRosterSaveV1',result);
+  msg('已儲存至假名冊');await onSaved();
+ }),'primary full');
+ const panel=sec(edit?'修改球員：'+p.name:'新增球員',...Object.values(defs).map(f=>f.node),canSetFees?el('label',{},apply,edit?'同時設定新費用（不回改舊帳）':'同時設定費用'):null,canSetFees?fields:el('p',{class:'muted',text:'費用須由有收費權限的管理員設定。'}),save);
+ panel.addEventListener('change',repaint);repaint();return panel;
+}
+function externalRosterSandboxPanel(){
+ const shell=div('external-roster-sandbox');
+ const show=async()=>{
+  const state=await api('externalRosterListV1');
+  if(!state?.qa||state.capabilities?.externalRosterSaveV1!==true)throw Error('隔離測試入口未開放');
+  const formArea=div(''), switchTo=p=>formArea.replaceChildren(externalAdminRosterForm(p,state,show));
+  shell.replaceChildren(sec('聯訓球員設定｜假名冊',el('p',{class:'muted',text:'此區只儲存示範球員，不會寫進正式或一般測試名冊與帳務。'}),
+   btn('新增示範球員',()=>switchTo(null),'primary full'),
+   ...state.players.map(p=>btn('修改 '+p.name+(p.externalRosterConfig?.teamName?'｜'+p.externalRosterConfig.teamName:''),()=>switchTo(p),'full')),
+   formArea));
+ };
+ shell.append(btn('開啟聯訓球員設定（假資料）',()=>run(show),'full'));
+ return shell;
+}
 let annDraft=null,annLaunch=null;
 // 球員名冊：正式→合訓→試訓分段，段內照背號
 function playerRoster(){
@@ -1502,7 +1572,7 @@ function playerRoster(){
  const parts=groups.map(([cat,label])=>{const list=sorted(active.filter(p=>catName(p.category)===cat));return list.length?div('roster-group',el('h3',{text:label+'（'+list.length+' 人）'}),...list.map(pick)):null});
  const others=sorted(active.filter(p=>!groups.some(([cat])=>cat===catName(p.category))));
  const stopped=sorted(a.players.filter(p=>!p.active));
- return div('',slotForm.node,sec('名冊（點一下可修改）',...parts,
+ return div('',data?.capabilities?.externalRosterSandboxV1===true?externalRosterSandboxPanel():null,slotForm.node,sec('名冊（點一下可修改）',...parts,
   others.length?div('roster-group',el('h3',{text:'其他（'+others.length+' 人）'}),...others.map(pick)):null,
   stopped.length?fold('已停用（'+stopped.length+' 人）',...stopped.map(pick)):null,
   active.length||stopped.length?null:txt('名冊目前沒有球員','muted')));
