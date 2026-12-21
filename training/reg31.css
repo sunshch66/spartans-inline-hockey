@@ -253,6 +253,6 @@ body.home-page > main,body:not(.home-page) > main{padding-top:var(--space-md)}
 
 /* Center the full jersey-and-name unit, not its individual pieces. */
 .r37-name{display:grid;place-items:center;text-align:center}
-.r37-name-pair{display:inline-flex;align-items:baseline;justify-content:center;gap:5px;inline-size:max-content;max-inline-size:100%;min-inline-size:0}
+.r37-name-pair{position:relative;inset-inline-start:-3px;display:inline-flex;align-items:baseline;justify-content:center;gap:5px;inline-size:max-content;max-inline-size:100%;min-inline-size:0}
 .r37-name-pair .r37-player-text{min-inline-size:0;text-align:center;overflow-wrap:anywhere}
 @media(max-width:345px){.r37-name-pair{gap:4px}}

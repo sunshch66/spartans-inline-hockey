@@ -97,10 +97,34 @@ function registrationSaveResult(session,child){
  return r?.model===data&&r.items?.some(it=>it.sessionId===session.id&&it.playerId===child.id)?r:null;
 }
 // 第二十二批：每一場的「看出席名單」（家長、球員不用再切到出席名單頁）
+// A background refresh redraws #app. Snapshot the live details elements before that
+// happens, so even a just-tapped summary keeps its state without waiting for toggle.
+let regRosterUiScope='';
+const regRosterUiStates=new Map(),regRosterUiOwners=new WeakMap();
+function registrationRosterUi(sessionId){
+ const key=regKey();
+ if(regRosterUiScope!==key){regRosterUiScope=key;regRosterUiStates.clear()}
+ let state=regRosterUiStates.get(sessionId);
+ if(!state){state=new Map();regRosterUiStates.set(sessionId,state)}
+ return state;
+}
+function captureRegistrationRosterOpen(root){
+ const key=regKey();
+ if(key!==regRosterUiScope)return;
+ for(const element of root.querySelectorAll('details.reg-roster, details.r37-group')){
+  const owner=regRosterUiOwners.get(element);
+  if(owner?.key===key)owner.state.set(owner.part,element.open);
+ }
+}
+function registrationRosterDetail(element,state,part,initial){
+ element.open=state.get(part)??initial;
+ regRosterUiOwners.set(element,{key:regRosterUiScope,state,part});
+ return element;
+}
 function registrationRosterPeek(session){
  const record=regRosterOf(session.id);
  if(!record||session.status==='取消')return null;
- const c=record.counts||{};
+ const c=record.counts||{}, ui=registrationRosterUi(session.id);
  // 第三十七批：已出席展開、一行三個名字；請假、未登記收起來，點了才打開
  const groups=[['出席','已出席',true],['請假','請假',false],['尚未登記','未登記',false]];
  const body=div('reg-roster-body r37-roster');
@@ -114,13 +138,11 @@ function registrationRosterPeek(session){
    ...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
    el('span',{class:'r37-name-pair'},p.number?el('b',{text:'#'+String(p.number).trim()}):null,el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))));
   const d=el('details',{class:cls},el('summary',{},...title),names);
-  if(open)d.open=true;
-  body.append(d);
+  body.append(registrationRosterDetail(d,ui,value,open));
  }
  const attend=(c.attend||0)+(c.trial||0);
  const box=el('details',{class:'reg-roster'},el('summary',{text:'出席名單（出席 '+attend+'・請假 '+(c.leave||0)+'・未登記 '+(c.pending||0)+'）'}),body);
- box.open=true;
- return box;
+ return registrationRosterDetail(box,ui,'roster',true);
 }
 function restoreRegistrationDraft(){}
 // 存好之後，把畫面上的人數和狀態改成新的（正式資料和往後日期的資料都改）
