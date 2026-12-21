@@ -217,11 +217,9 @@ function feeRatesPage(){
  const f={'場地費季繳':num('場地費季繳','場地費・季繳（每季）'),'場地費次繳':num('場地費次繳','場地費・次繳（每次出席）'),'訓練費月繳':num('訓練費月繳','訓練費・月繳（每月）'),'訓練費次繳':num('訓練費次繳','訓練費・次繳（每次出席）'),'訓練費大學生月繳':num('訓練費大學生月繳','訓練費・大學生月繳（每月）'),
   '收費起算日':feeInput('收費起算日（這天以前的點名、月份都不收）',feeToDateInput(r['收費起算日']),'date')};
  const info=el('textarea',{'aria-label':'繳費方式說明',placeholder:'例如：現金交給管理員，或轉帳到 XX 銀行 XXX-XXX（請備註球員姓名）'});info.value=r['繳費說明']||'';
- const label=el('span',{'aria-hidden':'true',class:'muted',style:'display:inline-flex;gap:6px;align-items:center;white-space:nowrap;font-size:.875rem',text:'收合 ⌃'});
- const header=el('summary',{style:'display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;list-style:none'},el('h2',{style:'margin:0',text:'收費標準'}),label);
+ const header=el('summary',{style:'display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;list-style:none'},el('h2',{style:'margin:0',text:'收費標準'}));
  const panel=el('details',{open:'',class:'fee-rates-fold'},header,el('p',{class:'module-help',text:'季繳按季（1–3 月、4–6 月、7–9 月、10–12 月）。大學生在「繳費方式」把訓練費選「大學生月繳」。改金額只影響之後新記的費用，已經記好的不會變；要改某一筆請到「收費總覽」點那筆修改。'}),...Object.values(f).map(x=>x.node),el('label',{},'繳費方式說明（家長的「我的費用」會顯示）',info),
   btn('確認儲存',()=>run(async()=>{const rates=Object.fromEntries(Object.entries(f).map(([k,v])=>[k,v.get()]));rates['繳費說明']=info.value;await api('feeRates',{rates});msg('已儲存收費標準');await reloadAfterFeeWrite()}),'primary full'));
- panel.addEventListener('toggle',()=>{label.textContent=panel.open?'收合 ⌃':'展開 ⌄'});
  return el('section',{},panel);
 }
 
