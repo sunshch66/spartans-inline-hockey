@@ -145,6 +145,15 @@ function playerPicker(list,{filters=null,label='球員'}={}){
  upd();
  return {node:div('player-picker',el('div',{class:'pick-head'},el('b',{text:label}),count,all),tabs,div('pick-list',...boxes.map(x=>x.row))),get:()=>boxes.filter(x=>x.b.checked).map(x=>x.p.id),set:ids=>{boxes.forEach(x=>x.b.checked=ids.includes(x.p.id));upd()}};
 }
+function feePlanStandardPlaceholder(rates,category,method){
+ if(method==='不收')return '不收費';
+ const unit=({'次繳':'次','月繳':'月','季繳':'季','大學生月繳':'月'})[method];
+ const key=category+method;
+ if(!unit||!Object.prototype.hasOwnProperty.call(rates||{},key))return '標準金額未設定';
+ const raw=rates[key];
+ const amount=typeof raw==='number'||(typeof raw==='string'&&raw.trim())?Number(raw):NaN;
+ return Number.isFinite(amount)&&amount>=0?'標準 $'+amount.toLocaleString('zh-TW')+'／'+unit:'標準金額未設定';
+}
 function feePlansPage(){
  const r=feeData.rates,std='標準：場地費 季繳 '+feeMoney(r['場地費季繳']||null)+'、次繳 '+feeMoney(r['場地費次繳']||null)+'；訓練費 月繳 '+feeMoney(r['訓練費月繳']||null)+'、次繳 '+feeMoney(r['訓練費次繳']||null)+'、大學生月繳 '+feeMoney(r['訓練費大學生月繳']||null)+'。';
  const plans=new Map(feeData.plans.map(x=>[x.playerId,x]));
@@ -160,7 +169,12 @@ function feePlansPage(){
   const va=el('input',{type:'number',inputmode:'numeric',min:'0',step:'1',placeholder:'標準','aria-label':p.name+' 場地費自訂金額'});va.value=cur.venueAmount??'';
   const ta=el('input',{type:'number',inputmode:'numeric',min:'0',step:'1',placeholder:'標準','aria-label':p.name+' 訓練費自訂金額'});ta.value=cur.trainAmount??'';
   const row=div('fee-plan-row');
-  const upd=()=>{const same=v.value===cur.venue&&t.value===cur.train&&va.value===String(cur.venueAmount??'')&&ta.value===String(cur.trainAmount??'');
+  const showStandard=()=>{
+   va.placeholder=feePlanStandardPlaceholder(r,'場地費',v.value);
+   ta.placeholder=feePlanStandardPlaceholder(r,'訓練費',t.value);
+  };
+  showStandard();
+  const upd=()=>{showStandard();const same=v.value===cur.venue&&t.value===cur.train&&va.value===String(cur.venueAmount??'')&&ta.value===String(cur.trainAmount??'');
    if(same)changes.delete(p.id);else changes.set(p.id,{playerId:p.id,venue:v.value,venueAmount:va.value,train:t.value,trainAmount:ta.value});
    row.classList.toggle('changed',!same);mark()};
   [v,t,va,ta].forEach(n=>{n.addEventListener('change',upd);n.addEventListener('input',upd)});
