@@ -454,15 +454,28 @@ function feeMemberSections(only){
  readFeeOnce('feeMine').then(d=>{if(box.isConnected&&(!shown||JSON.stringify(shown)!==JSON.stringify(d)))fill(d);else feeMemberData=d}).catch(e=>{if(e.name!=='RoleScopeChanged'&&box.isConnected&&!shown)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()))});
  return [box];
 }
+function feeExternalTrainingCounts(d){
+ const authorized=new Set((d.players||[]).map(p=>p.id)), counts=new Map(), disputed=new Set();
+ for(const x of Array.isArray(d.externalTraining)?d.externalTraining:[]){
+  if(!authorized.has(x?.playerId)||!Number.isSafeInteger(x.unsettled)||x.unsettled<0)continue;
+  if(counts.has(x.playerId)&&counts.get(x.playerId)!==x.unsettled)disputed.add(x.playerId);
+  counts.set(x.playerId,x.unsettled);
+ }
+ for(const id of disputed)counts.delete(id);
+ return counts;
+}
 function feeMineBody(d,receiptSlot=null){
  const out=[el('h2',{text:'我的費用'})];
  if(d.receiptV1===true&&receiptSlot)out.push(receiptSlot);
- if(!d.charges.length){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
+ const coachCounts=feeExternalTrainingCounts(d);
+ if(!d.charges.length&&!coachCounts.size){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
  d.players.forEach(p=>{
-  const list=d.charges.filter(c=>c.playerId===p.id);if(!list.length)return;
+  const list=d.charges.filter(c=>c.playerId===p.id), coachCount=coachCounts.get(p.id);
+  if(!list.length&&coachCount===undefined)return;
+  const coachNotice=coachCount===undefined?null:el('p',{class:'hint',text:'訓練費由野馬教練結算。'+(coachCount?'待結算 '+coachCount+' 次。':'目前沒有待結算堂次。')});
   const unpaid=list.filter(c=>c.status==='未繳'),paid=list.filter(c=>c.status==='已繳');
   const line=c=>div('fee-line',div('fee-item',el('span',{text:c.item}),c.status==='已繳'?el('small',{class:'muted',text:'已付 '+String(c.paidAt).slice(0,10)}):feeTbd(c)?el('small',{class:'muted',text:'金額還沒定，定了再繳'}):c.note&&c.note!==feeMoney(c.amount)?el('small',{class:'muted',text:c.note}):null),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(c.amount)}),feeChargePill(c)));
-  out.push(div('card fee-player',div('fee-player-head',el('strong',{text:p.name}),feeDueTag(list)),
+  out.push(div('card fee-player',div('fee-player-head',el('strong',{text:p.name}),list.length?feeDueTag(list):null),coachNotice,
    ...unpaid.map(line),paid.length?fold('已繳紀錄（'+paid.length+' 筆）',...paid.map(line)):null));
  });
  const late=d.charges.filter(c=>c.status==='未繳'&&!feeTbd(c)&&c.created&&Date.now()-Date.parse(String(c.created).slice(0,19).replaceAll('/','-').replace(' ','T')+'+08:00')>30*86400000).length;
