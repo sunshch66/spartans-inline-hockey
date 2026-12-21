@@ -152,6 +152,8 @@ header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{mi
 .home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
 .title-count{display:block;font-weight:400;color:var(--muted);margin:-6px 0 10px}.title-count.over{color:var(--red);font-weight:700}button.delete-session{color:var(--red);border-color:var(--red);background:#fff}
 
+.ann-card-tools{display:flex;justify-content:flex-end;margin-top:8px}
+.ann-card-tools button{min-height:40px;padding:4px 10px}
 .history58-rail{display:flex;gap:10px;align-items:stretch;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;touch-action:pan-x pan-y}
 .history58-rail>.history58-card{flex:0 0 100%;min-width:0;margin:0;scroll-snap-align:start}
 .history58-rail>.history58-card + .history58-card{margin:0}
@@ -227,7 +229,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='61';
+const TEST_BUILD='62';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -437,7 +439,7 @@ function openAdminCenter(target){
  showMemberPage('admin');
  if(adminLoading)return adminLoading;
  msg(admin?'管理資料更新中…':'');
- adminLoading=api('admin').then(info=>{admin=info;if(view==='admin'){msg('');render()}})
+ adminLoading=api('admin').then(info=>{admin=info;if(view==='admin'){msg('');render()}return info})
   .catch(error=>{if(view==='admin')msg(error.message,true)})
   .finally(()=>{adminLoading=null});
  return adminLoading;
@@ -575,17 +577,41 @@ function registrationState(session,record){
 function field(name,value='',type='text'){const n=el(type==='textarea'?'textarea':'input',type==='textarea'?{}:{type});n.value=value;return {node:el('label',{},name,n),get:()=>n.value}}
 function dropdown(name,items,value=''){const n=el('select',{},...items.map(x=>el('option',{value:Array.isArray(x)?x[0]:x,text:Array.isArray(x)?x[1]:x})));n.value=value||n.options[0]?.value||'';return{node:el('label',{},name,n),get:()=>n.value}}
 function form(title,fields,action,extra=()=>({}),label='確認儲存'){const panel=sec(title,...Object.values(fields).map(x=>x.node),btn(label,()=>run(async()=>{await api(action,{...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.get()])),...extra()});msg('已儲存');if(view==='admin'&&admin){admin=await api('admin');render()}else await refresh()}),'primary full'));if(action==='trial')panel.id='trial-form';return panel}
+function pickAnnouncementEditRow(a,item){
+ const valid=(a?.announcements||[]).map(x=>x?.r).filter(r=>Array.isArray(r)&&r[0]&&r[4]!=='下架'&&(!a.limited||r[7]==='me'));
+ if(item.id!=null&&item.id!==''){
+  const exact=valid.filter(r=>String(r[0])===String(item.id));
+  return exact.length===1?exact[0]:null;
+ }
+ const normalizedDate=x=>String(x||'').slice(0,10).replaceAll('-','/');
+ const norm=x=>String(x||'').replace(/\r\n/g,'\n').trim();
+ const found=valid.filter(r=>norm(r[1])===norm(item.title)&&norm(r[2])===norm(item.body)&&
+  (!item.date||normalizedDate(r[5])===normalizedDate(item.date))&&(!item.category||r[6]===item.category));
+ return found.length===1?found[0]:null;
+}
+async function openAnnouncementIntent(item){
+ if(data?.parentView||!hasPerm('球隊公告')||(item&&data?.admin!==true&&data?.superAdmin!==true))return;
+ const model=data;
+ annDraft=null;
+ const info=await openAdminCenter('球隊公告');
+ if(!info||data!==model||view!=='admin'||module!=='球隊公告'||!hasPerm('球隊公告'))return;
+ const row=item?pickAnnouncementEditRow(info,item):null;
+ if(item&&!row){msg('這則公告無法直接開啟，請在下方公告清單選「修改」。',true);return}
+ annLaunch=row?{id:String(row[0])}:{add:true};
+ render();
+}
 function announcementsPage(announcements=data.announcements){
  // 第十五批：領隊的「公告」＝看全部公告＋上方發公告按鈕
- const canPost=!!(data&&hasPerm('球隊公告')&&announcements===data.announcements);
+ const canPost=!!(data&&!data.parentView&&hasPerm('球隊公告')&&announcements===data.announcements);
+ const canQuickEdit=canPost&&(data.admin===true||data.superAdmin===true);
  // 公告預設攤開；標題整列可開合，方向配合目前狀態。
  const cards=[...announcements].sort((a,b)=>(b.important?1:0)-(a.important?1:0)||String(b.date||'').localeCompare(String(a.date||''))).map(x=>{
   const box=div('card ann-card'+(x.important?' important':''));
   const head=el('button',{type:'button',class:'ann-head','aria-expanded':'true',click:()=>{const closed=box.classList.toggle('folded');head.setAttribute('aria-expanded',String(!closed))}},el('span',{class:'ann-title'},x.important?txt('重要','news-tag'):null,annTitle(x)));
-  box.append(el('h3',{class:'ann-heading'},head),x.date?el('small',{class:'ann-date muted',text:String(x.date).slice(0,10)}):null,el('p',{class:'ann-body',text:x.body}));
+  box.append(el('h3',{class:'ann-heading'},head),x.date?el('small',{class:'ann-date muted',text:String(x.date).slice(0,10)}):null,el('p',{class:'ann-body',text:x.body}),canQuickEdit?div('ann-card-tools',el('button',{type:'button',class:'link',text:'修改',click:()=>openAnnouncementIntent(x),'aria-label':'修改公告：'+x.title})):null);
   return box;
  });
- return sec('球隊公告',canPost?btn('＋ 發公告',()=>openAdminCenter('球隊公告'),'primary full'):null,...(cards.length?cards:[txt('目前沒有公告')]));
+ return sec('球隊公告',canPost?grid(2,btn('＋ 新增公告',()=>openAnnouncementIntent(null),'primary'),btn('管理公告',()=>openAdminCenter('球隊公告'))):null,...(cards.length?cards:[txt('目前沒有公告')]));
 }
 // 第二十八版：賽事行程的比賽卡片，管理員指定的比賽寫已排幾人，不叫家長去報名
 function eventSignupText(c){
@@ -1307,7 +1333,7 @@ function showStopNotice(s,fresh){
  box.replaceChildren(stopNoticeBox(s,fresh));
  requestAnimationFrame(()=>box.scrollIntoView({block:'start',behavior:'smooth'}));
 }
-let annDraft=null;
+let annDraft=null,annLaunch=null;
 // 球員名冊：正式→合訓→試訓分段，段內照背號
 function playerRoster(){
  const a=admin;
@@ -1448,6 +1474,11 @@ function announcementManager(){
   const b=node.querySelector('textarea');if(b)b.value=d.body;
   const c=node.querySelector('select');if(c&&[...c.options].some(o=>o.value===d.category))c.value=d.category;
   slotForm.edit(node);}
+ if(annLaunch){
+  const launch=annLaunch;annLaunch=null;
+  const row=launch.id?rows.map(x=>x.r).find(r=>String(r[0])===launch.id&&r[4]!=='下架'&&canEdit(r)):null;
+  if(launch.add||row)slotForm.edit(edit(row||null));
+ }
  const sorted=list=>list.slice().sort((x,y)=>String(y.r[5]||'').localeCompare(String(x.r[5]||'')));
  const setStatus=(r,act,question)=>run(async()=>{if(question&&!confirm(question))return;await api(act,{id:r[0]});msg(act==='hideAnnouncement'?'已下架':'已重新上架');await reloadAdminAndState()});
  const card=({r})=>div('card announcement-card',
