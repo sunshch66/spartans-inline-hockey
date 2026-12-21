@@ -189,7 +189,7 @@ function feePlansPage(){
   return row;
  });
  const bulk=feeBatchPlan(plans);
- return div('',sec('每位球員的繳費方式',el('p',{class:'module-help',text:std+'自訂金額空白就用標準金額。改了繳法從今天起算：季繳、月繳會馬上記本期費用（整期收）；次繳要等管理員確認點名「實到／遲到」才記，請假、缺席不收；沒另外設定的球員一律算次繳；不收不會記帳。'}),bulk,...rows),div('action fee-save',save));
+ return div('',feeProductionFirstPanel(),sec('每位球員的繳費方式',el('p',{class:'module-help',text:std+'自訂金額空白就用標準金額。改了繳法從今天起算：季繳、月繳會馬上記本期費用（整期收）；次繳要等管理員確認點名「實到／遲到」才記，請假、缺席不收；沒另外設定的球員一律算次繳；不收不會記帳。'}),bulk,...rows),div('action fee-save',save));
 }
 // 批次設定繳費方式：選好要套用的繳法，勾球員，一次存好。沒勾的項目不動那位球員原本的設定
 function feeBatchPlan(plans){
@@ -718,4 +718,69 @@ function feeMustangPanel(){
  }
  pane.append(info,refresh,work);
  return sec('野馬逐場結算',pane);
+}
+
+let feeProdFirstSelection='';
+const feeProdFirstAttempts=new Map();
+function feeProductionFirstPanel(){
+ if(feeData?.firstFeeConfirmV1!==true||parentView()||previewAs()||!hasPerm('收費管理'))return null;
+ const eligible=feeSortedPlayers().map(p=>[p.id,feePlayerName(p.id)]);
+ if(!eligible.length)return null;
+ const body=div('fee-cycle-body'),status=el('p',{class:'muted',role:'status',hidden:true});
+ const who=el('select',{'aria-label':'選擇球員'},el('option',{value:'',text:'請選球員'}),...eligible.map(([id,label])=>el('option',{value:id,text:label})));
+ who.value=eligible.some(([p])=>p===feeProdFirstSelection)?feeProdFirstSelection:'';
+ const money=amount=>amount==null?'依標準金額':feeMoney(amount);
+ const say=(text,err=false)=>{status.hidden=!text;status.className=err?'warn':'muted';status.textContent=text};
+ let seq=0;
+ const load=async()=>{
+  const id=who.value,n=++seq;
+  if(!eligible.some(([key])=>key===id)){++seq;body.replaceChildren();say('');return false;}
+  feeProdFirstSelection=id;body.replaceChildren();say('載入方案…');
+  try{
+   const result=await api('feeCycleView',{playerId:id});
+   if(n!==seq||who.value!==id||!body.isConnected)return false;
+   if(!result?.場地費?.current||!result?.訓練費?.current)throw Error('沒有收到完整方案。');
+   say('');
+   body.append(...['場地費','訓練費'].map(category=>{
+    const {current,pending,revision}=result[category];
+    const venue=category==='場地費';
+    const card=div('card',el('h3',{text:category}),
+     el('p',{text:'目前方案｜'+current.method+'・'+money(current.amount)}),
+     el('p',{class:pending?'hint':'muted',text:pending?'待生效｜'+pending.effective+' 起 '+pending.method+'・'+money(pending.amount):'目前沒有待生效變更'}));
+    if(result[category].firstConfirmable===true){
+     const choices=venue?['次繳','季繳','不收']:['次繳','月繳','大學生月繳','不收'];
+     const scopeKey=JSON.stringify([id,category]);
+     const first=el('select',{'aria-label':category+'首次繳費方式'},...choices.map(v=>el('option',{value:v,text:v})));
+     first.value=feeProdFirstAttempts.get(scopeKey)?.method||'次繳';
+     card.append(el('label',{},'本期首次確認',first),btn('確認'+category+'繳法',()=>run(async()=>{
+      if(n!==seq||who.value!==id||!card.isConnected)return;
+      if(!hasPerm('收費管理')||parentView()||previewAs())throw Error('請切回有收費權限的管理身分。');
+      if(!choices.includes(first.value))throw Error('不支援的繳法。');
+      let attempt=feeProdFirstAttempts.get(scopeKey);
+      if(attempt&&attempt.method!==first.value)throw Error('上一筆結果還未確認，請先用原方案重試或重讀方案。');
+      if(!attempt){attempt={method:first.value,key:crypto.randomUUID()};feeProdFirstAttempts.set(scopeKey,attempt);}
+      const out=await api('feeCycleFirstConfirm',{playerId:id,category,...attempt});
+      if(!['confirmed','already-confirmed','already-configured','not-personal'].includes(out?.status))throw Error('未收到確認結果，請保留原方案重試。');
+      if(n!==seq||who.value!==id||!card.isConnected)return;
+      const fresh=await load();
+      if(who.value!==id||!body.isConnected)return;
+      const row=fresh?.[category];
+      if(!row?.current||row.firstConfirmable!==false){msg('已收到伺服器回覆，但畫面尚未核對。請重讀方案。',true);return}
+      if(['confirmed','already-confirmed'].includes(out.status)&&(row.firstConfirmed!==true||row.current.method!==attempt.method)){msg('已收到伺服器回覆，但尚未核對到同一筆確認。請重讀方案。',true);return}
+      feeProdFirstAttempts.delete(scopeKey);
+      msg(out.status==='confirmed'||out.status==='already-confirmed'?'本期繳費方式已確認。':out.status==='already-configured'?'本期已有設定，未變更。':'此球員不適用個人繳費設定。');
+     }),'primary'));
+     return card;
+    }
+    return card;
+   }));
+   return result;
+  }catch(e){
+   if(n===seq&&body.isConnected){say((e?.message||'方案載入失敗')+'，請重試。',true);body.append(btn('重讀方案',load));}
+   return false;
+  }
+ };
+ who.addEventListener('change',load);
+ queueMicrotask(()=>{if(body.isConnected)load()});
+ return sec('首次確認繳費方式',el('p',{class:'hint',text:'只確認這個費別的本期繳法，不會立即開帳，也不會更改其他費別。'}),el('label',{},'球員',who),status,body);
 }
