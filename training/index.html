@@ -258,7 +258,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='71';
+const TEST_BUILD='72';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -398,9 +398,13 @@ function tabButton(t){
 }
 function setTabbar(tabs){const bar=$('tabbar');bar.replaceChildren(...tabs.map(tabButton));bar.style.setProperty('--tabs',String(tabs.length));document.body.classList.toggle('has-tabbar',tabs.length>0)}
 const MEMBER_EVENT_TAB=['member','general'];
-function memberTabs(){
+function currentNavigationRole(){
  let kind=homeRoleKind(data,!data.bound.length&&!data.coach&&!data.admin&&!data.staff);
  if(data.finance&&['member','general','visitor'].includes(kind))kind=data.bound.length?(kind==='general'?'financeGeneral':'finance'):'financeOnly';
+ return kind;
+}
+function memberTabs(){
+ const kind=currentNavigationRole();
  const mod=view==='admin'&&!adminHub?module:'';
  // 第十五批：每個身分固定 5 格，最右邊一格兼「更多」
  const T={
@@ -1767,11 +1771,10 @@ async function init(){
   // 測試版不再轉到舊的「LINE 實機測試」頁（那頁沒有載入 LINE 元件，會卡在 Can't find variable: liff），直接開測試版首頁
   const route=new URLSearchParams(location.search).get('view');
   const pickView=()=>{
-   const canSeeRoster=data.bound.length>0||data.coach||!!data.staff;
-   const available={home:true,register:data.bound.length>0,roster:canSeeRoster,announcements:true,events:true};
+   const available={home:true,announcements:true,events:true};
    view=Object.hasOwn(available,route)&&available[route]?route:'home';
-   // 第三十九批：官方 LINE 選單的「訓練登記」開的是 ?view=roster；有綁孩子的人改到訓練登記頁，教練、工作人員沒綁孩子照舊看出席名單
-   if(route==='roster'&&data.bound.length)view=generalOnlyBound()?'courses':'register';
+   // LINE 舊連結用 roster；兩種訓練連結和頁內按鈕依同一套身分選頁。
+   if(route==='register'||route==='roster')view=registerRoute(currentNavigationRole());
    if(['trial','bind','courses','card','fees'].includes(route))view=route;
    if(route==='contact'||route==='service')view='public';
    if(route==='training-history-preview'&&canSeeHistoryPreview())view=route;
@@ -1787,7 +1790,7 @@ async function init(){
   if(cached&&userNavigated)return;
   pickView();
   render();
-  msg(route==='register'&&!data.bound.length?'請先到「球隊服務 → 隊員綁定」申請綁定。':route==='roster'&&!(data.bound.length>0||data.coach||data.staff)?'完成隊員綁定後即可查看出席名單。':'');
+  msg('');
  }catch(e){
   msg(e.message,true);
   const expired=e.message==='LINE 登入已失效'||e.message==='請設定 openid 權限並重新登入';
