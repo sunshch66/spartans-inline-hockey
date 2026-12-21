@@ -5,17 +5,17 @@ const record=['T','示範公告','原文','公開','上架','2026/12/21','活動
 const demo={title:'示範公告',body:'原文',date:'2026-12-21',category:'活動'};
 const node=(tag,attrs,...children)=>({tag,attrs,children,append(...xs){this.children.push(...xs)}});
 const flatten=n=>n&&typeof n==='object'?[n,...(n.children||[]).flatMap(flatten)]:[];
-const c=vm.createContext({data:{admin:true,superAdmin:true,announcements:[demo]},view:'announcements',module:'',annDraft:null,annLaunch:null,can:true,
+const c=vm.createContext({realAdmin:d=>!!(d.admin||d.superAdmin),cardManagementMenu:(name,actions)=>node('details',{'aria-label':'更多操作：'+name},...actions.map(([label,click])=>node('button',{text:label,click}))),api:async()=>({limited:true,announcements:[]}),data:{admin:true,superAdmin:true,announcements:[demo]},view:'announcements',module:'',annDraft:null,annLaunch:null,can:true,
  adminInfo:{limited:false,announcements:[{r:record}]},
  hasPerm:()=>c.can,msg:t=>{c.lastMsg=t},openAdminCenter:async()=>{c.view='admin';c.module='球隊公告';return c.adminInfo},
  render:()=>{},annTitle:x=>x.title,el:node,div:(cls,...children)=>node('div',{class:cls},...children),txt:t=>node('span',{text:t}),sec:(t,...children)=>node('section',{text:t},...children),grid:(_, ...children)=>node('div',{},...children),btn:(t,f)=>node('button',{text:t,click:f})});
 vm.runInContext(scopes,c);
 const nodes=()=>flatten(vm.runInContext('announcementsPage()',c));
-const editor=()=>nodes().find(n=>n.attrs?.['aria-label']==='修改公告：示範公告');
+const editor=()=>nodes().find(n=>n.attrs?.['aria-label']==='更多操作：示範公告');
 (async()=>{
- assert(editor());assert(nodes().some(n=>n.attrs?.text==='＋ 新增公告'));assert(nodes().some(n=>n.attrs?.text==='管理公告'));
- await editor().attrs.click();assert.equal(c.annLaunch.id,'T');
- await nodes().find(n=>n.attrs?.text==='＋ 新增公告').attrs.click();assert.equal(c.annLaunch.add,true);
+ assert(editor());assert(!nodes().some(n=>n.attrs?.text==='＋ 新增公告'));assert(nodes().some(n=>n.attrs?.text==='管理公告'));
+ await editor().children[0].attrs.click();assert.equal(c.annLaunch.id,'T');
+ await vm.runInContext('openAnnouncementIntent(null)',c);assert.equal(c.annLaunch.add,true);
  for(const [data,permission] of [[{staff:'領隊'},true],[{parentView:true,admin:true,superAdmin:true},true],[{},false]]){
   c.data={...data,announcements:[demo]};c.can=permission;assert(!editor());
  }
