@@ -17,10 +17,15 @@ const feeMoneyTag=n=>el('span',{class:'fee-money',text:feeMoney(n)});
 const feeSum=list=>list.reduce((s,c)=>s+(Number(c.amount)||0),0);
 // 第十三批：金額待定的費用不算已繳、也不算未繳金額，另外標出「金額待定」
 const feeTbd=c=>c.status==='未繳'&&(c.amount===null||c.amount===undefined||c.amount==='');
+function feeOutstanding(list){
+ const live=list.filter(c=>c.status!=='作廢'),open=live.filter(c=>c.status==='未繳');
+ const known=open.filter(c=>!feeTbd(c));
+ return {known, pending:open.length-known.length, total:feeSum(known), hasPaid:live.some(c=>c.status==='已繳')};
+}
 function feeDueText(list){
- const open=list.filter(c=>c.status==='未繳'),known=open.filter(c=>!feeTbd(c)),tbd=open.length-known.length,sum=feeSum(known);
- const parts=[known.length?'未繳 '+feeMoney(sum):'',tbd?'金額待定 '+tbd+' 筆':''].filter(Boolean);
- return {text:parts.length?parts.join('、'):'都繳清了',due:known.length>0,tbd,clear:!open.length};
+ const {known,pending:tbd,total,hasPaid}=feeOutstanding(list);
+ const parts=[known.length?'未繳 '+feeMoney(total):'',tbd?'金額待定 '+tbd+' 筆':''].filter(Boolean);
+ return {text:parts.length?parts.join('、'):hasPaid?'都繳清了':'目前沒有費用紀錄',due:known.length>0,tbd,clear:!known.length&&!tbd};
 }
 function feeDueTag(list){const d=feeDueText(list);return txt(d.text,d.clear?'fee-clear':d.due?'fee-due':'fee-tbd')}
 const COURSE_TYPES=['比賽','精英班特訓','守門員特訓','外部教練課程'],MEMBER_TYPES=['正式球員','合訓球員','一般球員'];
@@ -83,12 +88,12 @@ function feeAdminPanel(){
  return div('fee-admin',tabs,warn,body);
 }
 function feeOverviewPage(){
- const all=feeData.charges,live=all.filter(c=>c.status!=='作廢'),unpaid=live.filter(c=>c.status==='未繳'&&!feeTbd(c));
+ const all=feeData.charges,live=all.filter(c=>c.status!=='作廢');
+ const {known:unpaid,pending,total}=feeOutstanding(all);
  const month=todayTaipei().slice(0,7);
  const paidMonth=live.filter(c=>c.status==='已繳'&&String(c.paidAt).startsWith(month));
- const pending=live.filter(feeTbd).length;
- const box=(v,l)=>div('card center stat-box',txt(v,'big fee-big'),el('div',{class:'stat-label',text:l}));
- const summary=sec('收費總覽',div('stat-row',box(feeMoney(feeSum(unpaid)),'未繳金額'),box(String(unpaid.length),'未繳筆數'),box(feeMoney(feeSum(paidMonth)),'本月已收')),
+  const box=(v,l)=>div('card center stat-box',txt(v,'big fee-big'),el('div',{class:'stat-label',text:l}));
+ const summary=sec('收費總覽',div('stat-row',box(feeMoney(total),'未繳金額'),box(String(unpaid.length),'未繳筆數'),box(feeMoney(feeSum(paidMonth)),'本月已收')),
   pending?el('p',{class:'hint',text:pending+' 筆報名費金額還沒定：到「報名管理」把組別報名費填好，會自動補上；或在下方那筆填好收到的金額直接勾已付。'}):null,
   el('p',{class:'muted',text:'家長在 App「我的費用」就看得到每筆費用，不另外用 LINE 推播。'}),
   btn('匯出 Excel',()=>feeExport(),'full'));
