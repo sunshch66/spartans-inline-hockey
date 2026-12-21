@@ -239,3 +239,13 @@ body.home-page > main,body:not(.home-page) > main{padding-top:var(--space-md)}
 
 /* Pending edit leaves the clicked control and page in place. */
 .is-edit-opening{opacity:.55;cursor:progress}
+
+/* Match the training registration palette, with a compact row and a persistent selected marker. */
+.staff-attendance .checkin-player{padding:8px 10px;margin-block:6px}
+.staff-attendance .checkin-choice{min-height:44px;padding:6px 3px;position:relative;white-space:nowrap}
+.staff-attendance .checkin-choice.selected{color:#102019;border-color:transparent;box-shadow:none}
+.staff-attendance .checkin-choice.selected::before{content:'✓';font-size:.8em;margin-right:.22em}
+.staff-attendance .checkin-choice.tone-attend.selected{background:#47cf78}
+.staff-attendance .checkin-choice.tone-late.selected{background:#f6b567}
+.staff-attendance .checkin-choice.tone-leave.selected{background:#f27c7c}
+.staff-attendance .checkin-choice.tone-absent.selected{background:#adb7b2}

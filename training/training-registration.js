@@ -349,7 +349,7 @@ function reg(){
  const all=regSessionsAll().filter(s=>s.date>=td&&!sessionEnded(s))
   .sort((a,b)=>a.date.localeCompare(b.date)||(REG_ORDER[a.slot]??9)-(REG_ORDER[b.slot]??9));
  block.append(regCarousel(all,familyMember),regDayDots());
- if(session&&session.status!=='取消'&&data.coach&&hasPerm('點名管理'))block.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'full roll-call-go'));
+ if(session&&session.status!=='取消'&&(data.capabilities?.assignedAttendanceV1?(data.myCheckInSessions||[]).includes(session.id):data.coach&&hasPerm('點名管理')))block.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'full roll-call-go'));
  if(!session||!child)return root;
  const c0=regCan(session);
  if(data.admin&&(c0.attend||c0.leave)){
