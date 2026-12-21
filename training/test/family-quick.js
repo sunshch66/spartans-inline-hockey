@@ -1,0 +1,73 @@
+function familyQuickCan(kind,item,d=data){
+ const grants=d?.familyQuick;
+ if(d?.parentView!==true||previewAs()||!grants?.allowed?.includes(kind))return false;
+ return !item||(typeof item.id==='string'&&grants.edits?.[kind]?.includes(item.id)===true);
+}
+let familyQuickTicket=0;
+async function familyQuickOpen(kind,item=null){
+ if(!familyQuickCan(kind,item))return;
+ const owner=data, page=view, ticket=++familyQuickTicket, id=item?.id||'';
+ const title=(id?'修改':'新增')+({announcement:'公告',training:'訓練場次',tournament:'盃賽'}[kind]||'');
+ const area=div('family-quick-body',txt('載入中…','muted'));
+ const panel=el('section',{class:'card family-quick-panel','aria-label':title},el('h2',{text:title}),area);
+ const prior=document.querySelector('.family-quick-panel');if(prior)prior.remove();
+ const root=$('app');if(!root)return;
+ const close=btn('關閉',()=>panel.remove(),'link');
+ panel.append(close);root.prepend(panel);
+ panel.scrollIntoView({block:'nearest'});
+ const current=()=>panel.isConnected&&owner===data&&view===page&&ticket===familyQuickTicket&&familyQuickCan(kind,item);
+ try{
+  const result=await api('familyQuickForm',{kind,id});
+  if(!current())return;
+  if(!result||result.id!==id)throw Error('無法確認這筆資料');
+  const f={};
+  let important=null,open=[];
+  if(kind==='announcement'){
+   f.category=choiceWithOther('類別',ANN_CATEGORIES,result.category||'訓練異動',10);
+   f.title=field('標題',result.title||'');
+   const body=el('textarea',{'aria-label':'內容'});body.value=result.body||'';
+   f.body={node:el('label',{},'內容',body),get:()=>body.value};
+   const scopes=['全體成員','本隊限定',...(result.allowPublic===true?['公開']:[])];
+   if(result.scope&&!scopes.includes(result.scope))throw Error('請從管理模式修改這則公告');
+   f.scope=dropdown('公開範圍',scopes,result.scope||'全體成員');
+   f.expire=field('自動下架日期（選填）',String(result.expire||'').replaceAll('/','-'),'date');
+   important=el('input',{type:'checkbox'});important.checked=result.important===true;
+  }else if(kind==='training'){
+   f.date=field('日期',String(result.date||todayTaipei()).replaceAll('/','-'),'date');
+   f.slot=dropdown('時段',['早上','下午','晚上'],result.slot||'早上');
+   f.type=dropdown('類型',['球隊訓練','訓練','自主練習'],result.type||'球隊訓練');
+   f.time=timeRangePicker(f.slot.get(),result.time);
+   f.slot.node.querySelector('select').addEventListener('change',()=>f.time.reset(f.slot.get()));
+   f.location=field('地點',result.location||DEFAULT_PLACE);
+   const note=el('textarea',{'aria-label':'訓練項目與提醒'});note.value=result.note||'';
+   f.note={node:el('label',{},'訓練項目與提醒',note),get:()=>note.value};
+  }else if(kind==='tournament'){
+   f.name=field('盃賽名稱',result.name||'');
+   const note=el('textarea',{'aria-label':'說明'});note.value=result.note||'';
+   f.note={node:el('label',{},'說明',note),get:()=>note.value};
+   if(!id){
+    f.date=field('比賽日期','','date');f.place=field('地點','');f.group=field('第一個組別','');
+    open=(result.openTypes||[]).map(t=>({type:t,box:el('input',{type:'checkbox'})}));
+   }
+  }else return;
+  const status=el('p',{role:'status',class:'muted'});
+  let saving=false,uncertain=false;
+  const save=btn(kind==='announcement'&&!id?'發布公告':'儲存',async()=>{
+   if(!current()||saving||uncertain)return;
+   const payload={...Object.fromEntries(Object.entries(f).map(([k,x])=>[k,String(x.get()||'')])),kind,id};
+   if(important)payload.important=important.checked;
+   if(kind==='tournament'){payload.revision=result.revision||'';payload.open=open.filter(x=>x.box.checked).map(x=>x.type);}
+   if(kind==='training'&&!f.time.valid()){status.textContent='結束時間要晚於開始時間。';return}
+   if(kind==='announcement'&&!window.confirm(id?'確定儲存公告修改？':'確定在官方網站發布這則公告？'))return;
+   saving=true;save.disabled=true;close.disabled=true;status.textContent='儲存中…';
+   try{
+    const stored=await api('familyQuickSave',payload);
+    if(stored?.saved!==true||stored.kind!==kind||stored.id!==id)throw Error('unknown');
+    status.textContent='已儲存。';uncertain=true;msg('已儲存');
+    try{await reloadState()}catch{status.textContent='已儲存，請重新整理查看。'}
+   }catch{uncertain=true;status.textContent='未能確認是否儲存，請重新整理確認後再操作。'}
+   finally{saving=false;save.disabled=uncertain;close.disabled=false}
+  },'primary full');
+  area.replaceChildren(...Object.values(f).map(v=>v.node),...(important?[el('label',{class:'check-line'},important,' 重要公告')]:[]),...(open.length?[txt('新盃賽先不開放報名，不設定費用。','muted'),...open.map(x=>el('label',{class:'check-line'},x.box,x.type))]:[]),save,status);
+ }catch(e){if(current())area.replaceChildren(txt(e.message||'無法載入','muted'))}
+}

@@ -30,7 +30,7 @@ let registrationReasonDraft=null;
 let registrationKids=[];
 let registrationQueue=Promise.resolve();
 let regNoteDraft=null;
-let regStripScroll=0;
+const regStripPosition={register:{left:0,day:''},roster:{left:0,day:''},staff:{left:0,day:''}};
 let regCal={open:false,month:'',sel:[],q:{},busy:{},sending:false,msg:null,note:'',key:''};
 let regCalTimer=0;
 let regCalSwipeAt=0;
@@ -64,7 +64,7 @@ function regLoad(from,to){
  }).finally(()=>{delete m.loading[k]});
 }
 function regRerender(){
- if(view!=='register'||!data)return;
+ if(!data||(view!=='register'&&!(view==='roster'&&document.querySelector('.roster-browse'))))return;
  const a=document.activeElement;
  if(a&&['INPUT','TEXTAREA'].includes(a.tagName)&&a.closest('#app'))return;
  render();
@@ -106,11 +106,13 @@ function registrationRosterPeek(session){
  for(const [value,label,open] of groups){
   const list=record.list.filter(p=>(p.status||'尚未登記')===value);
   // 第三十九批：一行四個；臨時請假（截止後才請假）不寫字，名字改橘色
+  const cls='r37-group is-'+({出席:'yes',請假:'no',尚未登記:'pending'}[value]);
+  const title=[dotFor(value),label+' '+list.length+' 人',value==='請假'&&list.some(p=>p.late)?el('small',{class:'r39-late-note',text:'橘色＝臨時請假'}):null];
+  if(!list.length){body.append(div(cls,div('r37-empty-title',...title)));continue}
   const names=el('div',{class:'r37-names'},...list.map(p=>el('span',{class:'r37-name'+(catName(p.category)==='臨時試訓'?' is-trial':'')+(value==='請假'&&p.late?' is-late':''),
    ...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
    p.number?el('b',{text:'#'+p.number}):null,p.name)));
-  const sum=el('summary',{},dotFor(value),label+' '+list.length+' 人',value==='請假'&&list.some(p=>p.late)?el('small',{class:'r39-late-note',text:'橘色＝臨時請假'}):null);
-  const d=el('details',{class:'r37-group is-'+({出席:'yes',請假:'no',尚未登記:'pending'}[value])},sum,list.length?names:el('p',{class:'muted',text:'沒有'}));
+  const d=el('details',{class:cls},el('summary',{},...title),names);
   if(open)d.open=true;
   body.append(d);
  }
@@ -181,8 +183,8 @@ function registrationSlotCards(sessions,showNames,saving) {
 }
 
 // 第三十九批：還沒截止寫「12/19 22:00 截止」，過了截止時間寫「已截止」
-function registrationDeadline(){
- if(!regSessionsForDay(day).length)return '';
+function registrationDeadline(sessions=regSessionsForDay(day)){
+ if(!sessions.length)return '';
  const t=new Date(day.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000;
  if(Date.now()>=t)return '已截止';
  return new Date(t).toLocaleString('zh-TW',{
@@ -200,54 +202,80 @@ function regDots(date){
  const ss=regSessionsForDay(date);
  return el('span',{class:'r34-marks r32-marks'+(ss.length>2?' n3':''),'aria-hidden':'true'},...regCalMarks(ss));
 }
-function regDateStrip(saving,today){
- const ds=regDates(),td=todayTaipei();
+function regDateStrip(saving,today,readOnly=false,staffSessions=null){
+ const ds=staffSessions?[...new Set(staffSessions.map(s=>s.date))]:regDates();
+ const position=regStripPosition[staffSessions?'staff':readOnly?'roster':'register'];
+ const pick=date=>{
+  day=date;slot=(staffSessions?staffSessions.find(s=>s.date===date):regLiveForDay(date)[0])?.id||'';
+  if(!readOnly){regNoteDraft=null;regNoteReset()}
+  render();
+ };
  const strip=el('div',{class:'r31-strip',role:'group','aria-label':'選擇日期（左右滑動）'},...ds.map(date=>{
   const weekday='日一二三四五六'[trainingWeekday(date)];
   return el('button',{type:'button',class:'training-date r31-date'+(date===day?' selected':'')+(isTrainingHoliday(date)?' is-holiday':''),'aria-pressed':String(date===day),disabled:saving,
-   'aria-label':date+' 星期'+weekday,click:()=>{day=date;slot=regLiveForDay(date)[0]?.id||'';regNoteDraft=null;regNoteReset();render()}},
+   'aria-label':date+' 星期'+weekday,click:()=>pick(date)},
    el('span',{class:'date-label'},date.slice(5),el('span',{class:isTrainingHoliday(date)?'date-holiday':''},'（',el('b',{class:'date-weekday',text:weekday}),'）')));
  }));
- // 第三十八批：「回今天」放在「近期訓練」標題右邊，不再蓋住日期列第一天
- if(today)today.onclick=()=>{strip.scrollTo({left:0,behavior:'smooth'});const first=ds[0];if(first){day=first;slot=regLiveForDay(first)[0]?.id||'';regNoteDraft=null;regStripScroll=0;render()}};
- const sync=()=>{regStripScroll=strip.scrollLeft;if(today)today.hidden=strip.scrollLeft<40&&day===ds[0];if(strip.scrollLeft>0&&strip.scrollWidth>strip.clientWidth&&strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-60)regLoadMore()};
+ if(today)today.onclick=()=>{if(ds[0]){position.left=0;pick(ds[0])}};
+ const sync=()=>{
+  position.left=strip.scrollLeft;
+  if(today)today.hidden=strip.scrollLeft<40&&day===ds[0];
+  if(!staffSessions&&strip.scrollLeft>0&&strip.scrollWidth>strip.clientWidth&&strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-60)regLoadMore();
+ };
  strip.addEventListener('scroll',sync,{passive:true});
- requestAnimationFrame(()=>{if(!strip.isConnected)return;
+ requestAnimationFrame(()=>{
+  if(!strip.isConnected)return;
+  strip.scrollLeft=position.left;
   const sel=strip.querySelector('.selected');
-  strip.scrollLeft=regStripScroll;
-  if(sel&&(sel.offsetLeft<strip.scrollLeft||sel.offsetLeft+sel.offsetWidth>strip.scrollLeft+strip.clientWidth))strip.scrollLeft=sel.offsetLeft-8;
-  sync();});
+  if(sel&&position.day!==day&&(sel.offsetLeft<strip.scrollLeft||sel.offsetLeft+sel.offsetWidth>strip.scrollLeft+strip.clientWidth))strip.scrollLeft=sel.offsetLeft-8;
+  position.day=day;
+  sync();
+ });
  return div('r31-strip-wrap',strip);
 }
-function regKidSwitch(saving){
- if(data.bound.length<2)return null;
- return el('div',{class:'player-strip registration-kids r31-kids',role:'group','aria-label':'選擇要登記的孩子'},
-  ...data.bound.map(p=>el('button',{type:'button',class:p.id===player?'selected':'','aria-pressed':String(p.id===player),disabled:saving,text:p.name,
+function regKidSwitch(saving,kids=data.bound){
+ if(kids.length<2)return null;
+ return el('div',{class:'player-strip registration-kids r31-kids',role:'group','aria-label':'選擇孩子'},
+  ...kids.map(p=>el('button',{type:'button',class:p.id===player?'selected':'','aria-pressed':String(p.id===player),disabled:saving,text:p.name,
    click:()=>{if(p.id===player)return;player=p.id;regNoteDraft=null;registrationSave=null;regNoteReset();render()}})));
 }
-// ---- 送出（等後端確認才算存好）----
+// ---- 送出（等後端逐筆確認才算存好）----
+function regApplyResults(part,res,onOk,onUnknown,onFailed){
+ if(!Array.isArray(res))throw Error('伺服器回應看不懂');
+ part.forEach((it,i)=>{
+  const r=res[i];
+  if(r?.ok===true){regApply(it);onOk(it)}
+  else if(r?.ok===false)onFailed(it,r.error);
+  else onUnknown(it);
+ });
+}
+function regSaveMessage(ok,bad,unknown){
+ const parts=[ok?'已儲存 '+ok+' 場':'',bad.length?'未儲存：'+bad.join('、'):'',unknown.length?'未能確認：'+unknown.join('、')+'，請先重新整理確認':''].filter(Boolean);
+ if(bad.length&&!unknown.length)parts.push('請重試未儲存的場次');
+ return parts.join('；');
+}
+function regAttemptName(it){
+ const s=regSessionsAll().find(x=>x.id===it.sessionId);
+ return s?((s.date||'').slice(5)+' '+(s.slot||'')).trim()||it.sessionId:it.sessionId;
+}
 function regSaving(){return (registrationSave?.model===data&&registrationSave.state==='saving')||regCal.sending||Object.keys(regCal.q).length>0}
 async function regSend(items,extra={},label=''){
  if(regSaving()||!items.length)return;
  const model=data;
  const attempt={model,items,state:'saving',status:items[0].status,label,message:'處理中…'};
  registrationSave=attempt;render();
- const bad=[];let okN=0;
- try{
-  for(let i=0;i<items.length;i+=20){
-   const part=items.slice(i,i+20);
+ const bad=[],unknown=[];let okN=0;
+ for(let i=0;i<items.length;i+=20){
+  const part=items.slice(i,i+20);
+  try{
    const res=await api('registerMany',{items:part,...extra},{keepalive:true});
-   if(!Array.isArray(res))throw Error('伺服器回應看不懂');
-   res.forEach((r,j)=>{const it=part[j];if(r&&r.ok){regApply(it);okN++}else bad.push((regSessionsAll().find(s=>s.id===it.sessionId)?.date||'').slice(5)+' '+(regSessionsAll().find(s=>s.id===it.sessionId)?.slot||'')+(r?.error?'（'+r.error+'）':''))});
-  }
-  if(data===model)saveStateCache(model);
-  if(bad.length)throw Error((okN?'已存 '+okN+' 場，':'')+'這些沒有存到：'+bad.join('、'));
-  attempt.state='saved';
-  attempt.message='✓ 已儲存'+(items.length>1?' '+items.length+' 場':'')+(label?'（'+label+'）':'');
- }catch(e){
-  attempt.state='failed';
-  attempt.message='沒有存到：'+(e.message||'請再試一次')+'。請再按一次';
+   regApplyResults(part,res,()=>okN++,it=>unknown.push(regAttemptName(it)),(it,error)=>bad.push(regAttemptName(it)+(error?'（'+error+'）':'')));
+  }catch{part.forEach(it=>unknown.push(regAttemptName(it)))}
  }
+ if(data===model)saveStateCache(model);
+ const partial=bad.length||unknown.length;
+ attempt.state=partial?'failed':'saved';
+ attempt.message=partial?regSaveMessage(okN,bad,unknown):'✓ 已儲存'+(items.length>1?' '+items.length+' 場':'')+(label?'（'+label+'）':'');
  attempt.model=data;
  if(registrationSave===attempt&&view==='register')render();
 }
@@ -302,18 +330,23 @@ function reg(){
  const saving=registrationSave?.model===data&&registrationSave.state==='saving';
  const root=div(session?'registration-screen r31':'registration-screen registration-empty r31');
  const deadline=registrationDeadline();
- const todayBtn=el('button',{type:'button',class:'r38-today',hidden:true,text:'‹ 回今天','aria-label':'回到今天'});
+ const todayBtn=el('button',{type:'button',class:'r38-today nav-left',hidden:true,'aria-label':'回到今天'},'回今天');
  const head=div('registration-schedule-heading',
   el('span',{class:'r38-head-left'},el('h2',{text:'近期訓練'}),todayBtn),
   el('span',{class:'r31-head-right'},deadline?el('span',{class:'deadline-note'+(deadline==='已截止'?' is-closed':'')},deadline):null,
    btn(regCal.open?'✕ 關閉月曆':'多選',()=>{regCal.open=!regCal.open;if(regCal.open){regCal.month=(day||todayTaipei()).slice(0,7);regCal.sel=day&&regSessionsForDay(day).length?[day]:[];regCal.msg=null;regNoteReset()}else regCalFlushNow();render()},'r31-cal-toggle'+(regCal.open?' is-on':''),saving)));
- const block=el('section',{class:'registration-schedule registration-block'},head,regKidSwitch(saving));
+ const kidSwitch=regKidSwitch(saving);
+ const withdraw=!regCal.open&&session?registrationWithdrawButton(session):null;
+ const block=el('section',{class:'registration-schedule registration-block'},head,
+  withdraw?div('registration-kid-actions',kidSwitch,withdraw):kidSwitch);
  root.append(block);
  if(regCal.open){block.append(regCalendar(saving));return root}
  block.append(regDateStrip(saving,todayBtn));
  if(!sessions.length){block.append(txt(Object.keys(regStore().loading).length?'載入中…':'目前沒有場次'));return root}
  // 第三十六批：一次一張場次卡片（佔滿寬度），左右滑換場；✓ ✗ 放在卡片裡，只管這一場
- const all=regDates().flatMap(d=>regSessionsForDay(d).filter(s=>!sessionEnded(s)));
+ const td=todayTaipei();
+ const all=regSessionsAll().filter(s=>s.date>=td&&!sessionEnded(s))
+  .sort((a,b)=>a.date.localeCompare(b.date)||(REG_ORDER[a.slot]??9)-(REG_ORDER[b.slot]??9));
  block.append(regCarousel(all,familyMember),regDayDots());
  if(session&&session.status!=='取消'&&data.coach&&hasPerm('點名管理'))block.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'full roll-call-go'));
  if(!session||!child)return root;
@@ -328,54 +361,96 @@ function reg(){
  if(peek)root.append(peek);
  return root;
 }
-function regSlideCard(s,showNames,isCur){
+function regSlotTone(slot){
+ switch(slot){
+  case '早上':return ' is-morning';
+  case '下午':return ' is-afternoon';
+  case '晚上':return ' is-evening';
+  default:return '';
+ }
+}
+let withdrawBusy=null;
+function registrationWithdrawButton(s){
+ const pid=player,key=s.id+'|'+pid,record=regRecord(s.id,pid);
+ if(data.parentView!==true||previewAs()||!data.withdrawRsvp?.playerIds?.includes(pid)||
+   !['出席','請假'].includes(record?.status)||s.status==='取消')return null;
+ const time=String(s.time||'').match(/^([01]\d|2[0-3]):[0-5]\d\s*[-–—－～~〜至]/);
+ const start=time&&Date.parse(s.date.replaceAll('/','-')+'T'+time[0].slice(0,5)+':00+08:00');
+ const child=data.bound.find(p=>p.id===pid);
+ if(!child||!Number.isFinite(start)||start<=Date.now())return null;
+ const locked=()=>!!(withdrawBusy||window.spartansStale||regCal.busy[key]||regCal.q[key]);
+ return btn('撤回登記',async()=>{
+  if(locked()||pid!==player||s.id!==regCurrent()?.id)return;
+  const model=data;
+  withdrawBusy=key;render();
+  let submitting=false;
+  try{
+   const target={sessionId:s.id,playerId:pid};
+   const check=await api('withdrawTrainingRsvpCheck',target);
+   if(!check?.eligible||typeof check.revision!=='string'||!check.revision)throw Error('無法撤回');
+   if(data!==model||pid!==player||s.id!==regCurrent()?.id||view!=='register')return;
+   if(!window.confirm('將 '+child.name+' 在 '+s.date+' '+s.slot+' 的登記改回尚未登記？'))return;
+   submitting=true;
+   const result=await api('withdrawTrainingRsvp',{...target,confirm:true,expectedRevision:check.revision});
+   if(result?.withdrawn!==true||result.status!=='尚未登記'||result.sessionId!==s.id||result.playerId!==pid)throw Error('未取得確認');
+   if(data===model){regApply({...target,status:'尚未登記',note:''});regCal.msg=null;msg('已改回尚未登記');}
+  }catch{
+   if(data===model)msg(submitting?'未能確認撤回結果，請重新整理後查看。':'目前無法撤回，請重新整理後查看。',true);
+  }finally{withdrawBusy=null;if(data===model&&view==='register')render()}
+ },'link reg-withdraw',locked());
+}
+function regSlideCard(s,showNames,isCur,staff=null){
  const {item,note}=trainingContent(s);
  const w='日一二三四五六'[trainingWeekday(s.date)];
+ const itemLabel=item?trainingItemLine(item):s.type?txt(s.type,'training-item'):null;
+ const quick=typeof familyQuickCan==='function'&&familyQuickCan('training',s);
+ const itemControl=staff||quick?el('button',{type:'button',class:'r64-training-edit','aria-label':'修改訓練：'+s.date+' '+s.slot,click:()=>staff?staff.edit(s):familyQuickOpen('training',s)},
+  itemLabel||txt('訓練','training-item'),el('span',{class:'r64-training-dots','aria-hidden':'true',text:'⋯'})):itemLabel;
  const parts=[div('r36-head',
   el('span',{class:'r36-date'+(isTrainingHoliday(s.date)?' is-holiday':'')},s.date.slice(5)+'（'+w+'）'),
-  el('strong',{class:'r36-slot',text:s.slot||'訓練'}),
-  item?trainingItemLine(item):s.type?txt(s.type,'training-item'):null)];
+  el('strong',{class:'r36-slot'+regSlotTone(s.slot),text:s.slot||'訓練'}),
+  itemControl)];
  if(s.status==='取消'){parts.push(stopSessionCard(s));return div('r36-card is-stopped'+(isCur?' is-current':''),...parts)}
  if(s.time)parts.push(registrationIconLine('🕒',s.time,'training-time'));
  if(s.location)parts.push(registrationIconLine('📍',s.location,'training-location'));
  if(note)parts.push(el('div',{class:'training-note training-icon-line r36-note'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),el('span',{text:note})));
- const kids=showNames?data.bound:data.bound.filter(k=>k.id===player);
- parts.push(div('r36-status',
+ const kids=staff?staff.kids:showNames?data.bound:data.bound.filter(k=>k.id===player);
+ if(kids.length)parts.push(div('r36-status',
   el('span',{class:'r36-kids'},...kids.map(k=>el('span',{class:'training-attendance'+(k.id===player?' is-me':'')},showNames?el('b',{class:'training-child',text:k.name}):null,registrationAttendance(s,k))))));
+ if(staff){parts.push(sessionCoachRow(s,''));return div('r36-card'+(isCur?' is-current':''),...parts);}
  const c=regCan(s);
  if(c.record){
   const k=s.id+'|'+player,shown=regCalShown(s),busy=regCal.busy[k]||regCal.q[k]?.status,stale=!!window.spartansStale;
   const mk=st=>{const on=shown===st,can=st==='出席'?c.attend:c.leave;
-   const b=el('button',{type:'button',class:'r36-btn '+(st==='出席'?'is-yes':'is-no')+(on?' is-on':''),disabled:!can||stale,'aria-pressed':String(on),click:()=>regCalTap(s,st)});
+   const b=el('button',{type:'button',class:'r36-btn '+(st==='出席'?'is-yes':'is-no')+(on?' is-on':''),disabled:!can||stale||!!withdrawBusy,'aria-pressed':String(on),click:()=>regCalTap(s,st,120)});
    if(busy===st)b.append(el('span',{class:'btn-spinner','aria-hidden':'true'}),'處理中');else b.append(st==='出席'?'✓ 出席':(c.lateOnly?'✗ 臨時請假':'✗ 請假'));
    return b};
   parts.push(div('r36-act',
-   isCur&&showNames?el('p',{class:'r36-for',text:'替 '+(data.bound.find(x=>x.id===player)?.name||'')+' 登記'}):null,
+   sessionCoachRow(s,isCur&&showNames?data.bound.find(x=>x.id===player)?.name||'':''),
    isCur&&regCal.msg?.state==='failed'?regCalStatus():null,
    div('r36-pair',isCur&&regCal.msg?.state==='saved'?regCalStatus():null,mk('出席'),mk('請假')),
    !c.attend&&!c.leave?el('p',{class:'r36-hint',text:'已截止，請聯絡管理員'}):c.lateOnly?el('p',{class:'r36-hint',text:'已過登記截止時間，只能臨時請假'}):null));
- }else parts.push(el('p',{class:'r36-hint',text:'這個孩子不能登記這個場次'}));
+ }else parts.push(sessionCoachRow(s,''),el('p',{class:'r36-hint',text:'這個孩子不能登記這個場次'}));
  return div('r36-card'+(isCur?' is-current':''),...parts);
 }
-function regCarousel(all,showNames){
+function regCarousel(all,showNames,staff=null){
  const idx=Math.max(0,all.findIndex(s=>s.id===slot));
  const track=el('div',{class:'r36-track',role:'group','aria-label':'場次卡片（左右滑動換場）'},
-  ...all.map((s,i)=>div('r36-slide',regSlideCard(s,showNames,i===idx))));
+  ...all.map((s,i)=>div('r36-slide',regSlideCard(s,showNames,i===idx,staff))));
  let t=0;
  track.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{
   if(!track.isConnected||!track.clientWidth)return;
   const i=Math.round(track.scrollLeft/track.clientWidth),s=all[i];
-  if(i>=all.length-2)regLoadMore();
+  if(!staff&&i>=all.length-2)regLoadMore();
   if(s&&s.id!==slot){slot=s.id;day=s.date;render()}
  },140)},{passive:true});
  requestAnimationFrame(()=>{if(track.isConnected&&track.clientWidth)track.scrollLeft=idx*track.clientWidth});
  return track;
 }
 // 卡片下方小點：這天第幾場
-function regDayDots(){
- const ss=regLiveForDay(day);
+function regDayDots(ss=regLiveForDay(day)){
  if(ss.length<2)return null;
- return el('div',{class:'r36-dots',role:'group','aria-label':'這天的場次'},...ss.map(s=>el('button',{type:'button',class:'r36-dot'+(s.id===slot?' is-on':''),'aria-label':s.slot,'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}})));
+ return el('div',{class:'r36-dots',role:'group','aria-label':'這天的場次'},...ss.map(s=>el('button',{type:'button',class:'r36-dot'+regSlotTone(s.slot)+(s.id===slot?' is-on':''),'aria-label':s.slot,'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}})));
 }
 // ---- 月曆：點日子加到下面的列表，每一列直接按 ✓ 出席、✗ 請假（第三十二批）----
 function regMonthDays(ym){
@@ -398,7 +473,7 @@ function regMonthLoad(ym){
 }
 // 畫面上顯示的狀態：還沒送出或正在存的，先顯示按下去的那個
 function regCalShown(s,pid=player){const k=s.id+'|'+pid;return regCal.q[k]?.status||regCal.busy[k]||registrationState(s,regRecord(s.id,pid))}
-function regCalTap(s,st){
+function regCalTap(s,st,delay=500){
  const c=regCan(s);if(st==='出席'?!c.attend:!c.leave)return;
  if(registrationSave?.model===data&&registrationSave.state==='saving')return;
  const k=s.id+'|'+player;
@@ -407,7 +482,7 @@ function regCalTap(s,st){
  if(registrationState(s,c.record)===st&&!regCal.busy[k]&&!noteChanged){delete regCal.q[k]}
  else regCal.q[k]={sessionId:s.id,playerId:player,status:st};
  regCal.msg={state:'saving',text:'儲存中…'};
- clearTimeout(regCalTimer);regCalTimer=setTimeout(regCalFlush,500);
+ clearTimeout(regCalTimer);regCalTimer=setTimeout(regCalFlush,delay);
  if(!Object.keys(regCal.q).length&&!regCal.sending)regCal.msg=null;
  render();
 }
@@ -420,20 +495,18 @@ async function regCalFlush(){
  regCal.q={};items.forEach(it=>{regCal.busy[it.sessionId+'|'+it.playerId]=it.status});
  regCal.sending=true;regCal.msg={state:'saving',text:'儲存中…'};
  if(view==='register')render();
- const bad=[];let ok=0;
- const name=it=>{const s=regSessionsAll().find(x=>x.id===it.sessionId);return (s?.date||'').slice(5)+' '+(s?.slot||'')};
+ const bad=[],unknown=[];let ok=0;
  for(let i=0;i<items.length;i+=20){
   const part=items.slice(i,i+20);
   try{
    const res=await api('registerMany',{items:part,...regExtra()},{keepalive:true});
-   if(!Array.isArray(res))throw Error('伺服器回應看不懂');
-   res.forEach((r,j)=>{const it=part[j];if(r&&r.ok){regApply(it);ok++}else bad.push(name(it)+(r?.error?'（'+r.error+'）':''))});
-  }catch(e){part.forEach(it=>bad.push(name(it)));bad.err=e.message}
+   regApplyResults(part,res,()=>ok++,it=>unknown.push(regAttemptName(it)),(it,error)=>bad.push(regAttemptName(it)+(error?'（'+error+'）':'')));
+  }catch{part.forEach(it=>unknown.push(regAttemptName(it)))}
  }
  items.forEach(it=>{delete regCal.busy[it.sessionId+'|'+it.playerId]});
  regCal.sending=false;
  if(data===model)saveStateCache(model);
- if(bad.length)regCal.msg={state:'failed',text:'沒有存到：'+bad.join('、')+(bad.err?'（'+bad.err+'）':'')+'。請再按一次'};
+ if(bad.length||unknown.length)regCal.msg={state:'failed',text:regSaveMessage(ok,bad,unknown)};
  else regCal.msg={state:'saved',text:'✓ 已儲存'+(ok>1?' '+ok+' 場':''),at:Date.now()};
  if(Object.keys(regCal.q).length){regCal.msg={state:'saving',text:'儲存中…'};regCalFlush();return}
  if(view==='register')render();
@@ -451,9 +524,9 @@ function regCalendar(saving){
  const minYm=td.slice(0,7),maxYm=regMonthShift(minYm,2);
  const wrap=div('r31-cal r32-cal');
  wrap.append(div('r31-cal-head',
-  btn('‹',()=>{regCal.month=regMonthShift(ym,-1);render()},'r31-cal-nav',ym<=minYm),
+  el('button',{type:'button',class:'r31-cal-nav nav-left','aria-label':'上個月',disabled:ym<=minYm,click:()=>{regCal.month=regMonthShift(ym,-1);render()}}),
   el('strong',{text:ym.slice(0,4)+' 年 '+Number(ym.slice(5))+' 月'}),
-  btn('›',()=>{regCal.month=regMonthShift(ym,1);render()},'r31-cal-nav',ym>=maxYm)));
+  el('button',{type:'button',class:'r31-cal-nav nav-right','aria-label':'下個月',disabled:ym>=maxYm,click:()=>{regCal.month=regMonthShift(ym,1);render()}})));
  const grid7=div('r31-cal-grid');
  '日一二三四五六'.split('').forEach((w,i)=>grid7.append(el('span',{class:'r31-cal-w'+(i===0||i===6?' is-weekend':''),text:w})));
  regMonthDays(ym).forEach(d=>{

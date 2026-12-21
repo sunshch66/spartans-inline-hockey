@@ -75,14 +75,16 @@ function rosterCheckInSection(session){
 }
 
 function roster(){
- const staff=data.admin||data.coach||!!data.staff;
+ const staff=!data.parentView&&(data.admin||data.coach||!!data.staff);
  const selectedFilter=staff?rosterFilter:'';
  const title='出席名單';
  // 第十四批：當天 2 場、3 場就平分撐滿一整列；只有 1 場不用選，整排拿掉
- const daySessions=sessionsForDay(day);
+ const browse=!staff&&data.bound.length>0;
+ if(browse)regEnsureAhead();
+ const daySessions=browse?regSessionsForDay(day).filter(s=>!sessionEnded(s)||s.id===slot):sessionsForDay(day);
  if(daySessions.length===1&&slot!==daySessions[0].id)slot=daySessions[0].id;
  const slotRow=daySessions.length>1?grid(Math.min(daySessions.length,3),...daySessions.map(s=>{
-  const c=data.roster[s.id]?.counts;
+  const c=(browse?regRosterOf(s.id):data.roster[s.id])?.counts;
   // 第十六批：停練的場次留著，灰色只寫「停練」
   return el('button',{type:'button',class:'slot-button'+(s.id===slot?' selected':'')+(s.status==='取消'?' is-stopped':''),
    'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}},
@@ -90,21 +92,29 @@ function roster(){
    s.status==='取消'?el('small',{class:'slot-count',text:'停練'}):
    c?el('small',{class:'slot-count',text:'出席 '+((c.attend||0)+(c.trial||0))+' 人'}):null)})):null;
  slotRow?.classList.add('roster-slots');
- const root=sec(title,dateButtons(!staff),slotRow);
- const session=current();
- const record=data.roster[slot];
+ const today=browse?el('button',{type:'button',class:'r38-today',hidden:true,'aria-label':'回到今天'},'回今天'):null;
+ const root=sec(title,browse?regDateStrip(false,today,true):dateButtons(!staff),slotRow);
+ if(browse){
+  root.classList.add('roster-browse','r31');
+  const heading=root.querySelector('h2');
+  if(heading){const row=div('r38-head-left');heading.replaceWith(row);row.append(heading,today)}
+ }
+ const session=browse?regCurrent():current();
+ const record=staff?data.roster[slot]:regRosterOf(slot);
  if(!session)return root;
  if(session.status==='取消'){root.append(stopSessionCard(session));return root}
  const {item,note:sessionNote}=trainingContent(session);
  root.append(div('roster-session',item?trainingItemLine(item):null,
   session.time?registrationIconLine('🕒',session.time,'training-time'):null));
  // 第二十七批：教練看出席名單時，這一場旁邊可以直接點名
- if(data.coach&&hasPerm('點名管理'))root.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'primary full roll-call-go'));
+ if(staff&&data.coach&&hasPerm('點名管理'))root.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'primary full roll-call-go'));
  if(!record){
   root.append(txt('目前沒有可顯示的登記名單','muted'));
   return root;
  }
  if(sessionNote)root.append(el('p',{class:'muted training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),txt(sessionNote)));
+ // 球員與家長：與訓練登記共用同一份事前登記名單。
+ if(!staff){root.append(registrationRosterPeek(session));return root}
  const counts=record.counts;
  const total=counts.attend+counts.leave+counts.pending;
  const countLabel=(label,key)=>label+(key?' '+counts[key]+' 人':data.admin?' '+total+' 人':'');
@@ -244,7 +254,7 @@ function staffAttendance(manage=false){
     if(root.isConnected&&selected.get()===sid)showSession(session,result);
    }catch(error){
     if(root.isConnected)content.replaceChildren(el('p',{class:'muted',role:'alert',
-     text:'載入名單失敗：'+error.message+'。可重新載入。'}));
+     text:'載入名單失敗：'+error.message}),btn('重新載入名單',load,'full'));
    }finally{lockControls(false)}
   });
  }
@@ -316,10 +326,16 @@ function staffAttendance(manage=false){
     try{
      await api('attendanceSave',{sessionId:session.id,mode,items});
      rosterCheckIn=null;
-     const updated=await api('attendanceView',{sessionId:session.id,includeProgress:true});
-     if(root.isConnected&&selected.get()===session.id){
-      showSession(session,updated);
-      msg(mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認');
+     const success=mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認';
+     try{
+      const updated=await api('attendanceView',{sessionId:session.id,includeProgress:true});
+      if(root.isConnected&&selected.get()===session.id)showSession(session,updated);
+      msg(success);
+     }catch{
+      const note=success+'；名單更新失敗，不必再送出。';
+      if(root.isConnected&&selected.get()===session.id)content.replaceChildren(
+       el('p',{role:'status',text:note}),btn('重新載入名單',load,'full'));
+      msg(note);
      }
     }finally{content.inert=false;lockControls(false)}
    });

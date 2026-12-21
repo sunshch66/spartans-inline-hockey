@@ -34,7 +34,7 @@ function roleAssignForm(person,slot){
  }),'primary full');
  return sec(isNew?'新增人員':'設定 '+p.name+' 的角色',
   uid?uid.node:null,
-  isNew?el('p',{class:'module-help',text:'請對方在「球隊服務 → 隊員綁定」頁最下面按「複製我的 LINE 代碼」傳給你。已綁定球員的家長不用新增，直接在下方清單點他設定。'}):null,
+  isNew?el('p',{class:'module-help',text:'已在清單上的人員直接點「設定角色」。不在清單上的人員，請先確認姓名及 LINE 帳號識別碼，再新增。'}):null,
   name.node,
   p.kids?.length?el('p',{class:'muted',text:'綁定：'+p.kids.join('、')}):null,
   div('switch-list',adminBox.node,coachBox.node,financeBox.node),staff.node,

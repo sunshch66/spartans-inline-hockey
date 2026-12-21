@@ -149,7 +149,10 @@
 .r36-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
 .r36-date{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
 .r36-date.is-holiday{color:#ff8884}
-.r36-slot{font-size:20px}
+.r36-slot{font-size:20px;color:var(--session-slot-color,inherit)}
+:is(.r36-slot,.r36-dot).is-morning{--session-slot-color:#9cdaff}
+:is(.r36-slot,.r36-dot).is-afternoon{--session-slot-color:#ffb997}
+:is(.r36-slot,.r36-dot).is-evening{--session-slot-color:#d7bfff}
 .r36-head .training-item{font-size:15px}
 .r36-card .training-icon-line{font-size:16px}
 .r36-note{white-space:pre-wrap;font-size:15px}
@@ -169,7 +172,7 @@
 .r36-card .stop-card{margin:0}
 .r36-dots{display:flex;justify-content:center;gap:10px}
 .r36-dot{width:12px;height:12px;min-height:0!important;padding:0!important;border-radius:50%;background:transparent!important;border:2px solid #a8b2af!important}
-.r36-dot.is-on{background:#f5c542!important;border-color:#f5c542!important}
+.r36-dot.is-on{background:var(--session-slot-color,#f5c542)!important;border-color:var(--session-slot-color,#f5c542)!important}
 /* 第三十七批：卡片標題訓練項目靠右、分隔線在狀態下面、間距放寬；出席名單三人一行 */
 .r36-card{gap:10px;padding:14px}
 .r36-head{align-items:center}
@@ -178,7 +181,8 @@
 .r36-act{gap:8px}
 .r37-roster{display:grid;gap:8px}
 .r37-group{border:1px solid #304237;border-radius:10px;padding:6px 10px;background:#1b2821}
-.r37-group > summary{cursor:pointer;font-weight:800;display:flex;align-items:center;gap:6px;min-height:32px}
+.r37-group > summary,.r37-empty-title{font-weight:800;display:flex;align-items:center;gap:6px;min-height:32px}
+.r37-group > summary{cursor:pointer}
 .r37-names{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 0 4px}
 .r37-name{display:flex;align-items:baseline;gap:4px;min-width:0;padding:5px 6px;border-radius:8px;background:#22352b;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .r37-name b{font-size:12px;color:#f5c542}
@@ -188,8 +192,8 @@
 .r37-group .muted{margin:4px 0}
 /* 第三十八批：「回今天」放在標題右邊；「已儲存」浮在按鈕上方約 2 秒淡出，不佔版面 */
 .r38-head-left{display:inline-flex;align-items:center;gap:8px;min-width:0}
-.registration-screen button.r38-today{min-height:30px;padding:2px 10px;border-radius:999px;background:#f5c542!important;color:#102419!important;border:1.5px solid #f5c542!important;font-size:13px;font-weight:900;opacity:1!important;white-space:nowrap;width:auto}
-.registration-screen button.r38-today[hidden]{display:none}
+:is(.registration-screen,.roster-browse) button.r38-today{min-height:30px;padding:2px 10px;border-radius:999px;background:#f5c542!important;color:#102419!important;border:1.5px solid #f5c542!important;font-size:13px;font-weight:900;opacity:1!important;white-space:nowrap;width:auto}
+:is(.registration-screen,.roster-browse) button.r38-today[hidden]{display:none}
 .r36-pair,.r32-list{position:relative}
 .r38-saved{position:absolute;left:50%;bottom:calc(100% + 6px);z-index:4;margin:0;padding:6px 14px;border-radius:999px;background:#203d32;color:#7ee2a8;border:1px solid #598774;font-weight:800;font-size:15px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.45);animation:r38fade 2s ease forwards;transform:translateX(-50%)}
 .r32-list > .r38-saved{bottom:auto;top:0}
@@ -223,3 +227,12 @@ body.home-page > main,body:not(.home-page) > main{padding-top:var(--space-md)}
 .b40-bind .b40-wait{font-weight:700}
 .b40-app label{margin-top:6px}
 .b40-app select{margin:4px 0 0}
+
+/* Stage together with the real server-scoped feature, not separately. */
+.registration-kid-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.registration-kid-actions .registration-kids{min-width:0;flex:1}
+.registration-kid-actions .reg-withdraw{flex-shrink:0;margin-left:auto;white-space:nowrap;min-height:40px}
+
+.r36-assignment{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:.82rem;color:var(--muted,#667085)}.r36-assignment .r36-for{font-size:inherit;margin:0}.r36-assignment-coach{margin-inline-start:auto;text-align:end;overflow-wrap:anywhere}.coach-edit-body{display:grid;gap:8px}
+
+.family-quick-panel{margin-block:0 12px}.family-quick-body{display:grid;gap:8px}.family-quick-panel h2{font-size:1.05rem;margin:0 0 8px}
