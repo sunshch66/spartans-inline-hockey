@@ -1,13 +1,13 @@
 'use strict';
-function receiptMonthKey(x){return /^\d{4}[/-]\d{2}/.exec(String(x||''))?.[0].replace('-','/')||'日期未記錄'}
+function receiptMonthKey(x){return feeReceiptMonth(x)}
 function receiptMonths(items,key){
  const out=new Map();for(const x of items){const m=receiptMonthKey(key(x));if(!out.has(m))out.set(m,[]);out.get(m).push(x)}
  return [...out].sort(([a],[b])=>b.localeCompare(a));
 }
 function receiptCard(r){
  return div('card',el('strong',{text:r.status==='已作廢'?'收款確認單（已作廢）':'收款確認單'}),
-  el('p',{class:'muted',text:String(r.paidAt).slice(0,10)+'｜'+r.method+'｜'+r.id}),
-  ...r.items.map(x=>div('fee-line',div('',el('strong',{text:x.item}),el('div',{class:'muted',text:[x.player,x.period].filter(Boolean).join('｜')})),feeMoneyTag(x.amount))),
+  el('p',{class:'muted',text:'收款日：'+feeReceiptDateLabel(r.paidAt)+'｜'+r.method+'｜'+r.id}),
+  ...r.items.map(x=>div('fee-line',div('',el('strong',{text:x.item}),el('div',{class:'muted',text:[x.player,'費用歸屬：'+feeServiceLabel(x.period)].filter(Boolean).join('｜')})),feeMoneyTag(x.amount))),
   div('fee-line',el('strong',{text:'可查看明細合計'}),feeMoneyTag(r.total)));
 }
 function receiptDialog(title,body){
@@ -21,8 +21,8 @@ function receiptMemberArea(){
  const box=div('',el('p',{class:'muted',text:'正在載入確認單…'}));
  const load=()=>{api('feeReceiptList').then(d=>{
   const all=Array.isArray(d.receipts)?d.receipts:[];
-  box.replaceChildren(...(all.length?receiptMonths(all,r=>r.paidAt).map(([m,rs])=>fold(m+' 收款確認單（'+rs.length+' 張）',
-   ...rs.slice().sort((a,b)=>String(b.paidAt).localeCompare(String(a.paidAt))).map(r=>div('fee-line',el('span',{text:String(r.paidAt).slice(0,10)+'｜'+r.method+'｜'+(r.status==='已作廢'?'已作廢':feeMoney(r.total))}),receiptViewButton(r))))):[el('p',{class:'muted',text:'目前沒有收款確認單；舊繳費紀錄仍可查看。'})]));
+  box.replaceChildren(...(all.length?receiptMonths(all,r=>r.paidAt).map(([m,rs])=>fold((m==='日期未記錄'?m:feeServicePeriod(m).group+' 實收')+'｜收款確認單（'+rs.length+' 張）',
+   ...rs.slice().sort((a,b)=>String(b.paidAt).localeCompare(String(a.paidAt))).map(r=>div('fee-line',el('span',{text:feeReceiptDateLabel(r.paidAt)+'｜'+r.method+'｜'+(r.status==='已作廢'?'已作廢':feeMoney(r.total))}),receiptViewButton(r))))):[el('p',{class:'muted',text:'目前沒有收款確認單；舊繳費紀錄仍可查看。'})]));
  }).catch(()=>{box.replaceChildren(el('p',{class:'muted',text:'收款確認單暫時無法載入。'}),btn('重試',load))})};
  load();return fold('已繳紀錄｜收款確認單',box);
 }
@@ -65,13 +65,13 @@ function receiptConfirmForm(charges,seed=''){
 function receiptAdminArea(){
  const list=div('',el('p',{class:'muted',text:'正在載入確認單…'}));
  const load=()=>api('feeReceiptList',{manager:true}).then(d=>{
-  list.replaceChildren(...(d.receipts?.length?receiptMonths(d.receipts,r=>r.paidAt).map(([m,rs])=>fold(m+' 確認單（'+rs.length+' 張）',...rs.map(r=>{
+  list.replaceChildren(...(d.receipts?.length?receiptMonths(d.receipts,r=>r.paidAt).map(([m,rs])=>fold((m==='日期未記錄'?m:feeServicePeriod(m).group+' 實收')+'｜確認單（'+rs.length+' 張）',...rs.map(r=>{
    const action=r.status==='已收款'?btn('作廢確認單',()=>{
     const reason=prompt('請填寫作廢原因。作廢後，這張單上的費用會回到未繳。');
     if(!reason?.trim())return;
     run(async()=>{await api('feeReceiptVoid',{id:r.id,reason:reason.trim()});msg('已作廢，原單保留紀錄');await reloadAfterFeeWrite()});
    }):null;
-   return div('fee-line',el('span',{text:String(r.paidAt).slice(0,10)+'｜'+r.status+'｜'+feeMoney(r.total)}),div('fee-actions',receiptViewButton(r),action));
+   return div('fee-line',el('span',{text:feeReceiptDateLabel(r.paidAt)+'｜'+r.status+'｜'+feeMoney(r.total)}),div('fee-actions',receiptViewButton(r),action));
   }))):[el('p',{class:'muted',text:'目前沒有收款確認單。'})]));
  }).catch(()=>list.replaceChildren(el('p',{class:'muted',text:'無法載入收款確認單。'}),btn('重試',load)));
  const slot=fold('查收款確認單',list);slot.addEventListener('toggle',()=>{if(slot.open)load()},{once:true});return slot;
