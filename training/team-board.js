@@ -3,14 +3,24 @@
 // 每次打開都向後端重讀；第三十一批起先顯示同一身分上次的結果（依身分分開存，換身分看不到別人的資料）。
 
 // 第三十一批：同一個身分（同一支手機、同一個登入、同一個模式）先顯示上次的結果，背景再更新；換身分就是另一份
-function boardCacheKey(action){return 'spartans-board:'+action+':'+(typeof stateCacheKey==='string'?stateCacheKey:'')}
-function boardCached(action){try{const c=JSON.parse(localStorage.getItem(boardCacheKey(action))||'null');return c&&c.day===todayTaipei()&&Date.now()-c.t<12*3600000?c.data:null}catch{return null}}
+function boardScopeKey(action){
+ if(typeof stateCacheKey!=='string'||!stateCacheKey||!data||(typeof previewAs==='function'&&previewAs()))return '';
+ const bound=Array.isArray(data.bound)?data.bound:[];
+ const privileged=!!(data.superAdmin||data.admin||data.coach||data.staff)&&!data.parentView&&!(typeof previewAs==='function'&&previewAs());
+ const internalOnly=bound.length>0&&bound.every(p=>p.category==='正式球員'&&!p.externalKind);
+ // Restricted and preview views only render fresh server-scoped results.
+ if(!privileged&&!internalOnly)return '';
+ return 'spartans-board:v2:'+action+':'+stateCacheKey;
+}
+function boardCached(key){try{if(!key)return null;const c=JSON.parse(localStorage.getItem(key)||'null');return c&&c.day===todayTaipei()&&Date.now()-c.t<12*3600000?c.data:null}catch{return null}}
 function boardLoad(title,action,body,empty){
- const cached=stateCacheKey?boardCached(action):null;
+ const key=boardScopeKey(action), requestStateKey=stateCacheKey;
+ const cached=boardCached(key);
  let shown=null;try{shown=cached?body(cached):null}catch{shown=null}
  const box=shown?sec(title,...shown,el('p',{class:'muted board-refresh',role:'status',text:'更新中…'})):sec(title,el('p',{class:'muted',role:'status',text:'正在載入…'}));
  api(action).then(d=>{
-  try{if(stateCacheKey)localStorage.setItem(boardCacheKey(action),JSON.stringify({t:Date.now(),day:todayTaipei(),data:d}))}catch{}
+  if(requestStateKey!==stateCacheKey||key!==boardScopeKey(action))return;
+  try{if(key)localStorage.setItem(key,JSON.stringify({t:Date.now(),day:todayTaipei(),data:d}))}catch{}
   if(box.isConnected)box.replaceChildren(h(title),...body(d));
  }).catch(e=>{
   if(!box.isConnected)return;
