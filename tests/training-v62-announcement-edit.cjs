@@ -11,10 +11,10 @@ const c=vm.createContext({realAdmin:d=>!!(d.admin||d.superAdmin),cardManagementM
  render:()=>{},annTitle:x=>x.title,el:node,div:(cls,...children)=>node('div',{class:cls},...children),txt:t=>node('span',{text:t}),sec:(t,...children)=>node('section',{text:t},...children),grid:(_, ...children)=>node('div',{},...children),btn:(t,f)=>node('button',{text:t,click:f})});
 vm.runInContext(scopes,c);
 const nodes=()=>flatten(vm.runInContext('announcementsPage()',c));
-const editor=()=>nodes().find(n=>n.attrs?.['aria-label']==='更多操作：示範公告');
+const editor=()=>nodes().find(n=>n.attrs?.['aria-label']==='修改公告：示範公告');
 (async()=>{
  assert(editor());assert(!nodes().some(n=>n.attrs?.text==='＋ 新增公告'));assert(nodes().some(n=>n.attrs?.text==='管理公告'));
- await editor().children[0].attrs.click();assert.equal(c.annLaunch.id,'T');
+ assert.equal(editor().tag,'button');assert(!nodes().some(n=>n.attrs?.text==='修改'));await editor().attrs.click();assert.equal(c.annLaunch.id,'T');
  await vm.runInContext('openAnnouncementIntent(null)',c);assert.equal(c.annLaunch.add,true);
  for(const [data,permission] of [[{staff:'領隊'},true],[{parentView:true,admin:true,superAdmin:true},true],[{},false]]){
   c.data={...data,announcements:[demo]};c.can=permission;assert(!editor());

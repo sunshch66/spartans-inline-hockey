@@ -24,4 +24,5 @@ c.data={bound:[{id:'A'}]};c.view='announcements';assert.equal(spec(),null);
 assert.match(h,/regCarousel\(selectFrom,true,\{edit:s=>slotForm.edit\(edit\(s\)\),kids\}\)/);
 assert.match(h,/cardManagementMenu\(g.name,\[\['修改',\(\)=>gameSlot.edit\(gameForm\(g,'比賽'\)\)/);
 assert.match(h,/gameSlot=formSlot\('新增盃賽',\(\)=>gameForm\(null,'比賽'\),\{headerOnly:true\}\)/);
+assert.match(h,/#header-add:not[^{}]+\{[^}]+border:0;[^}]+font-weight:800/);
 console.log('PASS: one header control, route and role gating, and existing training/tournament forms');

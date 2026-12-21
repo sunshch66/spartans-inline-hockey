@@ -158,7 +158,7 @@ body > header.shared-team-header.has-quick-add{grid-template-columns:var(--contr
 body > header.shared-team-header.has-quick-add .team-meta,body > header.shared-team-header.has-quick-add #header-week{grid-column:4}
 body > header.shared-team-header.has-quick-add .team-brand h1{font-size:clamp(13px,4vw,19px);white-space:normal}
 #header-add[hidden]{display:none}
-#header-add:not([hidden]){grid-column:3;grid-row:1 / 3;align-self:center;width:36px;min-height:44px;margin:0;padding:0;border:1px solid #8f7437;border-radius:8px;background:transparent;color:#f5c542;font-size:23px;line-height:1}
+#header-add:not([hidden]){grid-column:3;grid-row:1 / 3;align-self:center;width:36px;min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#f5c542;font-size:26px;font-weight:800;line-height:1}
 #header-add:disabled{opacity:.45}
 .card-manage-group{position:relative;flex:0 0 auto;min-height:44px;margin:0;padding:0;border:0;background:transparent}
 .card-manage-group > summary{display:grid;place-items:center;width:44px;height:44px;padding:0;cursor:pointer;list-style:none;color:#f5c542;font-size:21px}
@@ -171,6 +171,7 @@ body > header.shared-team-header.has-quick-add .team-brand h1{font-size:clamp(13
 .ann-card-heading-wrap .ann-head{width:100%}
 body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-template-columns:minmax(0,1fr)}
 .ann-card .ann-card-heading-wrap .ann-head::after,.card-manage-group>summary::after{content:none!important;display:none!important}
+.ann-direct-edit{display:grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;color:#f5c542;font-size:21px;line-height:1}
 .ann-fold-end{width:40px;min-height:44px;padding:0;flex:0 0 40px;margin:0;border:0;background:none;color:#f5c542;font-size:21px;display:grid;place-items:center}
 .ann-fold-end svg{width:14px;height:14px}.ann-fold-end[aria-expanded="true"] svg{transform:rotate(180deg)}
 .r36-head button.r64-training-edit{position:relative;margin:0 0 0 auto;padding:0;border:0;min-height:0;background:transparent;color:inherit;display:inline-flex;align-items:center;white-space:nowrap;max-width:100%;overflow:visible}
@@ -257,7 +258,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='64';
+const TEST_BUILD='65';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -671,7 +672,7 @@ function announcementsPage(announcements=data.announcements){
   let arrow=null;
   const toggle=()=>{const closed=box.classList.toggle('folded');head.setAttribute('aria-expanded',String(!closed));if(arrow){arrow.setAttribute('aria-expanded',String(!closed));arrow.setAttribute('aria-label',closed?'展開公告':'收合公告')}};
   const head=el('button',{type:'button',class:'ann-head','aria-expanded':'true',click:toggle},el('span',{class:'ann-title'},x.important?txt('重要','news-tag'):null,annTitle(x)));
-  const menu=canQuickEdit||(ownRows&&pickAnnouncementEditRow(ownRows,x))?cardManagementMenu(x.title,[['修改',()=>openAnnouncementIntent(x)]]):null;
+  const menu=canQuickEdit||(ownRows&&pickAnnouncementEditRow(ownRows,x))?el('button',{type:'button',class:'ann-direct-edit','aria-label':'修改公告：'+x.title,text:'⋯',click:()=>openAnnouncementIntent(x)}):null;
   const title=el('h3',{class:'ann-heading'},head);
   if(menu){
    arrow=el('button',{type:'button',class:'ann-fold-end','aria-label':'收合公告','aria-expanded':'true',click:toggle});
