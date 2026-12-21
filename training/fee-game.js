@@ -85,7 +85,7 @@ function feeAdminPanel(){
  tabs.classList.add('fee-tabs');
  const warn=feeData.sync?.warning?el('p',{class:'warn',text:feeData.sync.warning}):null;
  const body=feeTab==='繳費方式'?feePlansPage():feeTab==='收費標準'?feeRatesPage():feeOverviewPage();
- return div('fee-admin',tabs,warn,body);
+ return div('fee-admin',tabs,warn,feeTab==='收費總覽'?feeMustangPanel():null,body);
 }
 function feeOverviewPage(){
  const all=feeData.charges,live=all.filter(c=>c.status!=='作廢');
@@ -450,16 +450,28 @@ function feeMemberSections(only){
  api('feeMine').then(d=>{if(box.isConnected||!feeMemberData)fill(d);else feeMemberData=d}).catch(e=>{if(!feeMemberData)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()))});
  return [box];
 }
+function feeExternalTrainingCounts(d){
+ const authorized=new Set((d.players||[]).map(p=>p.id)), counts=new Map(), disputed=new Set();
+ for(const x of Array.isArray(d.externalTraining)?d.externalTraining:[]){
+  if(!authorized.has(x?.playerId)||!Number.isSafeInteger(x.unsettled)||x.unsettled<0)continue;
+  if(counts.has(x.playerId)&&counts.get(x.playerId)!==x.unsettled)disputed.add(x.playerId);
+  counts.set(x.playerId,x.unsettled);
+ }
+ for(const id of disputed)counts.delete(id);
+ return counts;
+}
 function feeMineBody(d){
  const out=[el('h2',{text:'我的費用'})];
+ const coachCounts=feeExternalTrainingCounts(d);
  if(d.receiptV1)out.push(receiptMemberArea());
- if(!d.charges.length){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
+ if(!d.charges.length&&!coachCounts.size){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
  d.players.forEach(p=>{
-  const list=d.charges.filter(c=>c.playerId===p.id);if(!list.length)return;
+  const list=d.charges.filter(c=>c.playerId===p.id);const count=coachCounts.get(p.id);if(!list.length&&count===undefined)return;
+  const coachNotice=count===undefined?null:el('p',{class:'hint',text:'訓練費由野馬教練結算。'+(count?'待結算 '+count+' 次。':'目前沒有待結算堂次。')});
   const unpaid=list.filter(c=>c.status==='未繳'),paid=list.filter(c=>c.status==='已繳');
   const line=c=>div('fee-line',div('fee-item',el('span',{text:c.item}),feeServicePeriod(c.period).line?el('small',{class:'muted',text:'費用歸屬：'+feeServiceLabel(c.period)}):null,c.status==='已繳'?el('small',{class:'muted',text:'收款日：'+feeReceiptDateLabel(c.paidAt)}):feeTbd(c)?el('small',{class:'muted',text:'金額還沒定，定了再繳'}):c.note&&c.note!==feeMoney(c.amount)?el('small',{class:'muted',text:c.note}):null),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(c.amount)}),feeChargePill(c)));
   const groups=items=>feeServiceGroups(items).map(g=>div('fee-period-group',el('h4',{text:g.group}),...g.rows.map(line)));
-  out.push(div('card fee-player',div('fee-player-head',el('strong',{text:p.name}),feeDueTag(list)),
+  out.push(div('card fee-player',div('fee-player-head',el('strong',{text:p.name}),list.length?feeDueTag(list):null),coachNotice,
    ...groups(unpaid),paid.length?fold('已繳紀錄（'+paid.length+' 筆）',...groups(paid)):null));
  });
  const late=d.charges.filter(c=>c.status==='未繳'&&!feeTbd(c)&&c.created&&Date.now()-Date.parse(String(c.created).slice(0,19).replaceAll('/','-').replace(' ','T')+'+08:00')>30*86400000).length;
@@ -646,4 +658,62 @@ function cupResultBox(g,all){
  return [el('p',{class:'muted',text:'比完一場就按贏的那隊；比分可以不填。後面寫「D組勝」「C組敗」的場次會自動換成真正的隊伍，家長打開賽事行程就是最新的。'}),
   div('cup-rows',...(list.length?list.map(row):[el('p',{class:'muted',text:'還沒有賽程。'})])),
   divs.size?btn(cupResultAll?'只看我們這組':'看全部組別',()=>{cupResultAll=!cupResultAll;render()},'full'):null];
+}
+
+function feeMustangQuote(raw,selected){
+ const want=new Set(selected), keys=new Set(), valid=[];const rate=raw?.rate;
+ for(const x of Array.isArray(raw?.items)?raw.items:[]){
+  if(typeof x?.sessionId!=='string'||!x.sessionId||typeof x?.playerId!=='string'||!x.playerId||!want.has(x.sessionId))continue;
+  const key=JSON.stringify([x.sessionId,x.playerId]);if(keys.has(key))throw Error('待結算名單有重複，請重新核對');
+  keys.add(key);valid.push(x);
+ }
+ const sessions=[...new Set(valid.map(x=>x.sessionId))];
+ return {sessionIds:sessions,expectedKeys:[...keys].sort(),expectedTotal:Number.isSafeInteger(rate)&&rate>0?rate*valid.length:null,valid};
+}
+function feeMustangPanel(){
+ if(feeData?.mustangSettlementV1!==true)return null;
+ const pane=div('fee-mustang-actions'), info=el('p',{class:'muted',role:'status',text:'預覽確認出席、還沒結算的野馬訓練。球員只看得到自己的待結算次數。'});
+ const work=div('fee-mustang-list');const refresh=btn('查看待結算堂次',()=>loadQuote());
+ const key=typeof stateCacheKey==='string'?stateCacheKey:'';
+ const active=()=>pane.isConnected&&feeData?.mustangSettlementV1===true&&key===(typeof stateCacheKey==='string'?stateCacheKey:'');
+ let busy=false;
+ async function loadQuote(){
+  if(busy||!active())return;
+  busy=true;refresh.disabled=true;info.textContent='讀取中…';work.replaceChildren();
+  try{const raw=await api('mustangSettlementPreview');if(!active())return;paint(raw);}
+  catch(e){if(active())info.textContent=e.message||'讀取失敗，請重試。';}
+  finally{busy=false;refresh.disabled=false;}
+ }
+ function paint(raw){
+  const groups=new Map();for(const x of Array.isArray(raw?.items)?raw.items:[]){
+   if(typeof x?.sessionId!=='string'||!x.sessionId||typeof x?.playerId!=='string'||!x.playerId)continue;
+   if(!groups.has(x.sessionId))groups.set(x.sessionId,[]);groups.get(x.sessionId).push(x);
+  }
+  if(!groups.size){info.textContent='沒有待結算堂次。';return;}
+  info.textContent=Number.isSafeInteger(raw.rate)&&raw.rate>0?'每位每堂 '+feeMoney(raw.rate)+'，勾選場次後核對明細。':'請先在收費標準設定訓練費次繳金額。';
+  const choices=[...groups].map(([id,items])=>({id,items,box:el('input',{type:'checkbox'})}));
+  const total=el('p',{class:'hint',role:'status',text:'未選場次'});
+  const go=btn('確認結算',submit,'good');go.disabled=true;
+  const quote=()=>feeMustangQuote(raw,choices.filter(x=>x.box.checked).map(x=>x.id));
+  const sync=()=>{try{const q=quote();total.textContent=q.valid.length?q.valid.length+' 筆｜'+feeMoney(q.expectedTotal):'未選場次';go.disabled=busy||q.expectedTotal===null||q.valid.length===0;}catch(e){total.textContent=e.message;go.disabled=true;}};
+  async function submit(){
+   if(busy||!active())return;
+   const {sessionIds,expectedKeys,expectedTotal,valid}=quote();if(!valid.length||expectedTotal===null)return;
+   if(!confirm('確認記錄 '+valid.length+' 筆訓練費結算，合計 '+feeMoney(expectedTotal)+'？'))return;
+   busy=true;go.disabled=true;refresh.disabled=true;choices.forEach(x=>x.box.disabled=true);
+   try{
+    const r=await api('mustangSettlementConfirm',{sessionIds,expectedKeys,expectedTotal});
+    if(!active())return;
+    work.replaceChildren();info.textContent=r?.settled?'已記錄 '+r.settled+' 筆結算。':'這批已結算，沒有再新增。';feeMemberData=null;
+   }catch(e){
+    if(active()){work.replaceChildren();info.textContent=(e.message||'無法確認結果')+'。請重新讀取待結算堂次。';}
+   }finally{busy=false;refresh.disabled=false;}
+  }
+  work.replaceChildren(...choices.map(({items,box})=>{
+   const first=items[0];box.addEventListener('change',sync);
+   return el('label',{class:'fee-line'},box,el('span',{text:[first.date,first.slot,'｜',items.length+' 人次',items.map(x=>x.name||'球員').join('、')].filter(Boolean).join(' ')}));
+  }),total,go);
+ }
+ pane.append(info,refresh,work);
+ return sec('野馬逐場結算',pane);
 }
