@@ -1,0 +1,96 @@
+'use strict';
+function receiptMonthKey(x){return feeReceiptMonth(x)}
+function receiptMonths(items,key){
+ const out=new Map();for(const x of items){const m=receiptMonthKey(key(x));if(!out.has(m))out.set(m,[]);out.get(m).push(x)}
+ return [...out].sort(([a],[b])=>b.localeCompare(a));
+}
+function receiptCard(r){
+ return div('card',el('strong',{text:r.status==='已作廢'?'收款確認單（已作廢）':'收款確認單'}),
+  el('p',{class:'muted',text:'收款日：'+feeReceiptDateLabel(r.paidAt)+'｜'+r.method+'｜'+r.id}),
+  ...r.items.map(x=>div('fee-line',div('',el('strong',{text:x.item}),el('div',{class:'muted',text:[x.player,'費用歸屬：'+feeServiceLabel(x.period)].filter(Boolean).join('｜')})),feeMoneyTag(x.amount))),
+  div('fee-line',el('strong',{text:'可查看明細合計'}),feeMoneyTag(r.total)));
+}
+function receiptDialog(title,body){
+ const pop=el('dialog',{'aria-label':title,class:'receipt-dialog'});
+ const close=btn('關閉',()=>{if(pop.dataset.pending!=='true')pop.close()},'receipt-close');
+ pop.append(el('h2',{text:title}),body,close);pop.addEventListener('close',()=>pop.remove(),{once:true});
+ document.body.append(pop);pop.showModal();return pop;
+}
+function receiptViewButton(r){return btn('查看收款確認單',()=>receiptDialog('收款確認單',receiptCard(r)))}
+const receiptListCache=new Map();
+const receiptPending=new Map();
+let receiptCacheEpoch=0;
+function receiptListRead(manager=false){
+ const scope=roleRequestScope(),generation=receiptCacheEpoch,key=scope+'|'+manager+'|'+generation;
+ const cached=receiptListCache.get(key);
+ if(cached&&Date.now()-cached.at<20000)return Promise.resolve(cached.data);
+ if(receiptPending.has(key))return receiptPending.get(key);
+ const pending=api('feeReceiptList',manager?{manager:true}:{}).then(data=>{
+  if(scope!==roleRequestScope())throw roleScopeError();
+  if(generation!==receiptCacheEpoch)return receiptListRead(manager);
+  for(const [k,value] of receiptListCache)if(Date.now()-value.at>=20000||!k.startsWith(scope+'|'))receiptListCache.delete(k);
+  receiptListCache.set(key,{at:Date.now(),data});return data;
+ }).finally(()=>receiptPending.delete(key));
+ receiptPending.set(key,pending);return pending;
+}
+function receiptListInvalidate(){receiptCacheEpoch++;receiptListCache.clear()}
+function receiptMemberArea(){
+ const box=div('',el('p',{class:'muted',text:'正在載入確認單…'}));
+ const load=()=>{receiptListRead().then(d=>{
+  const all=Array.isArray(d.receipts)?d.receipts:[];
+  box.replaceChildren(...(all.length?receiptMonths(all,r=>r.paidAt).map(([m,rs])=>fold((m==='日期未記錄'?m:feeServicePeriod(m).group+' 實收')+'｜收款確認單（'+rs.length+' 張）',
+   ...rs.slice().sort((a,b)=>String(b.paidAt).localeCompare(String(a.paidAt))).map(r=>div('fee-line',el('span',{text:feeReceiptDateLabel(r.paidAt)+'｜'+r.method+'｜'+(r.status==='已作廢'?'已作廢':feeMoney(r.total))}),receiptViewButton(r))))):[el('p',{class:'muted',text:'目前沒有收款確認單；舊繳費紀錄仍可查看。'})]));
+ }).catch(()=>{box.replaceChildren(el('p',{class:'muted',text:'收款確認單暫時無法載入。'}),btn('重試',load))})};
+ const slot=fold('已繳紀錄｜收款確認單',box);
+ slot.addEventListener('toggle',()=>{if(slot.open&&!slot.dataset.requested){slot.dataset.requested='true';load()}});return slot;
+}
+function receiptEligibleCharges(charges){return charges.filter(c=>c.status==='未繳'&&Number.isSafeInteger(c.amount)&&c.amount>0)}
+function receiptConfirmForm(charges,seed=''){
+ const eligible=receiptEligibleCharges(charges);
+ if(!eligible.length){msg('目前沒有可確認的款項。');return}
+ const selected=new Set(eligible.some(c=>c.id===seed)?[seed]:[]);
+ let retry=null,pending=false;
+ const content=div('receipt-form');
+ const sum=el('strong',{class:'receipt-total'});
+ const status=el('p',{role:'status',class:'muted'});
+ const method=el('select',{'aria-label':'付款方式'},el('option',{value:'現金',text:'現金'}),el('option',{value:'轉帳',text:'轉帳'}));
+ const chosen=()=>eligible.filter(c=>selected.has(c.id));
+ const total=()=>chosen().reduce((t,x)=>t+x.amount,0);
+ const submit=btn('確認收款',async()=>{
+  if(pending||!selected.size)return;
+  const signature=JSON.stringify([method.value,[...selected].sort(),total()]);
+  if(!retry||retry.signature!==signature)retry={signature,requestId:crypto.randomUUID()};
+  pending=true;pop.dataset.pending='true';update();status.textContent='正在儲存…';
+  try{
+   const r=await api('feeReceiptConfirm',{requestId:retry.requestId,method:method.value,chargeIds:[...selected],total:total()});
+   receiptListInvalidate();pop.close();msg(r.status==='已作廢'?'這次送出的確認單已作廢，不會重新登記。':'已確認收款並產生確認單');await reloadAfterFeeWrite();
+  }catch(e){status.textContent=e.message||'未收到確認，請保留原勾選再重試。'}
+  finally{pending=false;pop.dataset.pending='false';update()}
+ },'good');
+ const inputs=[];
+ function update(){sum.textContent='實收合計 '+feeMoney(total());submit.disabled=pending||!selected.size||selected.size>40;method.disabled=pending;inputs.forEach(x=>{x.disabled=pending})}
+ const list=eligible.map(c=>{
+  const input=el('input',{type:'checkbox'});
+  inputs.push(input);input.checked=selected.has(c.id);
+  input.addEventListener('change',()=>{input.checked?selected.add(c.id):selected.delete(c.id);update()});
+  return el('label',{class:'receipt-option'},input,el('span',{text:feePlayerName(c.playerId)+'｜'+c.item}),feeMoneyTag(c.amount));
+ });
+ content.append(el('p',{class:'muted',text:'只勾選這一次付款包含的項目；同次付款會開一張確認單。'}),div('receipt-choices',...list),method,sum,submit,status);
+ update();
+ const pop=receiptDialog('確認收款',content);
+ pop.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
+}
+function receiptAdminArea(){
+ const list=div('',el('p',{class:'muted',text:'正在載入確認單…'}));
+ const load=()=>receiptListRead(true).then(d=>{
+  list.replaceChildren(...(d.receipts?.length?receiptMonths(d.receipts,r=>r.paidAt).map(([m,rs])=>fold((m==='日期未記錄'?m:feeServicePeriod(m).group+' 實收')+'｜確認單（'+rs.length+' 張）',...rs.map(r=>{
+   const action=r.status==='已收款'?btn('作廢確認單',()=>{
+    const reason=prompt('請填寫作廢原因。作廢後，這張單上的費用會回到未繳。');
+    if(!reason?.trim())return;
+    run(async()=>{await api('feeReceiptVoid',{id:r.id,reason:reason.trim()});receiptListInvalidate();msg('已作廢，原單保留紀錄');await reloadAfterFeeWrite()});
+   }):null;
+   return div('fee-line',el('span',{text:feeReceiptDateLabel(r.paidAt)+'｜'+r.status+'｜'+feeMoney(r.total)}),div('fee-actions',receiptViewButton(r),action));
+  }))):[el('p',{class:'muted',text:'目前沒有收款確認單。'})]));
+ }).catch(()=>list.replaceChildren(el('p',{class:'muted',text:'無法載入收款確認單。'}),btn('重試',load)));
+ const slot=fold('查收款確認單',list);slot.addEventListener('toggle',()=>{if(slot.open&&!slot.dataset.requested){slot.dataset.requested='true';load()}});return slot;
+}

@@ -34,7 +34,7 @@ async function feeReload(){feeData=await api('feeAdmin');render()}
 // 同一登入身分、同一讀取重疊時共用請求，不共用寫入或寫入後的強制更新。
 const feeReads=new Map();
 function readFeeOnce(action){
- const scope=typeof stateCacheKey==='string'?stateCacheKey:'';
+ const scope=typeof roleRequestScope==='function'?roleRequestScope():stateCacheKey;
  if(!scope)return api(action);
  const key=action+'|'+scope;
  if(feeReads.has(key))return feeReads.get(key);
@@ -54,14 +54,14 @@ let feeStale=false;
 function feeLoad(){
  if(feeLoading)return;
  feeLoading=readFeeOnce('feeAdmin').then(d=>{const changed=JSON.stringify(d)!==JSON.stringify(feeData);feeData=d;return changed})
-  .catch(e=>{if(!feeData||feeData.error){feeData={error:e.message};return true}msg(e.message,true);return false})
+  .catch(e=>{if(e.name==='RoleScopeChanged')return false;if(!feeData||feeData.error){feeData={error:e.message};return true}msg(e.message,true);return false})
   .then(changed=>{feeLoading=null;const shown=feeShowedUpdating;feeShowedUpdating=false;if((changed||shown)&&((view==='admin'&&['收費管理','課程報名','報名管理'].includes(module))||view==='events'))render()});
 }
 // 第三十二批：比賽、費用資料記在手機（同一天、同一個身分），進頁面先顯示上次內容，背景再更新
 let feeFromCache=false;
-function feeCacheKey(a){return 'spartans-fee:'+a+':'+(typeof stateCacheKey==='string'?stateCacheKey:'')}
+function feeCacheKey(a,key=stateCacheKey){return 'spartans-fee:'+a+':'+key}
 function feeCacheRead(a){try{if(!stateCacheKey)return null;const c=JSON.parse(localStorage.getItem(feeCacheKey(a))||'null');return c&&c.day===todayTaipei()&&Date.now()-c.t<12*3600000?c.data:null}catch{return null}}
-function feeCacheSave(a,d){try{if(stateCacheKey&&d&&typeof d==='object'&&!d.error)localStorage.setItem(feeCacheKey(a),JSON.stringify({t:Date.now(),day:todayTaipei(),data:d}))}catch{}}
+function feeCacheSave(a,d,key=stateCacheKey){try{if(key&&d&&typeof d==='object'&&!d.error)localStorage.setItem(feeCacheKey(a,key),JSON.stringify({t:Date.now(),day:todayTaipei(),data:d}))}catch{}}
 function feeMineHydrate(){if(!feeMemberData){const c=feeCacheRead('feeMine');if(c)feeMemberData=c}return feeMemberData}
 function feeEnter(){
  if(!feeData){const c=feeCacheRead('feeAdmin');if(c){feeData=c;feeFromCache=true}}
@@ -210,7 +210,7 @@ function feeLoadXlsx(){
 }
 function feeExportSheets(){
  const d=feeData,num=n=>n===null||n===undefined?'':Number(n);
- const charges=[['球員','背號','類別','項目','日期或期間','金額','狀態','付款日','付款方式','備註','已提醒']].concat(d.charges.map(c=>{const p=d.players.find(x=>x.id===c.playerId)||{};return [c.player,p.number||'',c.category,c.item,c.period,num(c.amount),c.status,String(c.paidAt||'').slice(0,10),c.method||'',c.note||'',c.reminded?'是':'']}));
+ const charges=[['球員','背號','類別','項目','日期或期間','金額','狀態','付款日','付款方式','備註','已提醒']].concat(d.charges.map(c=>{const p=d.players.find(x=>x.id===c.playerId)||{};return [c.player,p.number||'',c.category,c.item,c.period,num(c.amount),c.status,feeReceiptDay(c.paidAt),c.method||'',c.note||'',c.reminded?'是':'']}));
  const sum=[['球員','背號','未繳筆數','未繳金額','已繳金額','金額待定筆數']].concat(feeSortedPlayers(true).map(p=>{const l=d.charges.filter(c=>c.playerId===p.id&&c.status!=='作廢');if(!l.length)return null;const u=l.filter(c=>c.status==='未繳');return [p.name,p.number||'',u.length,feeSum(u),feeSum(l.filter(c=>c.status==='已繳')),u.filter(c=>c.amount===null).length]}).filter(Boolean));
  const plans=[['球員','背號','分類','場地費繳法','場地費自訂金額','訓練費繳法','訓練費自訂金額','生效日期']].concat(d.plans.map(x=>{const p=d.players.find(y=>y.id===x.playerId)||{};return [p.name,p.number||'',catName(p.category||''),x.venue,num(x.venueAmount),x.train,num(x.trainAmount),x.since]}));
  const regs=[['類型','課程或比賽','日期','組別','球員','上課者 LINE ID','狀態','報名時間','報名人','備註']].concat(d.regs.map(r=>{const g=d.games.find(x=>x.id===r.gameId)||{};return [g.type||'比賽',g.name||'',g.date||'',r.group,r.player,r.lineId||'',r.status,r.time,r.byName||'',r.note||'']}));
@@ -424,13 +424,16 @@ function feeMemberSections(only){
  const box=sec(title,el('p',{class:'muted',role:'status',text:isFee?'正在載入費用…':'正在載入課程…'}));
  box.id=isFee?'my-fees':'my-courses';
  feeMineHydrate();
- const fill=d=>{feeMemberData=d;box.replaceChildren(...(isFee?feeMineBody(d):gameMineBody(d)));document.dispatchEvent(new CustomEvent('fee-member-data'))};
+ let shown;
+ const receiptSlot=isFee&&typeof receiptMemberArea==='function'?receiptMemberArea():null;
+ const fill=d=>{shown=d;feeMemberData=d;box.replaceChildren(...(isFee?feeMineBody(d,receiptSlot):gameMineBody(d)));document.dispatchEvent(new CustomEvent('fee-member-data'))};
  if(feeMemberData)fill(feeMemberData);
- api('feeMine').then(d=>{if(box.isConnected||!feeMemberData)fill(d);else feeMemberData=d}).catch(e=>{if(!feeMemberData)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()))});
+ readFeeOnce('feeMine').then(d=>{if(box.isConnected&&(!shown||JSON.stringify(shown)!==JSON.stringify(d)))fill(d);else feeMemberData=d}).catch(e=>{if(e.name!=='RoleScopeChanged'&&box.isConnected&&!shown)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()))});
  return [box];
 }
-function feeMineBody(d){
+function feeMineBody(d,receiptSlot=null){
  const out=[el('h2',{text:'我的費用'})];
+ if(d.receiptV1===true&&receiptSlot)out.push(receiptSlot);
  if(!d.charges.length){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
  d.players.forEach(p=>{
   const list=d.charges.filter(c=>c.playerId===p.id);if(!list.length)return;

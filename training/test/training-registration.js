@@ -72,18 +72,33 @@ function regRerender(){
 // 往後的日期：先載入今天起 62 天，滑到最右邊再往後載
 function regEnsureAhead(){
  const m=regStore();
- if(m.ahead||m.ended)return;
- const from=todayTaipei(),to=regAddDays(from,62);
- m.ahead=to;
- regLoad(from,to).then(()=>regRerender()).catch(()=>{if(m===regStore())m.ahead=''});
+ if(m.ahead||m.ended||m.aheadRequest||m.aheadError)return;
+ return regScanAhead(m);
 }
 function regLoadMore(){
  const m=regStore();
- if(!m.ahead||m.ended||Object.keys(m.loading).length)return;
- const from=regAddDays(m.ahead,1);
- if(from>regAddDays(todayTaipei(),180)){m.ended=true;return}
- const to=regAddDays(from,62);
- regLoad(from,to).then(any=>{if(m!==regStore())return;m.ahead=to;if(!any)m.ended=true;else regRerender()}).catch(()=>{});
+ if(!m.ahead||m.ended||m.aheadRequest)return;
+ return regScanAhead(m);
+}
+function regScanAhead(m){
+ m.aheadError=false;
+ const today=todayTaipei(),limit=regAddDays(today,180);
+ const scan=async()=>{
+  while(m===regStore()){
+   const from=m.ahead?regAddDays(m.ahead,1):today;
+   if(from>limit){m.ended=true;break}
+   const proposed=regAddDays(from,62),to=proposed>limit?limit:proposed;
+   const any=await regLoad(from,to);
+   if(m!==regStore())return;
+   m.ahead=to;
+   if(to===limit)m.ended=true;
+   // 空窗不是最後一天；找到下一段場次或達到查詢上限才停止。
+   if(any||m.ended)break;
+  }
+ };
+ m.aheadRequest=scan().catch(()=>{m.aheadError=true})
+  .finally(()=>{m.aheadRequest=null;if(m===regStore())regRerender()});
+ return m.aheadRequest;
 }
 
 function registrationAttendance(session,child) {
@@ -342,7 +357,7 @@ function reg(){
  root.append(block);
  if(regCal.open){block.append(regCalendar(saving));return root}
  block.append(regDateStrip(saving,todayBtn));
- if(!sessions.length){block.append(txt(Object.keys(regStore().loading).length?'載入中…':'目前沒有場次'));return root}
+ if(!sessions.length){const range=regStore();block.append(range.aheadError?div('',txt('訓練場次暫時無法更新'),btn('重新載入',()=>regScanAhead(range))):txt(range.aheadRequest||Object.keys(range.loading).length?'載入中…':'目前沒有場次'));return root}
  // 第三十六批：一次一張場次卡片（佔滿寬度），左右滑換場；✓ ✗ 放在卡片裡，只管這一場
  const td=todayTaipei();
  const all=regSessionsAll().filter(s=>s.date>=td&&!sessionEnded(s))
