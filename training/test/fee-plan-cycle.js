@@ -1,7 +1,8 @@
 'use strict';
 // Only for training/test. Authorization is checked again by the test backend.
-const feeCycleDemoPlayers=[['DEMO-A','示範球員 A'],['DEMO-B','示範球員 B'],['DEMO-C','示範球員 C']];
+const feeCycleDemoPlayers=[['DEMO-A','示範球員 A'],['DEMO-B','示範球員 B'],['DEMO-C','示範球員 C'],['DEMO-FIRST','示範球員｜本期首次確認']];
 let feeCycleSelection='DEMO-C';
+const feeCycleFirstAttempts=new Map();
 function feeCycleStagePanel(){
  if(!IS_TEST||parentView()||previewAs()||!hasPerm('收費管理'))return sec('繳費方式',txt('此功能只提供有收費權限的管理身分。','muted'));
  const body=div('fee-cycle-body'),status=el('p',{class:'muted',role:'status',hidden:true});
@@ -25,6 +26,32 @@ function feeCycleStagePanel(){
     const card=div('card',el('h3',{text:category}),
      el('p',{text:'目前方案｜'+current.method+'・'+money(current.amount)}),
      el('p',{class:pending?'hint':'muted',text:pending?'待生效｜'+pending.effective+' 起 '+pending.method+'・'+money(pending.amount):'目前沒有待生效變更'}));
+    if(result[category].firstConfirmable===true){
+     const choices=venue?['次繳','季繳','不收']:['次繳','月繳','大學生月繳','不收'];
+     const scopeKey=JSON.stringify([id,category]);
+     const first=el('select',{'aria-label':category+'首次繳費方式'},...choices.map(v=>el('option',{value:v,text:v})));
+     first.value=feeCycleFirstAttempts.get(scopeKey)?.method||'次繳';
+     card.append(el('label',{},'本期首次確認',first),btn('確認'+category+'繳法',()=>run(async()=>{
+      if(n!==seq||who.value!==id||!card.isConnected)return;
+      if(!hasPerm('收費管理')||parentView()||previewAs())throw Error('請切回有收費權限的管理身分。');
+      if(!choices.includes(first.value))throw Error('不支援的繳法。');
+      let attempt=feeCycleFirstAttempts.get(scopeKey);
+      if(attempt&&attempt.method!==first.value)throw Error('上一筆結果還未確認，請先用原方案重試或重讀方案。');
+      if(!attempt){attempt={method:first.value,key:crypto.randomUUID()};feeCycleFirstAttempts.set(scopeKey,attempt);}
+      const out=await api('feeCycleFirstConfirm',{playerId:id,category,...attempt});
+      if(!['confirmed','already-confirmed','already-configured','not-personal'].includes(out?.status))throw Error('未收到確認結果，請保留原方案重試。');
+      if(n!==seq||who.value!==id||!card.isConnected)return;
+      const fresh=await load();
+      if(who.value!==id||!body.isConnected)return;
+      const row=fresh?.[category];
+      if(!row?.current||row.firstConfirmable!==false){msg('已收到伺服器回覆，但畫面尚未核對。請重讀方案。',true);return}
+      if(['confirmed','already-confirmed'].includes(out.status)&&(row.firstConfirmed!==true||row.current.method!==attempt.method)){msg('已收到伺服器回覆，但尚未核對到同一筆確認。請重讀方案。',true);return}
+      feeCycleFirstAttempts.delete(scopeKey);
+      msg(out.status==='confirmed'||out.status==='already-confirmed'?'本期繳費方式已確認。':out.status==='already-configured'?'本期已有設定，未變更。':'此球員不適用個人繳費設定。');
+     }),'primary'));
+     return card;
+    }
+    if(result[category].canSchedule===false)return card;
     if(current.method!=='次繳')return card;
     const choices=venue?['季繳']:['月繳','大學生月繳'];
     const method=el('select',{'aria-label':category+'新方案'},...choices.map(v=>el('option',{value:v,text:v})));
@@ -46,7 +73,7 @@ function feeCycleStagePanel(){
       pending?btn('撤回待生效變更',()=>write(true)):null));
     return card;
    }));
-   return true;
+   return result;
   }catch(e){
    if(n===seq&&body.isConnected){say((e?.message||'方案載入失敗')+'，請重試。',true);body.append(btn('重讀方案',load));}
    return false;
