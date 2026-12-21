@@ -1,0 +1,279 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>斯巴達｜外隊收費驗收</title><style>
+:root{--bg:#fcfaf4;--green:#236240;--deep:#16422a;--gold:#e4ac15;--pale:#fdf6e2;--mint:#ebf3ee;--red:#9e1b1a;--ink:#29332d;--muted:#5a6961;--line:#dce3df}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,'Microsoft JhengHei',sans-serif}header{background:var(--mint);border-bottom:3px solid var(--gold);padding:12px 16px;display:flex;align-items:center;gap:12px}header img{width:58px;height:58px;object-fit:contain}h1{font-size:20px;margin:0;color:var(--deep)}small,.muted{color:var(--muted);font-size:13px}main{max-width:620px;margin:auto;padding:12px 12px 40px}section{background:white;border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}h2{font-size:18px;color:var(--deep);margin:0 0 12px}h3{font-size:16px;margin:10px 0;color:var(--green)}button,input,select,textarea{font:inherit}button{border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;background:var(--bg);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}button:disabled{opacity:.55;cursor:not-allowed}button.primary,button.selected{background:var(--gold);border-color:#bd8d0c;color:var(--deep);font-weight:700}button.good{background:var(--green);color:white}button.bad{background:var(--red);color:white}input,select,textarea{width:100%;padding:10px;border:1px solid #bfcac2;border-radius:9px;background:#fff;color:var(--ink);margin:4px 0 10px}label{display:block;font-size:14px;font-weight:600}textarea{min-height:84px}.grid{display:grid;gap:8px;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}.grid>*{min-width:0}.full{width:100%;margin-top:8px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.card{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;overflow-wrap:anywhere}.slot{padding:9px 5px;text-align:left;display:flex;flex-direction:column;gap:5px;font-size:13px}.slot strong{font-size:15px}.slot.selected{background:var(--pale);outline:1px solid var(--gold)}.pill{display:block;border-radius:6px;padding:4px;text-align:center;font-size:12px;font-weight:700;background:#f0f2f0;color:var(--muted)}.att{color:var(--green);background:var(--mint)}.leave{color:var(--red);background:#fbeaea}.warn{background:#fbeaea;border:2px solid var(--red);color:var(--red);padding:12px;border-radius:10px;font-weight:700}.hint{background:var(--pale);padding:9px;border-radius:8px;font-size:14px}.big{font-size:26px;color:var(--deep);font-weight:750}.center{text-align:center}.roster{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line)}.number{background:var(--mint);color:var(--deep);font-size:18px;font-weight:800;text-align:center;padding:6px;border-radius:8px}#status{padding:10px;color:var(--muted)}.action{position:sticky;bottom:0;background:var(--bg);padding:8px 0}.nav{margin-top:12px}.nav button{font-weight:700}.danger{color:var(--red)}a{color:var(--green)}@media(max-width:365px){main{padding:8px}section{padding:10px}.grid{gap:5px}.slot{font-size:12px;padding:7px 4px}.slot strong{font-size:14px}}
+
+/* Club colors carried over from the original training page. */
+:root{color-scheme:dark;--bg:#0e1411;--green:#f5c542;--deep:#f4f6f5;--gold:#e4ac15;--pale:#292412;--mint:#193629;--red:#ff8884;--ink:#f4f6f5;--muted:#aabbaf;--line:#304237}
+header{background:linear-gradient(135deg,#132b1f,#0d1712);position:sticky;top:0;z-index:2;box-shadow:0 4px 18px #0005}
+header img{width:48px;height:48px}
+header h1{font-weight:800;letter-spacing:.04em}
+section{background:#161f1b;padding:16px;box-shadow:0 5px 18px #0002}
+h2{color:#f5c542}
+button{background:#1a2720}
+button.primary,button.selected{background:#f5c542;color:#102419;border-color:#e4ac15}
+button.good{background:#1f5638;color:white}
+button.bad{background:var(--leave-red);color:white;border-color:#e0605a}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
+input,select,textarea{background:#0f1613;border-color:#415749}
+.slot.selected{background:#292412;color:#f4f6f5}
+.pill{background:#25332b;color:#cad8cf}
+.att{background:#193629;color:#a6e7b4}
+.leave,.warn{background:#421d1d;color:#ffc0bd}
+#status:empty{display:none}
+#trial-form,#binding-code,#binding-panel{scroll-margin-top:85px}
+#role-preview{color:#f5c542}
+#week-overview[hidden],#parent-view[hidden],#mode-switch[hidden]{display:none}
+.header-row{display:flex;gap:4px}
+#identity.identity-back{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.header-actions{display:flex;flex-direction:column;gap:4px;align-items:stretch}
+#role-preview[hidden]{display:none}
+#preview-dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0e1411}
+#preview-dialog[open]{display:flex;flex-direction:column}
+.preview-bar{padding:8px 12px;background:#132b1f}
+#preview-frame{border:0;width:100%;flex:1;min-height:0}
+
+/* Keep date and session cards aligned in the LINE mobile webview. */
+html,body{max-width:100%;margin:0}
+body{overflow-wrap:anywhere}
+header>div,main,section,.nav>*{min-width:0}
+main{width:100%;max-width:720px;margin-inline:auto}
+#binding-code{overflow-wrap:anywhere}
+.grid{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr))}
+.training-dates,.training-slots{display:grid;gap:8px;margin-block:10px}
+.training-dates{grid-template-columns:repeat(4,minmax(0,1fr))}
+.training-date,.training-slot{width:100%;min-width:0;white-space:normal}
+.training-date{padding:7px 2px;line-height:1.2;font-size:14px}
+.training-date span{display:block;white-space:nowrap}
+.training-date span+span{font-size:12px;margin-top:3px}
+.training-slots{grid-template-columns:repeat(var(--slot-count),minmax(0,1fr))}
+.training-slot{display:flex;flex-direction:column;gap:5px;align-items:stretch;justify-content:flex-start;text-align:left;padding:8px;line-height:1.35;font-size:13px}
+.training-slot strong{font-size:16px}
+.training-slot .pill{margin-top:auto;text-align:center}
+.training-slot .training-time{font-variant-numeric:tabular-nums;white-space:normal}
+.training-slot .training-place{font-size:12px}
+.training-slot.is-current{outline:2px solid #f5c542;outline-offset:-2px;background:#292412}
+.training-slot[aria-disabled="true"]{border-style:dashed}
+.pill.pending{color:#e0e7e2;background:#344038}
+.pill.att{color:#b9f6c8;background:#1b4932}
+.pill.leave{color:#ffd0cb;background:#542624}
+.pill.neutral{color:#d7ded9;background:#29332c}
+.training-status-note{margin:.65rem 0;color:#cbd9ce;font-size:13px}
+.training-summary{margin:0 0 12px}
+@media(max-width:420px){
+ main{padding-inline:10px}
+ section{padding-inline:12px}
+ .training-dates,.training-slots{gap:6px}
+ .training-slot{padding:7px 5px;font-size:12px}
+ .training-slot strong{font-size:15px}
+ .training-slot .pill{padding:4px 2px;font-size:11px}
+ .training-slot .training-place{font-size:11px}
+ .nav button{padding-inline:4px;font-size:14px}
+}
+
+.training-date{height:49px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:clamp(10px,3.2vw,14px);padding:5px 1px;font-variant-numeric:tabular-nums}
+.training-date .date-label{display:block;white-space:nowrap;line-height:1.12}
+.training-date .date-label span{display:inline;font:inherit;margin:0}
+.date-holiday .date-weekday{color:#ff958e}
+.training-date.selected .date-holiday .date-weekday{color:#8e2424}
+.training-date .date-dots{display:flex;align-items:center;justify-content:center;gap:4px;height:7px;margin:0}
+.date-dot,.training-date .date-dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;margin:0;box-shadow:0 0 0 1px #141a16}
+.attendance-pending{background:#a8b2af}
+.attendance-yes{background:#45cf81}
+.attendance-leave{background:var(--leave-red);box-shadow:0 0 0 1px #ffb3ad}
+.attendance-na{background:transparent}
+.date-legend{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0;font-size:11px}
+.date-legend .date-dot:not(:first-child){margin-inline-start:6px}
+
+.player-strip{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto}
+.player-strip button{flex:0 0 auto;min-height:36px;padding:5px 10px}
+.registration-screen section{margin:6px 0;padding:8px 10px}
+.registration-screen h2{font-size:15px;margin-bottom:5px}
+.registration-screen .training-dates,.registration-screen .training-slots{margin:5px 0}
+.registration-screen .hint{padding:4px 7px;font-size:11px}
+.registration-screen .training-slot{gap:2px;padding-block:5px}
+.registration-screen .training-slot strong{font-size:14px}
+.registration-screen .training-summary{margin:0 0 5px;font-size:13px}
+.registration-notes{margin:4px 0;font-size:12px}
+.registration-notes textarea{min-height:56px;margin-bottom:2px}
+.registration-screen .full{margin-top:4px}
+@media(max-width:480px){header{padding:6px 10px}header img{width:39px;height:39px}
+header h1{font-size:17px}main{padding-top:5px}.nav{margin-top:3px}.nav button{min-height:37px}
+.registration-screen .training-slot .training-place{display:none}
+}
+#preview[hidden]{display:none}
+.registration-screen .player-strip{margin:3px 0 6px}
+.registration-screen .player-strip button{font-size:13px;min-height:36px}
+
+/* Fill the space available below the LINE chrome or the preview controls. */
+@media (max-width: 600px) {
+ body.registration-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+ }
+ body.registration-page > header { flex: 0 0 auto; }
+ body.registration-page > main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+ }
+ body.registration-page #app,
+ .registration-screen {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+ }
+ .registration-screen > section:first-child {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+ }
+ .registration-screen > section:last-child { margin-bottom: 0; }
+ .registration-screen .training-slot { min-height: 86px; }
+}
+.family-status{display:grid;gap:3px;margin-top:auto}
+.family-status .pill{margin:0;overflow-wrap:anywhere}
+.family-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.family-card{margin-top:8px}
+.nav>a{min-height:40px;display:grid;place-items:center;text-align:center;padding:4px;border:1px solid var(--line);border-radius:10px;color:var(--green);text-decoration:none}.nav>a.selected{background:var(--pale);font-weight:700}
+.home-page > main{padding-inline:0}
+.home-page #nav{display:none}
+.home-links{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));aspect-ratio:3/2}
+.home-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.home-links :is(button,a){
+ position:relative;display:grid;place-items:center;min-width:0;min-height:0;
+ text-align:center;text-decoration:none;touch-action:manipulation;font-weight:700
+}
+.home-links:not(.art-ready) :is(button,a){margin:2px;padding:4px;color:var(--ink);border:1px solid var(--line);border-radius:10px;background:var(--mint)}
+.home-links.art-ready :is(button,a){padding:0;border:0;border-radius:0;background:transparent;color:transparent}
+.home-links.art-ready :is(button,a):active{background:#0002}
+.home-links :is(button,a):focus-visible{outline:3px solid #174b33;outline-offset:-5px}
+.title-count{display:block;font-weight:400;color:var(--muted);margin:-6px 0 10px}.title-count.over{color:var(--red);font-weight:700}button.delete-session{color:var(--red);border-color:var(--red);background:#fff}
+
+.ann-card-tools{display:flex;justify-content:flex-end;margin-top:8px}
+.ann-card-tools button{min-height:40px;padding:4px 10px}
+body > header.shared-team-header.has-quick-add{grid-template-columns:var(--control-height) minmax(0,1fr) 36px var(--week-width)}
+body > header.shared-team-header.has-quick-add .team-meta,body > header.shared-team-header.has-quick-add #header-week{grid-column:4}
+body > header.shared-team-header.has-quick-add .team-brand h1{font-size:clamp(13px,4vw,19px);white-space:normal}
+#header-add[hidden]{display:none}
+#header-add:not([hidden]){grid-column:3;grid-row:1 / 3;align-self:center;width:36px;min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#f5c542;font-size:26px;font-weight:800;line-height:1}
+#header-add:disabled{opacity:.45}
+.card-manage-group{position:relative;flex:0 0 auto;min-height:44px;margin:0;padding:0;border:0;background:transparent}
+.card-manage-group > summary{display:grid;place-items:center;width:44px;height:44px;padding:0;cursor:pointer;list-style:none;color:#f5c542;font-size:21px}
+.card-manage-group > summary::-webkit-details-marker{display:none}
+.card-manage-group[open]{z-index:3}
+.card-manage-menu{position:absolute;right:0;top:100%;min-width:96px;padding:4px;background:#193126;border:1px solid #718678;box-shadow:0 2px 8px #0005;border-radius:8px}
+.card-manage-menu button{display:block;width:100%;min-height:40px;color:#f5c542;background:transparent;border:0;margin:0;white-space:nowrap}
+.ann-card-heading-wrap,.game-card-manage-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ann-card-heading-wrap .ann-heading{flex:1;min-width:0;margin:0}
+.ann-card-heading-wrap .ann-head{width:100%}
+body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-template-columns:minmax(0,1fr)}
+.ann-card .ann-card-heading-wrap .ann-head::after,.card-manage-group>summary::after{content:none!important;display:none!important}
+.ann-direct-edit{display:grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;color:#f5c542;font-size:21px;line-height:1}
+.ann-fold-end{width:40px;min-height:44px;padding:0;flex:0 0 40px;margin:0;border:0;background:none;color:#f5c542;font-size:21px;display:grid;place-items:center}
+.ann-fold-end svg{width:14px;height:14px}.ann-fold-end[aria-expanded="true"] svg{transform:rotate(180deg)}
+.r36-head button.r64-training-edit{position:relative;margin:0 0 0 auto;padding:0;border:0;min-height:0;background:transparent;color:inherit;display:inline-flex;align-items:center;white-space:nowrap;max-width:100%;overflow:visible}
+.r36-head .r64-training-edit::before{content:"";position:absolute;left:-4px;right:-13px;height:44px;top:50%;transform:translateY(-50%)}
+.r64-training-edit .r64-training-dots{position:absolute;left:100%;width:13px;text-align:center;top:50%;transform:translateY(-50%);color:#f5c542;font-size:13px;font-weight:800;letter-spacing:-2px}
+.r64-training-tools{margin-top:7px}
+.r64-training-tools .add-block{margin:6px 0}
+
+.train-row-head .train-item-action{display:inline-flex;align-items:center;justify-content:flex-end;flex:none;gap:4px;min-height:44px;margin:0 -8px 0 0;padding:0 2px 0 4px;border:none;background:none;color:#f5c542;white-space:nowrap}
+.train-item-action .training-item{font-size:clamp(12px,3.5vw,14px);font-weight:800}
+.train-item-dots{width:17px;text-align:center;font-size:18px}
+.history58-rail{display:flex;gap:10px;align-items:stretch;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;touch-action:pan-x pan-y}
+.history58-rail>.history58-card{flex:0 0 100%;min-width:0;margin:0;scroll-snap-align:start}
+.history58-rail>.history58-card + .history58-card{margin:0}
+.history58-meta{margin:0 0 8px;color:var(--overview-muted,#aabbaf)}
+.history58-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.history58-actions button{min-height:44px}
+
+.demo{max-width:580px;margin:auto;padding:14px}.demo-nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.demo label{display:flex;gap:8px;align-items:center;min-height:44px}.demo input[type=checkbox]{width:auto}.demo-note{font-size:.875rem;margin:8px 0}.demo [hidden]{display:none!important}.fee-line{display:flex;justify-content:space-between;gap:12px;margin:10px 0}.fee-item,.fee-amount{display:grid;gap:3px}</style></head><body><main class="demo"><h1>外隊收費驗收</h1><p class="demo-note">只用示範球員。操作不連正式 LINE 帳本，也不會入帳。</p><div id="nav" class="demo-nav"></div><p id="demo-status" role="status"></p><section id="screen"></section></main><script>
+'use strict';
+function el(tag,props={},...children){const n=document.createElement(tag);Object.entries(props).forEach(([k,v])=>{if(k==='class')n.className=v;else if(k==='style')n.style.cssText=v;else if(k==='click')n.addEventListener('click',v);else if(k==='change')n.addEventListener('change',v);else if(k==='input')n.addEventListener('input',v);else if(k==='text')n.textContent=v;else if(k==='value')n.value=v;else if(k==='disabled')n.disabled=v;else n.setAttribute(k,v)});children.flat().filter(x=>x!==null&&x!==undefined).forEach(x=>n.append(x instanceof Node?x:document.createTextNode(String(x))));return n}
+const div=(c,...x)=>el('div',{class:c},...x),txt=(t,c='')=>el('span',{class:c,text:t}),btn=(t,f,c='',disabled=false)=>el('button',{type:'button',text:t,click:f,class:c,disabled:disabled||null}),fold=(t,...x)=>el('details',{},el('summary',{text:t}),...x);
+const emptyState=(symbol,t)=>el('p',{class:'muted',text:t}),feeDueTag=()=>null,receiptMemberArea=()=>null,feeServicePeriod=()=>({line:false}),feeServiceLabel=x=>x,feeReceiptDateLabel=x=>x,feeTbd=x=>x.amount==null,feeMoney=v=>v==null?'待定':'$'+Number(v).toLocaleString('zh-TW'),feeChargePill=c=>el('small',{class:'muted',text:c.status}),feeServiceGroups=items=>items.length?[{group:'116 年第一季',rows:items}]:[];
+const screen=document.querySelector('#screen');
+const msg=t=>document.querySelector('#demo-status').textContent=t;
+const as=[{sessionId:'AM',date:'2027/01/03',slot:'早上',playerId:'DEMO-A',name:'示範球員 A'},{sessionId:'PM',date:'2027/01/03',slot:'下午',playerId:'DEMO-A',name:'示範球員 A'},{sessionId:'PM',date:'2027/01/03',slot:'下午',playerId:'DEMO-B',name:'示範球員 B'}];
+const paid=new Set();let who='外隊家長';
+const key=x=>JSON.stringify([x.sessionId,x.playerId]), remaining=()=>as.filter(x=>!paid.has(key(x)));
+async function api(action,p){
+ if(who!=='收費管理員')throw Error('沒有結算權限');
+ if(action==='mustangSettlementPreview')return {rate:150,items:remaining()};
+ if(action!=='mustangSettlementConfirm')throw Error('示範只開放逐場結算');
+ const rows=remaining().filter(x=>p.sessionIds.includes(x.sessionId)),keys=rows.map(key).sort();
+ if(!keys.length)return {settled:0};if(JSON.stringify(keys)!==JSON.stringify(p.expectedKeys.slice().sort())||rows.length*150!==p.expectedTotal)throw Error('結算資料已變動，請重新讀取');
+ keys.forEach(k=>paid.add(k));return {settled:keys.length};
+}
+function feeMineBody(d){
+ const out=[el('h2',{text:'我的費用'})];
+ if(d.receiptV1)out.push(receiptMemberArea());
+ const coachDue=new Map((Array.isArray(d.externalTraining)?d.externalTraining:[]).filter(e=>e&&typeof e.playerId==='string'&&Number.isSafeInteger(e.unsettled)&&e.unsettled>=0).map(e=>[e.playerId,e.unsettled]));
+ if(!d.charges.length&&!coachDue.size){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
+ d.players.forEach(p=>{
+  const coached=coachDue.get(p.id);
+  const list=d.charges.filter(c=>c.playerId===p.id&&(coached===undefined||c.category==='場地費'));if(!list.length&&coached===undefined)return;
+  const unpaid=list.filter(c=>c.status==='未繳'),paid=list.filter(c=>c.status==='已繳');
+  const line=c=>div('fee-line',div('fee-item',el('span',{text:c.item}),feeServicePeriod(c.period).line?el('small',{class:'muted',text:'費用歸屬：'+feeServiceLabel(c.period)}):null,c.status==='已繳'?el('small',{class:'muted',text:'收款日：'+feeReceiptDateLabel(c.paidAt)}):feeTbd(c)?el('small',{class:'muted',text:'金額還沒定，定了再繳'}):c.note&&c.note!==feeMoney(c.amount)?el('small',{class:'muted',text:c.note}):null),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(c.amount)}),feeChargePill(c)));
+  const groups=items=>feeServiceGroups(items).map(g=>div('fee-period-group',el('h4',{text:g.group}),...g.rows.map(line)));
+  out.push(div('card fee-player',div('fee-player-head',el('strong',{text:p.name}),feeDueTag(list)),
+   ...groups(unpaid),coached===undefined?null:el('p',{class:'muted',text:'訓練費　待結算 '+coached+' 次（由野馬教練繳付）'}),paid.length?fold('已繳紀錄（'+paid.length+' 筆）',...groups(paid)):null));
+ });
+ const late=d.charges.filter(c=>c.status==='未繳'&&!feeTbd(c)&&c.created&&Date.now()-Date.parse(String(c.created).slice(0,19).replaceAll('/','-').replace(' ','T')+'+08:00')>30*86400000).length;
+ if(late)out.splice(1,0,el('p',{class:'warn',text:'有 '+late+' 筆超過 30 天還沒繳'}));
+ if(d.payInfo)out.push(el('p',{class:'hint',text:'繳費方式：'+d.payInfo}));
+ return out;
+}
+function feeMustangSettlement_(){
+ const wrap=div('card'),body=div(''),header=el('h3',{text:'野馬教練逐場結算'});
+ const load=async()=>{
+   body.replaceChildren(el('p',{role:'status',text:'正在核對點名…'}));
+   try{
+     const result=await api('mustangSettlementPreview');
+     if(!Number.isSafeInteger(result.rate)||result.rate<=0){body.replaceChildren(el('p',{class:'warn',text:'尚未設定野馬教練的訓練費。'}));return;}
+     const groups=new Map();
+     (result.items||[]).forEach(x=>{if(!groups.has(x.sessionId))groups.set(x.sessionId,[]);groups.get(x.sessionId).push(x)});
+     if(!groups.size){body.replaceChildren(el('p',{class:'muted',text:'沒有待結算的出席。'}));return;}
+     const boxes=[];
+     const total=el('p',{role:'status',text:'請勾選已收到款項的場次。'});
+     let sending=false;
+     const picked=()=>boxes.filter(x=>x.node.checked);
+     const snap=()=>{const selected=picked(),items=selected.flatMap(x=>x.items);return {sessionIds:selected.map(x=>x.sessionId),expectedKeys:items.map(x=>JSON.stringify([x.sessionId,x.playerId])).sort(),expectedTotal:items.length*result.rate}};
+     const save=btn('確認已收款',async()=>{
+       if(sending)return;
+       const payload=snap();if(!payload.sessionIds.length)return;
+       if(!confirm('確認已向野馬教練收到 '+feeMoney(payload.expectedTotal)+'？'))return;
+       sending=true;save.disabled=true;
+       try{
+         const out=await api('mustangSettlementConfirm',payload);
+         msg(out.settled?'已結算 '+out.settled+' 堂人次':'這些場次沒有待結算項目');
+         await load();
+       }catch(e){total.textContent=e?.message||'無法確認，請重新核對。';}
+       finally{sending=false;save.disabled=!picked().length;}
+     },'primary full',true);
+     const refresh=()=>{const p=snap();total.textContent=p.sessionIds.length?'已選 '+p.sessionIds.length+' 場，共 '+p.expectedKeys.length+' 人次：'+feeMoney(p.expectedTotal):'請勾選已收到款項的場次。';save.disabled=sending||!p.sessionIds.length;};
+     const rows=[...groups].map(([sessionId,items])=>{
+       const node=el('input',{type:'checkbox',change:refresh});boxes.push({sessionId,node,items});
+       const title=items[0].date+' '+items[0].slot+'｜'+items.length+' 人次';
+       return el('label',{},node,el('span',{text:title}),el('small',{class:'muted',text:items.map(i=>i.name).join('、')}));
+     });
+     body.replaceChildren(...rows,total,save);
+   }catch(e){body.replaceChildren(el('p',{class:'warn',text:e?.message||'無法載入野馬結算。'}));}
+ };
+ wrap.append(header,btn('核對待結算場次',load),body);
+ return wrap;
+}
+function render(){
+ msg('');
+ if(who==='收費管理員'){screen.replaceChildren(feeMustangSettlement_());return;}
+ const team=who==='本隊球員';const id=team?'DEMO-SP':'DEMO-A';
+ const fees=[{playerId:id,item:'場地費（季繳）',category:'場地費',amount:4500,status:'未繳'},...(team?[{playerId:id,item:'訓練費（月繳）',category:'訓練費',amount:2500,status:'未繳'}]:[])];
+ const note=el('p',{class:'demo-note',text:team?'可看本隊資料':'只看自己孩子：不顯示本隊名冊或內部公告'});
+ screen.replaceChildren(note,...feeMineBody({players:[{id,name:team?'示範斯巴達球員':'示範球員 A（野馬）'}],charges:fees,externalTraining:team?[]:[{playerId:id,unsettled:remaining().filter(x=>x.playerId===id).length}]}));
+}
+const nav=document.querySelector('#nav');['外隊家長','收費管理員','本隊球員'].forEach(label=>nav.append(btn(label,()=>{who=label;render()})));
+nav.append(btn('重設示範',()=>{paid.clear();who='外隊家長';render()}));render();
+</script></body></html>
