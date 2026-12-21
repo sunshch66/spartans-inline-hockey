@@ -40,7 +40,7 @@ const test=async n=>{
 };
 Promise.all([1,2,3].map(test)).then(()=>{
  assert.match(html,/class:'ann-heading'\},head\)/);
- assert.match(html,/box.append\(menu\?div\('ann-card-heading-wrap',title,menu\):title,x.date/);
+ assert.match(html,/box.append\(menu\?div\('ann-card-heading-wrap',title,menu,arrow\):title,x.date/);
  assert.match(css,/\.ann-card button\.ann-head\{[^}]*display:grid;[^}]*align-items:center/);
  assert.match(css,/\[aria-expanded='true'\]::after\{transform:rotate\(-90deg\)/);
  console.log('PASS: 1/2/3 player cards, correct RSVP child and session, pending rows, independent disclosures, arrow rules');

@@ -21,7 +21,7 @@ for(const admin of [{admin:true},{admin:true,superAdmin:true}]){
 c.data={staff:'領隊',perms:['球隊公告']};c.view='announcements';assert.equal(spec().label,'新增公告');spec().action();assert.deepEqual(calls,[null]);
 for(const view of ['train-admin','events','home']){c.view=view;assert.equal(spec(),null);}
 c.data={bound:[{id:'A'}]};c.view='announcements';assert.equal(spec(),null);
-assert.match(h,/el\('button',\{type:'button',class:'train-item-action'[^\n]+click:\(\)=>slotForm.edit\(edit\(s\)\)/);
+assert.match(h,/regCarousel\(selectFrom,true,\{edit:s=>slotForm.edit\(edit\(s\)\),kids\}\)/);
 assert.match(h,/cardManagementMenu\(g.name,\[\['修改',\(\)=>gameSlot.edit\(gameForm\(g,'比賽'\)\)/);
 assert.match(h,/gameSlot=formSlot\('新增盃賽',\(\)=>gameForm\(null,'比賽'\),\{headerOnly:true\}\)/);
 console.log('PASS: one header control, route and role gating, and existing training/tournament forms');

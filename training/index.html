@@ -169,6 +169,16 @@ body > header.shared-team-header.has-quick-add .team-brand h1{font-size:clamp(13
 .ann-card-heading-wrap,.game-card-manage-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .ann-card-heading-wrap .ann-heading{flex:1;min-width:0;margin:0}
 .ann-card-heading-wrap .ann-head{width:100%}
+body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-template-columns:minmax(0,1fr)}
+.ann-card .ann-card-heading-wrap .ann-head::after,.card-manage-group>summary::after{content:none!important;display:none!important}
+.ann-fold-end{width:40px;min-height:44px;padding:0;flex:0 0 40px;margin:0;border:0;background:none;color:#f5c542;font-size:21px;display:grid;place-items:center}
+.ann-fold-end svg{width:14px;height:14px}.ann-fold-end[aria-expanded="true"] svg{transform:rotate(180deg)}
+.r36-head button.r64-training-edit{position:relative;margin:0 0 0 auto;padding:0;border:0;min-height:0;background:transparent;color:inherit;display:inline-flex;align-items:center;white-space:nowrap;max-width:100%;overflow:visible}
+.r36-head .r64-training-edit::before{content:"";position:absolute;left:-4px;right:-13px;height:44px;top:50%;transform:translateY(-50%)}
+.r64-training-edit .r64-training-dots{position:absolute;left:100%;width:13px;text-align:center;top:50%;transform:translateY(-50%);color:#f5c542;font-size:13px;font-weight:800;letter-spacing:-2px}
+.r64-training-tools{margin-top:7px}
+.r64-training-tools .add-block{margin:6px 0}
+
 .train-row-head .train-item-action{display:inline-flex;align-items:center;justify-content:flex-end;flex:none;gap:4px;min-height:44px;margin:0 -8px 0 0;padding:0 2px 0 4px;border:none;background:none;color:#f5c542;white-space:nowrap}
 .train-item-action .training-item{font-size:clamp(12px,3.5vw,14px);font-weight:800}
 .train-item-dots{width:17px;text-align:center;font-size:18px}
@@ -178,7 +188,7 @@ body > header.shared-team-header.has-quick-add .team-brand h1{font-size:clamp(13
 .history58-meta{margin:0 0 8px;color:var(--overview-muted,#aabbaf)}
 .history58-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
 .history58-actions button{min-height:44px}
-</style><link rel="stylesheet" href="home-overview.css?v=43"><link rel="stylesheet" href="fee-game.css?v=9"><link rel="stylesheet" href="reg31.css?v=15"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="training-registration.js?v=35"></script><script src="training-roster.js?v=24"></script><script src="fee-game.js?v=13"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=4"></script><script src="role-perm.js?v=4"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=43"><link rel="stylesheet" href="fee-game.css?v=9"><link rel="stylesheet" href="reg31.css?v=15"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="training-registration.js?v=36"></script><script src="training-roster.js?v=24"></script><script src="fee-game.js?v=13"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=4"></script><script src="role-perm.js?v=4"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -247,7 +257,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='63';
+const TEST_BUILD='64';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -658,10 +668,16 @@ function announcementsPage(announcements=data.announcements){
  // 公告預設攤開；標題整列可開合，方向配合目前狀態。
  const cards=[...announcements].sort((a,b)=>(b.important?1:0)-(a.important?1:0)||String(b.date||'').localeCompare(String(a.date||''))).map(x=>{
   const box=div('card ann-card'+(x.important?' important':''));
-  const head=el('button',{type:'button',class:'ann-head','aria-expanded':'true',click:()=>{const closed=box.classList.toggle('folded');head.setAttribute('aria-expanded',String(!closed))}},el('span',{class:'ann-title'},x.important?txt('重要','news-tag'):null,annTitle(x)));
+  let arrow=null;
+  const toggle=()=>{const closed=box.classList.toggle('folded');head.setAttribute('aria-expanded',String(!closed));if(arrow){arrow.setAttribute('aria-expanded',String(!closed));arrow.setAttribute('aria-label',closed?'展開公告':'收合公告')}};
+  const head=el('button',{type:'button',class:'ann-head','aria-expanded':'true',click:toggle},el('span',{class:'ann-title'},x.important?txt('重要','news-tag'):null,annTitle(x)));
   const menu=canQuickEdit||(ownRows&&pickAnnouncementEditRow(ownRows,x))?cardManagementMenu(x.title,[['修改',()=>openAnnouncementIntent(x)]]):null;
   const title=el('h3',{class:'ann-heading'},head);
-  box.append(menu?div('ann-card-heading-wrap',title,menu):title,x.date?el('small',{class:'ann-date muted',text:String(x.date).slice(0,10)}):null,el('p',{class:'ann-body',text:x.body}));
+  if(menu){
+   arrow=el('button',{type:'button',class:'ann-fold-end','aria-label':'收合公告','aria-expanded':'true',click:toggle});
+   arrow.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  box.append(menu?div('ann-card-heading-wrap',title,menu,arrow):title,x.date?el('small',{class:'ann-date muted',text:String(x.date).slice(0,10)}):null,el('p',{class:'ann-body',text:x.body}));
   return box;
  });
  return sec('球隊公告',canPost?btn('管理公告',()=>openAdminCenter('球隊公告'),'link'):null,...(cards.length?cards:[txt('目前沒有公告')]));
@@ -1210,25 +1226,40 @@ async function afterTrainingWrite(success,panel,reload,done=()=>{}){
 async function readTrainingAdmin(){const [latest]=await Promise.all([api('admin'),reloadState()]);admin=latest}
 // 訓練登記（管理模式）：＋新增場次、批次開場次，每一場旁邊有點名、修改、停練
 function trainAdminPage(){
+ if(!manageMode()||!hasPerm('場次管理'))return sec('近期訓練',txt('沒有場次管理權限。','muted'));
  ensureAdminData();
  if(!admin||admin.limited)return sec('訓練場次',el('p',{class:'muted',role:'status',text:'正在載入場次…'}));
  return sessionManager({rows:true});
 }
 function trainAdminRows(upcoming,slotForm,batchForm,edit){
- const rows=upcoming.map(s=>{
-  const c=data.roster[s.id]?.counts,stopped=s.status==='取消';
-  const canCall=!stopped&&hasPerm('點名管理')&&data.sessions.some(x=>x.id===s.id);
-  return div('card train-row'+(stopped?' is-cancelled':''),
-   div('train-row-head',div('',el('strong',{text:s.date.slice(5)+'（'+weekDayName(s.date)+'）'+s.slot}),stopped?txt('停練','pill leave'):null),
-    el('button',{type:'button',class:'train-item-action','aria-label':'修改訓練：'+s.date+' '+s.slot,click:()=>slotForm.edit(edit(s))},
-     trainingItemLine(trainingContent(s).item||s.type||'訓練'),el('span',{class:'train-item-dots','aria-hidden':'true',text:'⋯'}))),
-   el('p',{class:'muted',text:[s.time,s.location].filter(Boolean).join('｜')+(stopped&&s.reason?'｜原因：'+s.reason:'')}),
-   !stopped&&c?el('p',{text:'出席 '+((c.attend||0)+(c.trial||0))+'、請假 '+(c.leave||0)+'、未回覆 '+(c.pending||0)}):null,
-   div('train-row-actions',
-    canCall?btn('點名',()=>{day=s.date;slot=s.id;showMemberPage('attendance-admin')},'primary'):null,
-    stopped?null:btn('停練',()=>slotForm.edit(edit(s,{stop:true})),'bad')));
- });
- return div('',div('session-share'),slotForm.node,batchForm.node,sec('近期場次（'+upcoming.length+'）',...(rows.length?rows:[txt('目前沒有近期場次','muted')])));
+ const all=upcoming.slice().sort((a,b)=>a.date.localeCompare(b.date)||(REG_ORDER[a.slot]??9)-(REG_ORDER[b.slot]??9));
+ const active=all.filter(s=>!sessionEnded(s)||s.status==='取消');
+ const selectFrom=active.length?active:all;
+ const dates=[...new Set(selectFrom.map(s=>s.date))];
+ if(!dates.includes(day))day=dates[0]||'';
+ const daySlots=selectFrom.filter(s=>s.date===day);
+ if(!daySlots.some(s=>s.id===slot))slot=daySlots[0]?.id||'';
+ const current=daySlots.find(s=>s.id===slot);
+ const kids=(data.ownKids||[]).slice();
+ if(kids.length&&!kids.some(k=>k.id===player))player=kids[0].id;
+ const root=div('registration-screen r31 r64-admin-registration');
+ const today=el('button',{type:'button',class:'r38-today nav-left',hidden:true,'aria-label':'回到今天',text:'回今天'});
+ const deadline=registrationDeadline(daySlots);
+ const header=div('registration-schedule-heading',el('span',{class:'r38-head-left'},el('h2',{text:'近期訓練'}),today),
+   deadline?el('span',{class:'deadline-note'+(deadline==='已截止'?' is-closed':''),text:deadline}):null);
+ const section=el('section',{class:'registration-schedule registration-block'},header,regKidSwitch(false,kids),regDateStrip(false,today,true,selectFrom),
+  current?regCarousel(selectFrom,true,{edit:s=>slotForm.edit(edit(s)),kids}):txt('目前沒有場次'),
+  regDayDots(daySlots));
+ const tools=current&&hasPerm('場次管理')?div('r64-training-tools',grid(2,
+  current.status!=='取消'&&hasPerm('點名管理')&&data.sessions.some(x=>x.id===current.id)?btn('點名',()=>showMemberPage('attendance-admin')):null,
+  current.status!=='取消'?btn('停練',()=>slotForm.edit(edit(current,{stop:true})),'bad'):null)):null;
+ const more=fold('批次新增與場次管理',batchForm.node,btn('查看全部場次',()=>openAdminCenter('場次管理'),'full'));
+ root.append(div('session-share'),section,slotForm.node);
+ const roster=current&&registrationRosterPeek(current);
+ if(roster)root.append(roster);
+ if(tools)root.append(tools);
+ root.append(more);
+ return root;
 }
 // 賽事行程（管理模式）：＋新增比賽，每場比賽「管理」打開名單、賽程、勝敗、狀態
 const eventsOpenGames=new Set();

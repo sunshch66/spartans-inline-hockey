@@ -30,7 +30,7 @@ let registrationReasonDraft=null;
 let registrationKids=[];
 let registrationQueue=Promise.resolve();
 let regNoteDraft=null;
-const regStripPosition={register:{left:0,day:''},roster:{left:0,day:''}};
+const regStripPosition={register:{left:0,day:''},roster:{left:0,day:''},staff:{left:0,day:''}};
 let regCal={open:false,month:'',sel:[],q:{},busy:{},sending:false,msg:null,note:'',key:''};
 let regCalTimer=0;
 let regCalSwipeAt=0;
@@ -183,8 +183,8 @@ function registrationSlotCards(sessions,showNames,saving) {
 }
 
 // 第三十九批：還沒截止寫「12/19 22:00 截止」，過了截止時間寫「已截止」
-function registrationDeadline(){
- if(!regSessionsForDay(day).length)return '';
+function registrationDeadline(sessions=regSessionsForDay(day)){
+ if(!sessions.length)return '';
  const t=new Date(day.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000;
  if(Date.now()>=t)return '已截止';
  return new Date(t).toLocaleString('zh-TW',{
@@ -202,11 +202,11 @@ function regDots(date){
  const ss=regSessionsForDay(date);
  return el('span',{class:'r34-marks r32-marks'+(ss.length>2?' n3':''),'aria-hidden':'true'},...regCalMarks(ss));
 }
-function regDateStrip(saving,today,readOnly=false){
- const ds=regDates();
- const position=regStripPosition[readOnly?'roster':'register'];
+function regDateStrip(saving,today,readOnly=false,staffSessions=null){
+ const ds=staffSessions?[...new Set(staffSessions.map(s=>s.date))]:regDates();
+ const position=regStripPosition[staffSessions?'staff':readOnly?'roster':'register'];
  const pick=date=>{
-  day=date;slot=regLiveForDay(date)[0]?.id||'';
+  day=date;slot=(staffSessions?staffSessions.find(s=>s.date===date):regLiveForDay(date)[0])?.id||'';
   if(!readOnly){regNoteDraft=null;regNoteReset()}
   render();
  };
@@ -220,7 +220,7 @@ function regDateStrip(saving,today,readOnly=false){
  const sync=()=>{
   position.left=strip.scrollLeft;
   if(today)today.hidden=strip.scrollLeft<40&&day===ds[0];
-  if(strip.scrollLeft>0&&strip.scrollWidth>strip.clientWidth&&strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-60)regLoadMore();
+  if(!staffSessions&&strip.scrollLeft>0&&strip.scrollWidth>strip.clientWidth&&strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-60)regLoadMore();
  };
  strip.addEventListener('scroll',sync,{passive:true});
  requestAnimationFrame(()=>{
@@ -233,10 +233,10 @@ function regDateStrip(saving,today,readOnly=false){
  });
  return div('r31-strip-wrap',strip);
 }
-function regKidSwitch(saving){
- if(data.bound.length<2)return null;
- return el('div',{class:'player-strip registration-kids r31-kids',role:'group','aria-label':'選擇要登記的孩子'},
-  ...data.bound.map(p=>el('button',{type:'button',class:p.id===player?'selected':'','aria-pressed':String(p.id===player),disabled:saving,text:p.name,
+function regKidSwitch(saving,kids=data.bound){
+ if(kids.length<2)return null;
+ return el('div',{class:'player-strip registration-kids r31-kids',role:'group','aria-label':'選擇孩子'},
+  ...kids.map(p=>el('button',{type:'button',class:p.id===player?'selected':'','aria-pressed':String(p.id===player),disabled:saving,text:p.name,
    click:()=>{if(p.id===player)return;player=p.id;regNoteDraft=null;registrationSave=null;regNoteReset();render()}})));
 }
 // ---- 送出（等後端逐筆確認才算存好）----
@@ -366,20 +366,24 @@ function regSlotTone(slot){
   default:return '';
  }
 }
-function regSlideCard(s,showNames,isCur){
+function regSlideCard(s,showNames,isCur,staff=null){
  const {item,note}=trainingContent(s);
  const w='日一二三四五六'[trainingWeekday(s.date)];
+ const itemLabel=item?trainingItemLine(item):s.type?txt(s.type,'training-item'):null;
+ const itemControl=staff?el('button',{type:'button',class:'r64-training-edit','aria-label':'修改訓練：'+s.date+' '+s.slot,click:()=>staff.edit(s)},
+  itemLabel||txt('訓練','training-item'),el('span',{class:'r64-training-dots','aria-hidden':'true',text:'⋯'})):itemLabel;
  const parts=[div('r36-head',
   el('span',{class:'r36-date'+(isTrainingHoliday(s.date)?' is-holiday':'')},s.date.slice(5)+'（'+w+'）'),
   el('strong',{class:'r36-slot'+regSlotTone(s.slot),text:s.slot||'訓練'}),
-  item?trainingItemLine(item):s.type?txt(s.type,'training-item'):null)];
+  itemControl)];
  if(s.status==='取消'){parts.push(stopSessionCard(s));return div('r36-card is-stopped'+(isCur?' is-current':''),...parts)}
  if(s.time)parts.push(registrationIconLine('🕒',s.time,'training-time'));
  if(s.location)parts.push(registrationIconLine('📍',s.location,'training-location'));
  if(note)parts.push(el('div',{class:'training-note training-icon-line r36-note'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),el('span',{text:note})));
- const kids=showNames?data.bound:data.bound.filter(k=>k.id===player);
- parts.push(div('r36-status',
+ const kids=staff?staff.kids:showNames?data.bound:data.bound.filter(k=>k.id===player);
+ if(kids.length)parts.push(div('r36-status',
   el('span',{class:'r36-kids'},...kids.map(k=>el('span',{class:'training-attendance'+(k.id===player?' is-me':'')},showNames?el('b',{class:'training-child',text:k.name}):null,registrationAttendance(s,k))))));
+ if(staff)return div('r36-card'+(isCur?' is-current':''),...parts);
  const c=regCan(s);
  if(c.record){
   const k=s.id+'|'+player,shown=regCalShown(s),busy=regCal.busy[k]||regCal.q[k]?.status,stale=!!window.spartansStale;
@@ -395,23 +399,22 @@ function regSlideCard(s,showNames,isCur){
  }else parts.push(el('p',{class:'r36-hint',text:'這個孩子不能登記這個場次'}));
  return div('r36-card'+(isCur?' is-current':''),...parts);
 }
-function regCarousel(all,showNames){
+function regCarousel(all,showNames,staff=null){
  const idx=Math.max(0,all.findIndex(s=>s.id===slot));
  const track=el('div',{class:'r36-track',role:'group','aria-label':'場次卡片（左右滑動換場）'},
-  ...all.map((s,i)=>div('r36-slide',regSlideCard(s,showNames,i===idx))));
+  ...all.map((s,i)=>div('r36-slide',regSlideCard(s,showNames,i===idx,staff))));
  let t=0;
  track.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{
   if(!track.isConnected||!track.clientWidth)return;
   const i=Math.round(track.scrollLeft/track.clientWidth),s=all[i];
-  if(i>=all.length-2)regLoadMore();
+  if(!staff&&i>=all.length-2)regLoadMore();
   if(s&&s.id!==slot){slot=s.id;day=s.date;render()}
  },140)},{passive:true});
  requestAnimationFrame(()=>{if(track.isConnected&&track.clientWidth)track.scrollLeft=idx*track.clientWidth});
  return track;
 }
 // 卡片下方小點：這天第幾場
-function regDayDots(){
- const ss=regLiveForDay(day);
+function regDayDots(ss=regLiveForDay(day)){
  if(ss.length<2)return null;
  return el('div',{class:'r36-dots',role:'group','aria-label':'這天的場次'},...ss.map(s=>el('button',{type:'button',class:'r36-dot'+regSlotTone(s.slot)+(s.id===slot?' is-on':''),'aria-label':s.slot,'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}})));
 }
