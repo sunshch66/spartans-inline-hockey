@@ -7,6 +7,7 @@ function receiptMonths(items,key){
 function receiptCard(r){
  return div('card',el('strong',{text:r.status==='已作廢'?'收款確認單（已作廢）':'收款確認單'}),
   el('p',{class:'muted',text:'收款日：'+feeReceiptDateLabel(r.paidAt)+'｜'+r.method+'｜'+r.id}),
+  typeof r.collectorName==='string'&&r.collectorName.trim()?el('p',{class:'muted',text:'收款確認：'+r.collectorName.trim()}):null,
   ...r.items.map(x=>div('fee-line',div('',el('strong',{text:x.item}),el('div',{class:'muted',text:[x.player,'費用歸屬：'+feeServiceLabel(x.period)].filter(Boolean).join('｜')})),feeMoneyTag(x.amount))),
   div('fee-line',el('strong',{text:'可查看明細合計'}),feeMoneyTag(r.total)));
 }
