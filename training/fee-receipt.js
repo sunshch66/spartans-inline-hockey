@@ -12,7 +12,7 @@ function receiptCard(r){
 }
 function receiptDialog(title,body){
  const pop=el('dialog',{'aria-label':title,class:'receipt-dialog'});
- const close=btn('關閉',()=>{if(pop.dataset.pending!=='true')pop.close()});
+ const close=btn('關閉',()=>{if(pop.dataset.pending!=='true')pop.close()},'receipt-close');
  pop.append(el('h2',{text:title}),body,close);pop.addEventListener('close',()=>pop.remove(),{once:true});
  document.body.append(pop);pop.showModal();return pop;
 }
@@ -26,12 +26,14 @@ function receiptMemberArea(){
  }).catch(()=>{box.replaceChildren(el('p',{class:'muted',text:'收款確認單暫時無法載入。'}),btn('重試',load))})};
  load();return fold('已繳紀錄｜收款確認單',box);
 }
+function receiptEligibleCharges(charges){return charges.filter(c=>c.status==='未繳'&&Number.isSafeInteger(c.amount)&&c.amount>0)}
 function receiptConfirmForm(charges,seed=''){
- const eligible=charges.filter(c=>c.status==='未繳'&&Number.isSafeInteger(c.amount)&&c.amount>0);
- const selected=new Set(seed?[seed]:[]);
+ const eligible=receiptEligibleCharges(charges);
+ if(!eligible.length){msg('目前沒有可確認的款項。');return}
+ const selected=new Set(eligible.some(c=>c.id===seed)?[seed]:[]);
  let retry=null,pending=false;
  const content=div('receipt-form');
- const sum=el('strong');
+ const sum=el('strong',{class:'receipt-total'});
  const status=el('p',{role:'status',class:'muted'});
  const method=el('select',{'aria-label':'付款方式'},el('option',{value:'現金',text:'現金'}),el('option',{value:'轉帳',text:'轉帳'}));
  const chosen=()=>eligible.filter(c=>selected.has(c.id));

@@ -87,11 +87,12 @@ function feeOverviewPage(){
  const month=todayTaipei().slice(0,7);
  const paidMonth=live.filter(c=>c.status==='已繳'&&String(c.paidAt).startsWith(month));
  const pending=live.filter(feeTbd).length;
+ const hasReceiptItems=feeData.receiptV1&&receiptEligibleCharges(all).length>0;
  const box=(v,l)=>div('card center stat-box',txt(v,'big fee-big'),el('div',{class:'stat-label',text:l}));
  const summary=sec('收費總覽',div('stat-row',box(feeMoney(feeSum(unpaid)),'未繳金額'),box(String(unpaid.length),'未繳筆數'),box(feeMoney(feeSum(paidMonth)),'本月已收')),
   pending?el('p',{class:'hint',text:pending+' 筆報名費金額還沒定：到「報名管理」把組別報名費填好，會自動補上；或在下方那筆填好收到的金額直接勾已付。'}):null,
   el('p',{class:'muted',text:'家長在 App「我的費用」就看得到每筆費用，不另外用 LINE 推播。'}),
-  btn('匯出 Excel',()=>feeExport(),'full'),feeData.receiptV1?btn('確認收款（可選多筆）',()=>receiptConfirmForm(all),'good'):null,feeData.receiptV1?receiptAdminArea():null);
+  btn('匯出 Excel',()=>feeExport(),'full'),feeData.receiptV1?(hasReceiptItems?btn('確認收款（可選多筆）',()=>receiptConfirmForm(all),'good'):el('p',{class:'muted receipt-empty',role:'status',text:pending?'目前沒有可確認的款項，請先補上未定金額。':'目前沒有可確認的款項。'})):null,feeData.receiptV1?receiptAdminArea():null);
  const add=formSlot('新增其他費用（可勾多位球員）',feeAddForm);
  const filters=grid(3,...[['未繳','未繳'],['已繳','已繳'],['全部','全部（含作廢）']].map(([k,t])=>el('button',{type:'button',class:feeFilter===k?'selected':'','aria-pressed':String(feeFilter===k),text:t,click:()=>{feeFilter=k;render()}})));
  const who=el('select',{'aria-label':'選擇球員',change:e=>{feePlayer=e.target.value;render()}},el('option',{value:'',text:'全部球員'}),...feeSortedPlayers(true).filter(p=>all.some(c=>c.playerId===p.id)).map(p=>el('option',{value:p.id,text:feePlayerName(p.id)})));
