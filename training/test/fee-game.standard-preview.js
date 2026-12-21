@@ -154,7 +154,11 @@ function feePlanStandardPlaceholder(rates,category,method){
  return Number.isFinite(amount)&&amount>=0?'標準 $'+amount.toLocaleString('zh-TW')+'／'+unit:'標準金額未設定';
 }
 function feePlansPage(){
- if(IS_TEST)return typeof feeCycleStagePanel==='function'?feeCycleStagePanel():sec('繳費方式',txt('測試畫面未載入，請重新整理。','muted'));
+ if(IS_TEST){
+  const current=typeof feeCycleStagePanel==='function'?feeCycleStagePanel():sec('繳費方式',txt('測試畫面未載入，請重新整理。','muted'));
+  if(parentView()||previewAs()||!hasPerm('收費管理'))return current;
+  return div('',feeStandardPreviewPanel(),current);
+ }
  const r=feeData.rates,std='標準：場地費 季繳 '+feeMoney(r['場地費季繳']||null)+'、次繳 '+feeMoney(r['場地費次繳']||null)+'；訓練費 月繳 '+feeMoney(r['訓練費月繳']||null)+'、次繳 '+feeMoney(r['訓練費次繳']||null)+'、大學生月繳 '+feeMoney(r['訓練費大學生月繳']||null)+'。';
  const plans=new Map(feeData.plans.map(x=>[x.playerId,x]));
  const changes=new Map();
@@ -640,4 +644,19 @@ function cupResultBox(g,all){
  return [el('p',{class:'muted',text:'比完一場就按贏的那隊；比分可以不填。後面寫「D組勝」「C組敗」的場次會自動換成真正的隊伍，家長打開賽事行程就是最新的。'}),
   div('cup-rows',...(list.length?list.map(row):[el('p',{class:'muted',text:'還沒有賽程。'})])),
   divs.size?btn(cupResultAll?'只看我們這組':'看全部組別',()=>{cupResultAll=!cupResultAll;render()},'full'):null];
+}
+
+// Only used in the isolated entry. No save buttons, API calls, or live player data.
+function feeStandardPreviewPanel(){
+ const rates={'場地費次繳':150,'場地費季繳':900,'訓練費次繳':200,'訓練費月繳':1600,'訓練費大學生月繳':1200};
+ const grid=div('fee-plan-grid');
+ for(const [category,methods] of [['場地費',FEE_VENUE],['訓練費',FEE_TRAIN]]){
+  const select=el('select',{'aria-label':'示範'+category},...methods.map(m=>el('option',{value:m,text:m})));
+  select.value='次繳';
+  const input=el('input',{type:'number',inputmode:'numeric',min:'0',step:'1','aria-label':'示範'+category+'自訂金額'});
+  const sync=()=>{input.placeholder=feePlanStandardPlaceholder(rates,category,select.value);};
+  select.addEventListener('change',sync);sync();
+  grid.append(el('label',{},category,select),el('label',{},'自訂金額',input));
+ }
+ return sec('標準金額顯示｜隔離預覽',el('p',{class:'muted',text:'以下是示範金額。可切換繳法或輸入自訂金額試看，不會儲存或入帳。'}),div('fee-plan-row',grid));
 }
