@@ -227,3 +227,12 @@ body.home-page > main,body:not(.home-page) > main{padding-top:var(--space-md)}
 .b40-bind .b40-wait{font-weight:700}
 .b40-app label{margin-top:6px}
 .b40-app select{margin:4px 0 0}
+
+/* Stage together with the real server-scoped feature, not separately. */
+.registration-kid-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.registration-kid-actions .registration-kids{min-width:0;flex:1}
+.registration-kid-actions .reg-withdraw{flex-shrink:0;margin-left:auto;white-space:nowrap;min-height:40px}
+
+.r36-assignment{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:.82rem;color:var(--muted,#667085)}.r36-assignment .r36-for{font-size:inherit;margin:0}.r36-assignment-coach{margin-inline-start:auto;text-align:end;overflow-wrap:anywhere}.coach-edit-body{display:grid;gap:8px}
+
+.family-quick-panel{margin-block:0 12px}.family-quick-body{display:grid;gap:8px}.family-quick-panel h2{font-size:1.05rem;margin:0 0 8px}

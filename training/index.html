@@ -189,7 +189,7 @@ body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-templa
 .history58-meta{margin:0 0 8px;color:var(--overview-muted,#aabbaf)}
 .history58-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
 .history58-actions button{min-height:44px}
-</style><link rel="stylesheet" href="home-overview.css?v=43"><link rel="stylesheet" href="fee-game.css?v=9"><link rel="stylesheet" href="reg31.css?v=15"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="training-registration.js?v=36"></script><script src="training-roster.js?v=24"></script><script src="fee-game.js?v=13"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=4"></script><script src="role-perm.js?v=4"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=43"><link rel="stylesheet" href="fee-game.css?v=9"><link rel="stylesheet" href="reg31.css?v=20261221-66"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="family-quick.js?v=20261221-66"></script><script src="session-coach.js?v=20261221-66"></script><script src="training-registration.js?v=20261221-66"></script><script src="training-roster.js?v=24"></script><script src="fee-game.js?v=13"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=4"></script><script src="role-perm.js?v=4"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -305,7 +305,13 @@ $('header-week').addEventListener('click',()=>{if(canOpenWeek())showMemberPage('
 function manageMode(d=data){return !!(d&&d.admin&&!d.parentView&&!previewAs())}
 let headerAddReady=null;
 function quickAddSpec(d=data,page=view,section=module,hub=adminHub){
- if(!d||d.parentView)return null;
+ if(!d)return null;
+ if(d.parentView){
+  if(page==='announcements'&&familyQuickCan('announcement',null,d))return {label:'新增公告',action:()=>familyQuickOpen('announcement')};
+  if(page==='register'&&familyQuickCan('training',null,d))return {label:'新增場次',action:()=>familyQuickOpen('training')};
+  if(page==='events'&&familyQuickCan('tournament',null,d))return {label:'新增盃賽',action:()=>familyQuickOpen('tournament')};
+  return null;
+ }
  if(page==='announcements'&&hasPerm('球隊公告',d))return {label:'新增公告',action:()=>openAnnouncementIntent(null)};
  if(page==='admin'&&!hub&&section==='球隊公告'&&hasPerm('球隊公告',d))return {label:'新增公告',action:headerAddReady};
  if(manageMode(d)&&hasPerm('場次管理',d)&&(page==='train-admin'||(page==='admin'&&!hub&&section==='場次管理')))return {label:'新增場次',action:headerAddReady};
@@ -640,7 +646,8 @@ function pickAnnouncementEditRow(a,item){
  return found.length===1?found[0]:null;
 }
 async function openAnnouncementIntent(item){
- if(data?.parentView||!hasPerm('球隊公告'))return;
+ if(data?.parentView)return familyQuickOpen('announcement',item);
+ if(!hasPerm('球隊公告'))return;
  const model=data;
  annDraft=null;
  const info=await openAdminCenter('球隊公告');
@@ -672,7 +679,7 @@ function announcementsPage(announcements=data.announcements){
   let arrow=null;
   const toggle=()=>{const closed=box.classList.toggle('folded');head.setAttribute('aria-expanded',String(!closed));if(arrow){arrow.setAttribute('aria-expanded',String(!closed));arrow.setAttribute('aria-label',closed?'展開公告':'收合公告')}};
   const head=el('button',{type:'button',class:'ann-head','aria-expanded':'true',click:toggle},el('span',{class:'ann-title'},x.important?txt('重要','news-tag'):null,annTitle(x)));
-  const menu=canQuickEdit||(ownRows&&pickAnnouncementEditRow(ownRows,x))?el('button',{type:'button',class:'ann-direct-edit','aria-label':'修改公告：'+x.title,text:'⋯',click:()=>openAnnouncementIntent(x)}):null;
+  const menu=(announcements===data.announcements&&familyQuickCan('announcement',x))||canQuickEdit||(ownRows&&pickAnnouncementEditRow(ownRows,x))?el('button',{type:'button',class:'ann-direct-edit','aria-label':'修改公告：'+x.title,text:'⋯',click:()=>openAnnouncementIntent(x)}):null;
   const title=el('h3',{class:'ann-heading'},head);
   if(menu){
    arrow=el('button',{type:'button',class:'ann-fold-end','aria-label':'收合公告','aria-expanded':'true',click:toggle});
@@ -696,7 +703,14 @@ function eventSignupText(c){
 }
 function eventsPage(games=data.sessions.filter(s=>s.type==='比賽')){
  // 第三十九批：賽事行程先顯示建置中（管理模式的管理員照常管理比賽）
- if(!manageMode())return sec('賽事行程',el('p',{class:'muted',text:'建置中'}));
+ if(!manageMode()){
+  if(!familyQuickCan('tournament',null))return sec('賽事行程',el('p',{class:'muted',text:'建置中'}));
+  const games=(data.courses||[]).filter(c=>c.type==='比賽'&&familyQuickCan('tournament',c));
+  return sec('賽事行程',...games.map(c=>div('card ann-card',div('ann-card-heading-wrap',
+   el('h3',{text:c.name}),btn('⋯',()=>familyQuickOpen('tournament',c),'ann-direct-edit')),
+   el('p',{text:[c.date,c.location].filter(Boolean).join('・')}))),
+   games.length?null:txt('沒有可從家長模式修改的盃賽','muted'));
+ }
  // 訓練場次裡的比賽＋課程報名裡的比賽，一起依日期排
  // 第二十七批：管理模式的管理員在賽事行程直接新增、管理比賽（課程、活動仍在管理中心的報名管理）
  const manageGames=manageMode()&&hasPerm('課程報名');
@@ -1338,7 +1352,7 @@ function sessionManager(opts={}){
    await api('deleteSession',{id:s.id});
    await afterTrainingWrite('已刪除場次',remove.closest('section'),readTrainingAdmin,()=>slotForm.close());
   }),'full delete-session'):null;
-  return sec(title,s?.status==='取消'?stopNoticeBox(s):null,...Object.values(f).map(x=>x.node),save,remove);
+  return sec(title,s?.status==='取消'?stopNoticeBox(s):null,...Object.values(f).map(x=>x.node),!stop&&s?sessionCoachEditor(s):null,save,remove);
  };
  const headerOnly=quickAddSpec()?.label==='新增場次';
  const slotForm=formSlot('新增場次',()=>edit(),{headerOnly});
