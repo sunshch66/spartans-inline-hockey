@@ -56,5 +56,6 @@ function feeCycleStagePanel(){
  queueMicrotask(()=>{if(body.isConnected)load()});
  return sec('排定下期繳費方案',el('p',{class:'hint',text:'隔離測試｜只使用假球員，不會寫入正式帳款或確認單。'}),
   el('p',{class:'muted',text:'訓練費從下個月、場地費從下個曆季開始。本期繳法、帳款及確認單不變。'}),
+  typeof feePeriodStageExample==='function'?fold('查看跨年分帳示範',feePeriodStageExample()):null,
   el('label',{},'示範球員',who),status,body);
 }
