@@ -1,8 +1,16 @@
 'use strict';
 function receiptMonthKey(x){return feeReceiptMonth(x)}
+function receiptOrderTime(raw){
+ const day=feeReceiptDay(raw);if(!day)return -Infinity;
+ const text=String(raw??'').trim();
+ const zoned=/T.+(?:Z|[+-]\d{2}:\d{2})$/i.test(text);
+ const local=text.match(/[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/)?.[1]||'00:00:00';
+ const ms=Date.parse(zoned?text:day.replaceAll('/','-')+'T'+local+'+08:00');
+ return Number.isFinite(ms)?ms:-Infinity;
+}
 function receiptMonths(items,key){
  const out=new Map();for(const x of items){const m=receiptMonthKey(key(x));if(!out.has(m))out.set(m,[]);out.get(m).push(x)}
- return [...out].sort(([a],[b])=>b.localeCompare(a));
+ return [...out].sort(([a],[b])=>a==='日期未記錄'?1:b==='日期未記錄'?-1:b.localeCompare(a)).map(([m,rows])=>[m,rows.sort((a,b)=>{const diff=receiptOrderTime(key(b))-receiptOrderTime(key(a));return Number.isNaN(diff)?0:diff})]);
 }
 function receiptCard(r){
  return div('card',el('strong',{text:r.status==='已作廢'?'收款確認單（已作廢）':'收款確認單'}),
@@ -23,7 +31,7 @@ function receiptMemberArea(){
  const load=()=>{api('feeReceiptList').then(d=>{
   const all=Array.isArray(d.receipts)?d.receipts:[];
   box.replaceChildren(...(all.length?receiptMonths(all,r=>r.paidAt).map(([m,rs])=>fold((m==='日期未記錄'?m:feeServicePeriod(m).group+' 實收')+'｜收款確認單（'+rs.length+' 張）',
-   ...rs.slice().sort((a,b)=>String(b.paidAt).localeCompare(String(a.paidAt))).map(r=>div('fee-line',el('span',{text:feeReceiptDateLabel(r.paidAt)+'｜'+r.method+'｜'+(r.status==='已作廢'?'已作廢':feeMoney(r.total))}),receiptViewButton(r))))):[el('p',{class:'muted',text:'目前沒有收款確認單；舊繳費紀錄仍可查看。'})]));
+   ...rs.map(r=>div('fee-line',el('span',{text:feeReceiptDateLabel(r.paidAt)+'｜'+r.method+'｜'+(r.status==='已作廢'?'已作廢':feeMoney(r.total))}),receiptViewButton(r))))):[el('p',{class:'muted',text:'目前沒有收款確認單；舊繳費紀錄仍可查看。'})]));
  }).catch(()=>{box.replaceChildren(el('p',{class:'muted',text:'收款確認單暫時無法載入。'}),btn('重試',load))})};
  load();return fold('已繳紀錄｜收款確認單',box);
 }
