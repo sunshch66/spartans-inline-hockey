@@ -350,20 +350,24 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='77-qa';
+const TEST_BUILD='86-qa';
+function newerQaBuild(next,current){const parse=x=>{const m=/^(\d+)-qa$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
  try{
   const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});
   const v=String((await r.json()).build||'');
-  if(!v||v===TEST_BUILD)return false;
-  const k='spartans-build-reload-'+v;
+  // Never reload a newer page because the cached version marker is older.
+  if(!newerQaBuild(v,TEST_BUILD)||busy||(data&&typeof regSaving==='function'&&regSaving()))return false;
+  const k='spartans-build-reload:'+LIFF_ID+':'+v;
   if(sessionStorage.getItem(k))return false;
   sessionStorage.setItem(k,'1');
-  const u=new URL(location.pathname,location.origin);
-  const route=new URLSearchParams(location.search).get('view');
-  if(route)u.searchParams.set('view',route);
+  const u=new URL(location.pathname,location.origin),q=new URLSearchParams(location.search);
+  // Preserve only known UI/test options, never LINE authorization parameters.
+  for(const name of ['view','public','perf','feeParity']){
+   const value=q.get(name);if(value!==null)u.searchParams.set(name,value);
+  }
   u.searchParams.set('b',v);
   location.replace(u.href);
   return true;
