@@ -190,7 +190,7 @@ body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-templa
 .history58-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
 .history58-actions button{min-height:44px}
 .external-role-badge{background:#e9f1ed;color:#304d3d}
-</style><link rel="stylesheet" href="home-overview.css?v=43"><link rel="stylesheet" href="fee-game.css?v=9"><link rel="stylesheet" href="reg31.css?v=20261221-1"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="family-quick.js?v=1"></script><script src="session-coach.js?v=1"></script><script src="training-registration.js?v=69-stg"></script><script src="training-roster.js?v=24"></script><script src="fee-game.standard-preview.js?v=78-qa-settlement"></script><script src="fee-period-display.js?v=1"></script><script defer src="fee-receipt.js?v=76-qa-collector"></script><script src="fee-plan-cycle.js?v=7-perf"></script><script defer src="attendance-billing-qa.js?v=70-qa"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=5-scoped"></script><script src="role-perm.js?v=4"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=43"><link rel="stylesheet" href="fee-game.css?v=9"><link rel="stylesheet" href="reg31.css?v=20261221-1"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="family-quick.js?v=1"></script><script src="session-coach.js?v=1"></script><script src="training-registration.js?v=80-qa-dedup"></script><script src="training-roster.js?v=24"></script><script src="fee-game.standard-preview.js?v=78-qa-settlement"></script><script src="fee-period-display.js?v=1"></script><script defer src="fee-receipt.js?v=76-qa-collector"></script><script src="fee-plan-cycle.js?v=7-perf"></script><script defer src="attendance-billing-qa.js?v=70-qa"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=5-scoped"></script><script src="role-perm.js?v=4"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=true;
@@ -221,7 +221,7 @@ function markBusy(b){const kids=[...b.childNodes],was=b.disabled,w=b.style.minWi
 const API_TIMEOUT_MS=45000;
 let roleRequestEpoch=0;
 function roleRequestScope(){return roleRequestEpoch+'|'+stateCacheKey}
-const ROLE_SCOPED_READS=new Set(['feeAdmin','feeMine','feeReceiptList','admin','state']);
+const ROLE_SCOPED_READS=new Set(['feeAdmin','feeMine','feeReceiptList','admin','state','regRange','myHistory','sessionCoachGet','weekOverview','matchBoard','courseRoster','mustangSettlementPreview','withdrawTrainingRsvpCheck','familyLookup','quota','previewNotice']);
 function roleScopeError(){const e=Error('身分已切換，請重新開啟此頁');e.name='RoleScopeChanged';return e}
 // Opt-in isolated performance metrics. Only timings/action labels in page memory; no tokens or data.
 const qaPerfEnabled=IS_TEST&&new URLSearchParams(location.search).get('perf')==='1';
@@ -241,11 +241,27 @@ function qaPerfStats(samples){
  const at=q=>ok.length?ok[Math.ceil(q*ok.length)-1]:null;
  return {action,count:list.length,failed:list.length-ok.length,p50:at(.5),p90:at(.9),max:ok.at(-1)??null};});
 }
-async function api(action,p={},opt={}){
+async function apiMeasured(action,p={},opt={}){
  if(!qaPerfEnabled)return apiUnmeasured(action,p,opt);
  const start=qaPerfNow();let success=false;
  try{const data=await apiUnmeasured(action,p,opt);success=true;return data}
  finally{qaPerfAdd(action,qaPerfNow()-start,success)}
+}
+// One in-flight mutation per identical payload and current role; never suppress a later deliberate action.
+const IN_FLIGHT_MUTATIONS=new Set(['registerMany','register','withdrawTrainingRsvp','attendanceSave','feeReceiptConfirm','feeReceiptVoid','feePay','feeAdd','feeEdit','feePlans','feeRates','gameSave','gameRegister','gameMatchReply','gameReview','gameAssign','gameMatches','gameResult','gameCancel','bindApply','bindApprove','bindReturn','unbind','saveSession','batchSessions','deleteSession','announcement','hideAnnouncement','showAnnouncement','saveSessionNote','sessionCoachSet','familyQuickSave']);
+const inFlightMutations=new Map();
+function mutationKeyValue(v){
+ if(Array.isArray(v))return v.map(mutationKeyValue);
+ if(v&&Object.getPrototypeOf(v)===Object.prototype)return Object.fromEntries(Object.keys(v).sort().map(k=>[k,mutationKeyValue(v[k])]));
+ return v;
+}
+function api(action,p={},opt={}){
+ if(!IN_FLIGHT_MUTATIONS.has(action)||(action==='batchSessions'&&p.preview))return apiMeasured(action,p,opt);
+ const key=JSON.stringify([roleRequestScope(),action,mutationKeyValue(p)]);
+ if(inFlightMutations.has(key))return inFlightMutations.get(key);
+ const pending=apiMeasured(action,p,opt).finally(()=>{if(inFlightMutations.get(key)===pending)inFlightMutations.delete(key)});
+ inFlightMutations.set(key,pending);
+ return pending;
 }
 async function apiUnmeasured(action,p={},opt={}){const scope=roleRequestScope(),cacheKey=stateCacheKey;apiCount++;if(busy)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');
  const ctl=typeof AbortController==='function'?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),API_TIMEOUT_MS):0;let res;
@@ -2008,6 +2024,7 @@ async function init(){
 // 測試身分：用 STG 的假帳號看各身分的真實畫面（資料都是測試資料）
 const PREVIEW_IDS=['正式球員（家長）','合訓球員','一般球員','訪客','領隊','教練','財務'];
 async function switchParentView(on){
+ if(data&&typeof regSaving==='function'&&regSaving()){msg('訓練登記處理中，儲存完成後再切換身分。');return;}
  if(!data?.canParentView||previewAs()||on===!!data.parentView)return;
  await run(async()=>{
   const oldKey=stateCacheKey,oldMode=localStorage.getItem(PARENT_VIEW_KEY);
@@ -2038,6 +2055,7 @@ function previewBanner(){
   btn('換身分',()=>openIdentityPicker()),btn('回到管理員',()=>switchPreview('')));
 }
 async function switchPreview(who){
+ if(data&&typeof regSaving==='function'&&regSaving()){msg('訓練登記處理中，儲存完成後再切換身分。');return;}
  roleRequestEpoch++;
  try{if(who)sessionStorage.setItem(PREVIEW_KEY,who);else sessionStorage.removeItem(PREVIEW_KEY)}catch{}
  $('identity-dialog')?.close();
