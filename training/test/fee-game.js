@@ -88,7 +88,7 @@ function feeAdminPanel(){
  feeEnter();
  if(!feeData){return sec('收費管理',el('p',{class:'muted',role:'status',text:'正在載入收費資料…'}))}
  if(feeData.error)return sec('收費管理',el('p',{class:'warn',text:feeData.error}),btn('重新載入',()=>{feeData=null;feeStale=true;render()}));
- const tabs=grid(3,...['收費總覽','繳費方式','收費標準'].map(t=>el('button',{type:'button',class:feeTab===t?'selected':'','aria-pressed':String(feeTab===t),text:t,click:()=>{feeTab=t;render()}})));
+ const tabs=grid(3,...['收費總覽','繳費方式','收費標準'].map(t=>el('button',{type:'button',class:feeTab===t?'selected':'','aria-pressed':String(feeTab===t),text:t,click:async()=>{if(feeTab!==t&&feePlanDirty&&feeTab==='繳費方式'&&!(await askConfirm('繳費方式還沒儲存，確定要離開嗎？',{ok:'離開',cancel:'留下'})))return;feePlanDirty=false;feeTab=t;render()}})));
  tabs.classList.add('fee-tabs');
  const warn=feeData.sync?.warning?el('p',{class:'warn',text:feeData.sync.warning}):null;
  const body=feeTab==='繳費方式'?feePlansPage():feeTab==='收費標準'?feeRatesPage():feeOverviewPage();
@@ -127,13 +127,13 @@ function feeChargeRow(c){
   return div('fee-fill',amt.node,div('fee-actions',btn('存金額',()=>run(async()=>{if(amt.get()==='')throw Error('請先填金額');await api('feeEdit',{id:c.id,amount:amt.get(),note:String(c.note||'').replace(/金額待定；?/,'')});msg('已填好金額');await reloadAfterFeeWrite()})),btn('已付（現金）',()=>paidWith('現金'),'good'),btn('已付（轉帳）',()=>paidWith('轉帳'),'good')))};
  const actions=feeData?.receiptV1&&c.status==='未繳' ? (Number.isSafeInteger(c.amount)&&c.amount>0 ? div('fee-actions',btn('確認收款',()=>receiptConfirmForm(feeData.charges,c.id),'good')) : null) : c.status==='未繳'&&c.amount===null?fillAmount()
   :c.status==='未繳'?div('fee-actions',btn('已付（現金）',()=>pay('現金'),'good'),btn('已付（轉帳）',()=>pay('轉帳'),'good'))
-  :c.status==='已繳'?div('fee-actions',btn('改回未繳',()=>run(async()=>{if(!confirm('把「'+c.item+'」改回未繳？'))return;await api('feePay',{id:c.id,paid:false});msg('已改回未繳');await reloadAfterFeeWrite()})))
+  :c.status==='已繳'?div('fee-actions',btn('改回未繳',()=>run(async()=>{if(!await askConfirm('把「'+c.item+'」改回未繳？'))return;await api('feePay',{id:c.id,paid:false});msg('已改回未繳');await reloadAfterFeeWrite()})))
   :div('fee-actions',btn('恢復這筆費用',()=>run(async()=>{await api('feeEdit',{id:c.id,void:false});msg('已恢復');await reloadAfterFeeWrite()})));
  const edit=c.status==='未繳'?(()=>{
   const amount=feeInput('金額',c.amount??'','number',{inputmode:'numeric',min:'0',step:'1'}),note=feeInput('備註',c.note||'');
   return fold('改金額、備註或作廢',amount.node,note.node,
    btn('儲存修改',()=>run(async()=>{await api('feeEdit',{id:c.id,amount:amount.get(),note:note.get()});msg('已修改');await reloadAfterFeeWrite()}),'primary full'),
-   btn('作廢這筆費用',()=>run(async()=>{if(!confirm('作廢「'+c.player+' '+c.item+'」？作廢後家長看不到這筆。'))return;await api('feeEdit',{id:c.id,void:true});msg('已作廢');await reloadAfterFeeWrite()}),'full danger'));
+   btn('作廢這筆費用',()=>run(async()=>{if(!await askConfirm('作廢「'+c.player+' '+c.item+'」？作廢後家長看不到這筆。'))return;await api('feeEdit',{id:c.id,void:true});msg('已作廢');await reloadAfterFeeWrite()}),'full danger'));
  })():null;
  return div('fee-row'+(c.status==='作廢'?' fee-void':''),
   div('fee-line',div('fee-item',el('span',{text:c.item}),el('small',{class:'muted',text:meta})),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(c.amount)}),feeChargePill(c))),
@@ -170,6 +170,8 @@ function feePlanStandardPlaceholder(rates,category,method){
  const amount=typeof raw==='number'||(typeof raw==='string'&&raw.trim())?Number(raw):NaN;
  return Number.isFinite(amount)&&amount>=0?'標準 $'+amount.toLocaleString('zh-TW')+'／'+unit:'標準金額未設定';
 }
+// 第四十四批：繳費方式改了還沒儲存就離開要提醒
+let feePlanDirty=false;
 function feePlansPage(){
  if(feeData?.feePlanHistoryV1===true)return feeHistoryPlanPanel();
  // Do not let a candidate frontend on an old backend enter the immediate-charge path.
@@ -327,7 +329,7 @@ function gameCard(g){
  const regs=feeData.regs.filter(r=>r.gameId===g.id);
  const count=(gid,s)=>regs.filter(r=>r.groupId===gid&&r.status===s).length;
  const pending=regs.filter(r=>r.status==='待審核'),ok=regs.filter(r=>r.status==='已核准'),other=regs.filter(r=>!['待審核','已核准'].includes(r.status));
- const review=(r,decision,q)=>run(async()=>{if(q&&!confirm(q))return;const out=await api('gameReview',{id:r.id,decision});msg(out?.warning||(r.player+' '+r.group+'：'+decision));await feeReload()});
+ const review=(r,decision,q)=>run(async()=>{if(q&&!await askConfirm(q))return;const out=await api('gameReview',{id:r.id,decision});msg(out?.warning||(r.player+' '+r.group+'：'+decision));await feeReload()});
  const regRow=(r,actions)=>div('game-reg',div('fee-item',el('span',{text:r.player+'｜'+(isAct?(r.status==='不參加'?'不參加':'參加 '+(r.count||1)+' 人'):r.group)}),el('small',{class:'muted',text:[r.lineId?'LINE ID '+r.lineId:'',r.byName?'報名人 '+r.byName:'',String(r.time).slice(5,16),r.note].filter(Boolean).join('｜')})),isAct?null:feeStatusPill(r.status),actions?div('fee-actions',...actions):null);
  const meta=[g.schedule?.length?'':g.date,g.schedule?.length?'':g.location,g.deadline?'報名截止 '+g.deadline:'',g.cap!==null&&g.cap!==undefined?'名額 '+g.cap+'（已報 '+g.taken+'）':''].filter(Boolean).join('｜');
  const people=ok.reduce((n,r)=>n+(r.count||1),0);
@@ -483,7 +485,7 @@ function gameMineBody(d){
   const regs=d.regs.filter(r=>r.gameId===g.id);
   const meta=[g.schedule?.length?'':g.date,g.schedule?.length?'':g.location,g.deadline?'報名截止 '+g.deadline:'',g.cap!==null&&g.cap!==undefined?'名額 '+g.cap+'（剩 '+Math.max(0,g.cap-g.taken)+'）':''].filter(Boolean).join('｜');
   const regMine=regs.filter(r=>r.status!=='已取消').map(r=>div('game-reg',div('fee-item',el('span',{text:r.player+'｜'+(isAct?(r.status==='不參加'?'不參加':'參加 '+(r.count||1)+' 人'):r.group)}),!isAct&&g.mode==='管理員指定'?el('small',{class:'muted',text:'比賽費 '+feeMoney(g.groups.find(x=>x.id===r.groupId)?.fee)}):null),isAct?null:feeStatusPill(r.status),
-   (r.status==='待審核'&&g.mode!=='管理員指定'||(isAct&&g.open))?div('fee-actions',btn('取消報名',()=>run(async()=>{if(!confirm('取消「'+r.player+'」的報名？'))return;await api('gameCancel',{id:r.id});msg('已取消報名');await reload()}))):null));
+   (r.status==='待審核'&&g.mode!=='管理員指定'||(isAct&&g.open))?div('fee-actions',btn('取消報名',()=>run(async()=>{if(!await askConfirm('取消「'+r.player+'」的報名？'))return;await api('gameCancel',{id:r.id});msg('已取消報名');await reload()}))):null));
   const can=g.open&&ps.length;
   const state=g.open?(g.cap!==null&&g.cap!==undefined&&g.taken>=g.cap?'已額滿':'報名中'):g.status==='報名中'?'截止報名':g.status;
   out.push(div('card game-card',div('fee-player-head',el('h3',{},txt(isAct?'活動':g.type||'比賽','course-type'),g.name),feeStatusPill(state)),
@@ -515,7 +517,7 @@ function gameAssignForms(g,regs){
   const save=btn('儲存「'+gr.name+'」名單',()=>run(async()=>{
    const ids=[...boxes].map(x=>x.querySelector('input')).filter(x=>x.checked).map(x=>x.value);
    const gone=[...on].filter(id=>!ids.includes(id));
-   if(gone.length&&!confirm('取消勾的 '+gone.length+' 位會取消報名，還沒繳的比賽費會作廢。確定嗎？'))return;
+   if(gone.length&&!await askConfirm('取消勾的 '+gone.length+' 位會取消報名，還沒繳的比賽費會作廢。確定嗎？'))return;
    const out=await api('gameAssign',{gameId:g.id,groupId:gr.id,playerIds:ids});
    const ch=[out.added.length?'加入 '+out.added.join('、'):'',out.removed.length?'取消 '+out.removed.join('、'):''].filter(Boolean).join('；');
    msg(gr.name+'：'+(ch||'名單沒有變')+(out.warning?'。'+out.warning:''));
@@ -681,7 +683,7 @@ function feeMustangPanel(){
   async function submit(){
    if(busy||!active())return;
    const {sessionIds,expectedKeys,expectedTotal,valid}=quote();if(!valid.length||expectedTotal===null)return;
-   if(!confirm('確認記錄 '+valid.length+' 筆訓練費結算，合計 '+feeMoney(expectedTotal)+'？'))return;
+   if(!await askConfirm('確認記錄 '+valid.length+' 筆訓練費結算，合計 '+feeMoney(expectedTotal)+'？'))return;
    busy=true;go.disabled=true;refresh.disabled=true;choices.forEach(x=>x.box.disabled=true);
    try{
     const r=await api('mustangSettlementConfirm',{sessionIds,expectedKeys,expectedTotal});
@@ -747,6 +749,7 @@ function feeHistoryPlanPanel(){
  const say=(text,err=false)=>{status.hidden=!text;status.className=err?'warn':'muted';status.textContent=text};
  let seq=0;
  const load=async()=>{
+  feePlanDirty=false;
   const id=who.value,n=++seq;
   if(!eligible.some(([key])=>key===id)){++seq;body.replaceChildren();say('');return false;}
   feeHistorySelection=id;body.replaceChildren();say('載入方案…');
@@ -774,6 +777,7 @@ function feeHistoryPlanPanel(){
      const firstQuote=el('p',{class:'muted'});
      const firstQuoteRefresh=()=>{firstAmount.input.disabled=first.value==='不收';if(firstAmount.input.disabled)firstAmount.input.value='';const v=feeHistoryExpected(category,first.value,firstAmount.get(),quotedRates);firstQuote.textContent=v===null?'費率未設定':'本期金額｜'+feeMoney(v)+'｜生效 '+firstTarget;};
      first.addEventListener('change',firstQuoteRefresh);firstAmount.node.addEventListener('input',firstQuoteRefresh);firstQuoteRefresh();
+     first.addEventListener('change',()=>{feePlanDirty=true});firstAmount.node.addEventListener('input',()=>{feePlanDirty=true});
      card.append(el('label',{},'本期首次確認',first),firstAmount.node,firstQuote,btn('確認'+category+'繳法',()=>run(async()=>{
       if(n!==seq||who.value!==id||!card.isConnected||roleScope!==roleRequestScope())return;
       if(!hasPerm('收費管理')||parentView()||previewAs())throw Error('請切回有收費權限的管理身分。');
@@ -807,6 +811,7 @@ function feeHistoryPlanPanel(){
     const selectedQuote=el('p',{class:'muted'});
     const selectedQuoteRefresh=()=>{amount.input.disabled=chosen.value==='不收';if(amount.input.disabled)amount.input.value='';const v=feeHistoryExpected(category,chosen.value,amount.get(),quotedRates);selectedQuote.textContent=v===null?'金額待核對':'下期預計金額｜'+feeMoney(v)+'｜生效 '+nextTarget;};
     chosen.addEventListener('change',selectedQuoteRefresh);amount.node.addEventListener('input',selectedQuoteRefresh);selectedQuoteRefresh();
+    chosen.addEventListener('change',()=>{feePlanDirty=true});amount.node.addEventListener('input',()=>{feePlanDirty=true});
     const change=cancel=>run(async()=>{
       if(n!==seq||who.value!==id||!card.isConnected||roleScope!==roleRequestScope()||parentView()||previewAs()||!hasPerm('收費管理'))return;
       const raw=amount.get();if(!cancel&&raw!==''&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)>1000000))throw Error('請輸入有效金額');
@@ -827,7 +832,11 @@ function feeHistoryPlanPanel(){
    return false;
   }
  };
- who.addEventListener('change',load);
+ let whoBefore=who.value;
+ who.addEventListener('change',async()=>{
+  if(feePlanDirty&&!(await askConfirm('這位球員的繳費方式還沒儲存，確定要換人嗎？',{ok:'換人',cancel:'留下'}))){who.value=whoBefore;return}
+  whoBefore=who.value;load();
+ });
  queueMicrotask(()=>{if(body.isConnected)load()});
  return sec('繳費方式',el('p',{class:'hint',text:'只確認這個費別的本期繳法，不會立即開帳，也不會更改其他費別。'}),el('label',{},'球員',who),status,body);
 }
