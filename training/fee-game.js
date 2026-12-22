@@ -230,9 +230,21 @@ function feeLoadXlsx(){
  return load('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js').catch(()=>load('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'));
 }
 function feeExportSheets(){
- const d=feeData,num=n=>n===null||n===undefined?'':Number(n);
- const charges=[['球員','背號','類別','項目','日期或期間','金額','狀態','付款日','付款方式','備註','已提醒']].concat(d.charges.map(c=>{const p=d.players.find(x=>x.id===c.playerId)||{};return [c.player,p.number||'',c.category,c.item,c.period,num(c.amount),c.status,String(c.paidAt||'').slice(0,10),c.method||'',c.note||'',c.reminded?'是':'']}));
- const sum=[['球員','背號','未繳筆數','未繳金額','已繳金額','金額待定筆數']].concat(feeSortedPlayers(true).map(p=>{const l=d.charges.filter(c=>c.playerId===p.id&&c.status!=='作廢');if(!l.length)return null;const u=l.filter(c=>c.status==='未繳');return [p.name,p.number||'',u.length,feeSum(u),feeSum(l.filter(c=>c.status==='已繳')),u.filter(c=>c.amount===null).length]}).filter(Boolean));
+ const d=feeData,num=n=>{
+  if(typeof n!=='number'&&(typeof n!=='string'||!n.trim()))return '';
+  const value=Number(n);return Number.isFinite(value)?value:'';
+ };
+ const sumAmounts=list=>list.reduce((total,c)=>total+(num(c.amount)===''?0:num(c.amount)),0);
+ const paidDate=value=>{
+  const raw=String(value||'').trim();
+  if(/[T ]\d{2}:\d{2}/.test(raw)&&/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)){
+   const t=Date.parse(raw);if(!Number.isFinite(t))return '';
+   return new Date(t).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+  }
+  return raw.slice(0,10);
+ };
+ const charges=[['球員','背號','類別','項目','日期或期間','金額','狀態','付款日','付款方式','備註','已提醒']].concat(d.charges.map(c=>{const p=d.players.find(x=>x.id===c.playerId)||{};return [c.player,p.number||'',c.category,c.item,c.period,num(c.amount),c.status,paidDate(c.paidAt),c.method||'',c.note||'',c.reminded?'是':'']}));
+ const sum=[['球員','背號','未繳筆數','未繳金額','已繳金額','金額待定筆數']].concat(feeSortedPlayers(true).map(p=>{const l=d.charges.filter(c=>c.playerId===p.id&&c.status!=='作廢');if(!l.length)return null;const u=l.filter(c=>c.status==='未繳');return [p.name,p.number||'',u.length,sumAmounts(u),sumAmounts(l.filter(c=>c.status==='已繳')),u.filter(c=>num(c.amount)==='').length]}).filter(Boolean));
  const plans=[['球員','背號','分類','場地費繳法','場地費自訂金額','訓練費繳法','訓練費自訂金額','生效日期']].concat(d.plans.map(x=>{const p=d.players.find(y=>y.id===x.playerId)||{};return [p.name,p.number||'',catName(p.category||''),x.venue,num(x.venueAmount),x.train,num(x.trainAmount),x.since]}));
  const regs=[['類型','課程或比賽','日期','組別','球員','上課者 LINE ID','狀態','報名時間','報名人','備註']].concat(d.regs.map(r=>{const g=d.games.find(x=>x.id===r.gameId)||{};return [g.type||'比賽',g.name||'',g.date||'',r.group,r.player,r.lineId||'',r.status,r.time,r.byName||'',r.note||'']}));
  return [['費用明細',charges],['每人統計',sum],['繳費方式',plans],['課程報名',regs]];
