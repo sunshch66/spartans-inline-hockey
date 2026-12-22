@@ -1663,6 +1663,19 @@ function playerRoster(){
   active.length||stopped.length?null:txt('名冊目前沒有球員','muted')));
 }
 // 家庭綁定：待審核在上 →「＋新增綁定」→ 既有綁定照球員分組
+// Display unique account/player pairs. Keep source records separate for manual review; never merge by name.
+function familyBindingDisplayGroups(model){
+ const splitText=v=>String(v||'').split(/[,，、]/).map(x=>x.trim()).filter(Boolean);
+ const byId=new Map((model.players||[]).map(p=>[String(p.id),p])),groups=new Map();
+ const ensure=(id,name,key,unverified=false)=>{const p=byId.get(id);let g=groups.get(key);if(!g){g={key,label:(p?.number?'#'+p.number+' ':'')+(p?.name||name||'（未填姓名）'),number:Number(p?.number)||9999,unverified,accounts:new Map()};groups.set(key,g);}return g;};
+ const add=(g,uid,e)=>{const k=uid||e.kind+':'+e.id;let a=g.accounts.get(k);if(!a){a={entries:[]};g.accounts.set(k,a);}a.entries.push(e);};
+ for(const {r} of model.families||[]){const uids=[...new Set(splitText(r[4]))],ids=[...new Set(splitText(r[6]))],names=splitText(r[2]);if(!uids.length)continue;
+  const targets=ids.length?ids.map((id,i)=>({id,name:names[i]||names[0],key:'id:'+id,unverified:!byId.has(id)})):names.map((name,i)=>({id:'',name,key:'legacy:'+r[0]+':'+i,unverified:true}));
+  for(const t of targets){const g=ensure(t.id,t.name,t.key,t.unverified);for(const uid of uids)add(g,uid,{kind:'legacy',id:r[0],who:r[3]||r[1]||'（未填姓名）',relation:r[7]||'未註明關係',accounts:uids.length,players:targets.length});}
+ }
+ for(const link of model.family||[]){if(link.status!=='已核准'||!link.mode)continue;const id=String(link.playerId||'');const g=ensure(id,link.player,id?'id:'+id:'modern:'+link.id,!id||!byId.has(id));add(g,link.uid,{kind:'modern',id:link.id,who:link.parent||'家長',relation:'家長',takenOver:link.takenOver===true});}
+ return [...groups.values()].map(g=>({...g,accounts:[...g.accounts.values()]})).sort((a,b)=>a.number-b.number||a.label.localeCompare(b.label,'zh-Hant'));
+}
 function familyAdminPage(){
  const a=admin;
  const ps=a.players.filter(p=>p.active).map(p=>[p.id,(p.number?'#'+p.number+' ':'')+p.name]);
@@ -1695,22 +1708,18 @@ function familyAdminPage(){
   return div('',el('p',{class:'module-help',text:'選一種方式：'}),grid(2,...buttons),area);
  };
  const slotForm=formSlot('新增綁定',chooser);
- // 既有綁定：管理員直接綁的（家庭綁定表）＋家長用邀請代碼綁的（家長權限表）
- const byPlayer=new Map();
- const add=(name,entry)=>{const key=(name||'').trim()||'（未填球員）';if(!byPlayer.has(key))byPlayer.set(key,[]);byPlayer.get(key).push(entry)};
- for(const {r} of a.families||[]){
-  if(!r[4])continue;
-  for(const name of String(r[2]||'').split(/[,，、]/))add(name,{who:r[3]||r[1]||'（未填姓名）',relation:r[7]||'未註明關係',how:'管理員綁定',remove:()=>run(async()=>{if(!confirm('確定解除 '+(r[3]||r[1]||'')+' 的綁定？'))return;await api('unbind',{id:r[0]});await reloadAdmin()})});
- }
- for(const link of a.family||[]){
-  if(link.status==='待審核'||!link.mode)continue;
-  add(link.player,{who:link.parent||'家長',relation:'家長',how:'邀請代碼',remove:()=>run(async()=>{if(!confirm('確定解除綁定？'))return;await saveFamily('familyRemove',{id:link.id})})});
- }
- const numberOf=name=>{const p=a.players.find(x=>x.name===name);const n=parseInt(p?.number,10);return Number.isFinite(n)?n:9999};
- const groups=[...byPlayer].sort((x,y)=>numberOf(x[0])-numberOf(y[0])||x[0].localeCompare(y[0],'zh-Hant'));
- const label=name=>{const p=a.players.find(x=>x.name===name);return (p?.number?'#'+p.number+' ':'')+name};
- return div('',appSec,pendingSec,slotForm.node,sec('既有綁定（'+groups.length+' 位球員）',...(groups.length?groups.map(([name,list])=>fold(label(name)+'｜'+list.length+' 人綁定',
-  ...list.map(x=>div('card family-card',el('strong',{text:x.who+'（'+x.relation+'）'}),el('div',{class:'muted',text:x.how}),div('family-actions',btn('解除綁定',x.remove)))))):[txt('目前沒有綁定','muted')])));
+ const groups=familyBindingDisplayGroups(a);
+ const removeLegacy=entry=>run(async()=>{const scope=entry.accounts>1||entry.players>1?'（此筆包含 '+entry.accounts+' 個帳號、'+entry.players+' 位球員，將解除整筆）':'';if(!confirm('確定解除 '+entry.who+' 的家庭綁定？'+scope))return;await api('unbind',{id:entry.id});await reloadAdmin()});
+ const removeModern=entry=>run(async()=>{if(!confirm('確定解除 '+entry.who+' 的這位球員綁定？'))return;await saveFamily('familyRemove',{id:entry.id})});
+ const accountCard=ac=>{
+  const modern=ac.entries.find(e=>e.kind==='modern'&&e.takenOver),primary=modern||ac.entries.find(e=>e.kind==='modern')||ac.entries[0];
+  const conflict=ac.entries.length>1&&!modern;
+  return div('card family-card',el('strong',{text:primary.who+'（'+primary.relation+'）'}),
+   conflict?el('p',{class:'warn',text:'同一帳號有 '+ac.entries.length+' 筆紀錄，請核對；未自動刪除。'}):null,
+   ...ac.entries.map(e=>div('family-actions',el('span',{class:'muted',text:e.kind==='legacy'?(modern?'舊紀錄已接管（不重複計人數）':'管理員綁定'):'家長權限'}),btn(e.kind==='legacy'&&(e.accounts>1||e.players>1)?'解除整筆家庭綁定':'解除綁定',()=>e.kind==='legacy'?removeLegacy(e):removeModern(e)))));
+ };
+ return div('',appSec,pendingSec,slotForm.node,sec('既有綁定（'+groups.filter(g=>!g.unverified).length+' 位球員'+(groups.some(g=>g.unverified)?'，'+groups.filter(g=>g.unverified).length+' 筆待核對':'')+'）',...(groups.length?groups.map(g=>fold(g.label+'｜'+g.accounts.length+' 個帳號',g.unverified?el('p',{class:'warn',text:'舊紀錄只有姓名，請先核對球員 ID。'}):null,...g.accounts.map(accountCard))):[txt('目前沒有綁定','muted')])));
+
 }
 
 // 第四十批：「待綁定」：共用連結送來的申請，管理員選球員按綁定，或退回請對方重填
