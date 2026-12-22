@@ -332,7 +332,7 @@ function staffAttendance(manage=false){
     lockControls(true);
     content.inert=true;
     try{
-     const receipt=await api('attendanceSave',{sessionId:session.id,mode,items,...(mode==='confirm'?{includeBillingHint:true}:{})});
+     const receipt=await api('attendanceSave',{sessionId:session.id,mode,items,includeSavedProgress:true,...(mode==='confirm'?{includeBillingHint:true}:{})});
      const feeNotice=attendanceReceiptNotice_(mode,receipt);
      rosterCheckIn=null;
      const okText=mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認';
@@ -340,7 +340,7 @@ function staffAttendance(manage=false){
      const success=okText+(feeNotice==='needs_review'?'；費用未完整同步，請核對帳務，不必重送點名。':
       feeNotice==='unverified'?'；費用同步未能確認，請先核對帳務，不必重送點名。':'');
      try{
-      const updated=await api('attendanceView',{sessionId:session.id,includeProgress:true});
+      const updated=confirmedAttendanceProgress_(receipt,session.id,mode,records,items)||await api('attendanceView',{sessionId:session.id,includeProgress:true});
       if(root.isConnected&&selected.get()===session.id){
        showSession(session,updated);
        if(feeNotice==='needs_review'||feeNotice==='unverified')content.prepend(el('p',{role:'status',text:success}));
@@ -391,4 +391,21 @@ function attendanceReceiptNotice_(mode,receipt){
  if(receipt!==true&&receipt?.attendanceSaved!==true)throw Error('點名結果未能確認，請先重新載入名單再核對，不要重送。');
  if(mode!=='confirm')return '';
  return receipt?.attendanceSaved===true&&['none','needs_review','unverified'].includes(receipt.feeNotice)?receipt.feeNotice:'unverified';
+}
+
+// The same locked save may return the authoritative attendance view.
+// Never infer completion from the submitted selection alone; fall back to a read.
+function confirmedAttendanceProgress_(receipt,sid,mode,prior,items){
+ const view=receipt?.progress;
+ if(receipt?.attendanceSaved!==true||receipt.sessionId!==sid||!view||!Array.isArray(view.records)||
+  typeof view.finalized!=='boolean'||typeof view.started!=='boolean'||typeof view.canDraft!=='boolean'||typeof view.canConfirm!=='boolean'||
+  (mode==='confirm'&&!view.finalized))return null;
+ const ids=new Set(prior.map(p=>p.id)),actual=new Map();
+ if(view.records.length!==ids.size)return null;
+ for(const row of view.records){
+  if(!ids.has(row?.id)||actual.has(row.id)||!['','實到','遲到','請假','缺席'].includes(row.actual))return null;
+  actual.set(row.id,row.actual);
+ }
+ if(!items.every(p=>actual.get(p.id)===p.status))return null;
+ return view;
 }
