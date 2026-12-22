@@ -357,13 +357,17 @@ function externalRosterBadge(p){
  return q?'聯訓球員（'+q+'）':'聯訓球員';
 }
 function externalPlayerLabel(p){
- const kind=p?.externalKind;
- return kind==='mustang'?'野馬球員':kind==='free'?'自由球員':
-  ['野馬球員','自由球員'].includes(p?.category)?p.category:'';
+ const kind=rosterKind(p);
+ if(kind==='free')return '自由球員';
+ if(kind==='joint')return p?.externalKind==='mustang'||p?.category==='野馬球員'||String(p?.externalTeamName||'').trim()==='野馬'?'野馬球員':'聯訓球員';
+ return '';
 }
 function familyRoleLabel(d){
  const bound=Array.isArray(d.bound)?d.bound:[];
- return bound.length&&bound.every(p=>externalPlayerLabel(p)==='野馬球員')?'野馬家長':'家長';
+ if(!bound.length)return '家長';
+ const labels=bound.map(externalPlayerLabel),first=labels[0];
+ if(first&&labels.every(label=>label===first))return {'野馬球員':'野馬家長','聯訓球員':'聯訓家長','自由球員':'自由球員家長'}[first]||'家長';
+ return '家長';
 }
 function roleLabel(d){if(d.admin)return d.superAdmin?'總管理員':'管理員';if(d.staff)return d.staff;if(d.coach)return '教練';if(d.finance)return '財務';if(d.family?.some(link=>link.mode)||d.bound.some(p=>p.relation==='家長'))return familyRoleLabel(d);if(d.bound.length){const first=externalPlayerLabel(d.bound[0]);if(first&&d.bound.every(p=>externalPlayerLabel(p)===first))return first;const c=catName(d.bound[0].category);return c==='合訓球員'?'合訓球員':c==='一般球員'?'一般球員':c==='臨時試訓'?'試訓球員':'隊員'}return '訪客'}
 // 第十七批：功能開關（角色與權限）。總管理員全開；後端沒給 perms 時，管理員照舊全開
@@ -378,17 +382,18 @@ let stateCacheKey='';
 // 第十三批：手機存的資料只在同一天（台灣時間）有效，跨日就不用，避免顯示昨天的場次
 function verifiedRoleSignature(d){
  if(!d||typeof d!=='object')return '';
- const flags=[!!d.admin,!!d.superAdmin,!!d.coach,!!d.parentView,!!d.canParentView,String(d.staff||'')];
+ const flags=[!!d.admin,!!d.superAdmin,!!d.coach,!!d.finance,!!d.parentView,!!d.canParentView,String(d.staff||'')];
+ const roles=[...new Set(Array.isArray(d.roles)?d.roles.map(String):[])].sort();
  const perms=[...new Set(myPerms(d))].sort();
  const people=(d.bound||[]).map(p=>[String(p.id||''),String(p.relation||''),String(p.category||''),String(p.externalKind||''),String(p.externalTeamName||''),String(p.externalTrainingPayer||''),p.active!==false,!!p.canRegister]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
- return JSON.stringify([flags,perms,people]);
+ return JSON.stringify([flags,roles,perms,people]);
 }
 let verifiedAuthScope='';
 function forgetOldStateSnapshot(){try{if(stateCacheKey)localStorage.removeItem(stateCacheKey)}catch{}}
 function acceptVerifiedState(fresh){
  const signature=verifiedRoleSignature(fresh),next=stateCacheKey&&signature?stateCacheKey+'|'+signature:'';
  if(verifiedAuthScope&&verifiedAuthScope!==next){
-  roleRequestEpoch++;admin=null;adminLoading=null;feeData=null;feeMemberData=null;feeFromCache=false;feeStale=true;feeReadEpoch++;
+  roleRequestEpoch++;admin=null;adminLoading=null;adminLoadingScope='';adminAt=0;feeData=null;feeMemberData=null;feeFromCache=false;feeStale=true;feeReadEpoch++;
  }
  verifiedAuthScope=next;forgetOldStateSnapshot();
 }
@@ -403,7 +408,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='98-qa';
+const TEST_BUILD='99-qa';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -641,7 +646,7 @@ function openHomeAdmin(target) {
  openAdminCenter(target);
 }
 // 管理中心：按下去馬上切換畫面，有上次的資料先顯示，背景再更新
-let adminLoading=null;
+let adminLoading=null,adminLoadingScope="";
 // 第十一批：從宮格或功能按鈕進來只顯示那一個功能；按底部「管理中心」才看總覽
 let adminHub=true;
 // Fee management depends on feeAdmin data, not the unrelated full management roster.
@@ -651,12 +656,15 @@ function openAdminCenter(target){
  feeStale=true;
  showMemberPage('admin');
  if(directFeeModule())return Promise.resolve(null);
- if(adminLoading)return adminLoading;
+ const scope=roleRequestScope();
+ if(adminLoading&&adminLoadingScope===scope)return adminLoading;
  msg(admin?'管理資料更新中…':'');
- adminLoading=api('admin').then(info=>{admin=info;if(view==='admin'){msg('');render()}return info})
-  .catch(error=>{if(view==='admin')msg(error.message,true)})
-  .finally(()=>{adminLoading=null});
- return adminLoading;
+ const request=api('admin').then(info=>{if(scope!==roleRequestScope())return;admin=info;adminAt=Date.now();if(view==='admin'){msg('');render()}return info})
+  .catch(error=>{if(scope===roleRequestScope()&&view==='admin'&&error.name!=='RoleScopeChanged')msg(error.message,true)})
+  .finally(()=>{if(adminLoading===request){adminLoading=null;adminLoadingScope=''}});
+ adminLoadingScope=scope;
+ adminLoading=request;
+ return request;
 }
 function openHomeAnnouncement(item,member) {
  if(member) {
@@ -894,7 +902,7 @@ function openAnnouncementIntent(item){
  const model=data;
  return editOpenWhenReady('admin-ann:'+String(item?.id||item?.title||'new'),
   ()=>hasPerm('球隊公告')&&!data?.parentView,
-  ()=>adminLoading||api('admin'),info=>{
+  ()=>adminLoading&&adminLoadingScope===roleRequestScope()?adminLoading:api('admin'),info=>{
    if(!info)throw Error('暫時無法載入公告，請再試一次。');
    const row=item?pickAnnouncementEditRow({...info,limited:info.limited||!realAdmin(model)},item):null;
    if(item&&!row)throw Error('這則公告無法直接開啟，請從管理中心查看。');
@@ -1494,9 +1502,13 @@ function adminOverviewCards(){
 // 管理資料（場次清單要用）：沒有就背景載入，超過一分鐘再更新一次
 let adminAt=0;
 function ensureAdminData(){
- if(adminLoading||(admin&&Date.now()-adminAt<60000))return;
- adminLoading=api('admin').then(info=>{admin=info;adminAt=Date.now();if(!editOpenPending&&['train-admin','admin'].includes(view))render()})
-  .catch(e=>{if(view==='train-admin')msg(e.message,true)}).finally(()=>{adminLoading=null});
+ const scope=roleRequestScope();
+ if((adminLoading&&adminLoadingScope===scope)||(admin&&Date.now()-adminAt<60000))return;
+ const request=api('admin').then(info=>{if(scope!==roleRequestScope())return;admin=info;adminAt=Date.now();if(!editOpenPending&&['train-admin','admin'].includes(view))render();return info})
+  .catch(e=>{if(scope===roleRequestScope()&&view==='train-admin'&&e.name!=='RoleScopeChanged')msg(e.message,true)})
+  .finally(()=>{if(adminLoading===request){adminLoading=null;adminLoadingScope=''}});
+ adminLoadingScope=scope;
+ adminLoading=request;
 }
 // 已確認寫入後，讀取失敗只重試讀取，不再重送原操作。
 async function afterTrainingWrite(success,panel,reload,done=()=>{}){
