@@ -371,7 +371,7 @@ function forgetOldStateSnapshot(){try{if(stateCacheKey)localStorage.removeItem(s
 function acceptVerifiedState(fresh){
  const signature=verifiedRoleSignature(fresh),next=stateCacheKey&&signature?stateCacheKey+'|'+signature:'';
  if(verifiedAuthScope&&verifiedAuthScope!==next){
-  roleRequestEpoch++;admin=null;adminLoading=null;adminAt=0;feeData=null;feeMemberData=null;feeFromCache=false;feeStale=true;feeReadEpoch++;
+  roleRequestEpoch++;admin=null;adminLoading=null;adminLoadingScope='';adminAt=0;feeData=null;feeMemberData=null;feeFromCache=false;feeStale=true;feeReadEpoch++;
  }
  verifiedAuthScope=next;forgetOldStateSnapshot();
 }
@@ -624,7 +624,7 @@ function openHomeAdmin(target) {
  openAdminCenter(target);
 }
 // 管理中心：按下去馬上切換畫面，有上次的資料先顯示，背景再更新
-let adminLoading=null;
+let adminLoading=null,adminLoadingScope="";
 // 第十一批：從宮格或功能按鈕進來只顯示那一個功能；按底部「管理中心」才看總覽
 let adminHub=true;
 // Fee management depends on feeAdmin data, not the unrelated full management roster.
@@ -634,12 +634,13 @@ function openAdminCenter(target){
  feeStale=true;
  showMemberPage('admin');
  if(directFeeModule())return Promise.resolve(null);
- if(adminLoading)return adminLoading;
- msg(admin?'管理資料更新中…':'');
  const scope=roleRequestScope();
+ if(adminLoading&&adminLoadingScope===scope)return adminLoading;
+ msg(admin?'管理資料更新中…':'');
  const request=api('admin').then(info=>{if(scope!==roleRequestScope())return;admin=info;adminAt=Date.now();if(view==='admin'){msg('');render()}return info})
   .catch(error=>{if(scope===roleRequestScope()&&view==='admin'&&error.name!=='RoleScopeChanged')msg(error.message,true)})
-  .finally(()=>{if(adminLoading===request)adminLoading=null});
+  .finally(()=>{if(adminLoading===request){adminLoading=null;adminLoadingScope=''}});
+ adminLoadingScope=scope;
  adminLoading=request;
  return request;
 }
@@ -877,7 +878,7 @@ function openAnnouncementIntent(item){
  const model=data;
  return editOpenWhenReady('admin-ann:'+String(item?.id||item?.title||'new'),
   ()=>hasPerm('球隊公告')&&!data?.parentView,
-  ()=>adminLoading||api('admin'),info=>{
+  ()=>adminLoading&&adminLoadingScope===roleRequestScope()?adminLoading:api('admin'),info=>{
    if(!info)throw Error('暫時無法載入公告，請再試一次。');
    const row=item?pickAnnouncementEditRow({...info,limited:info.limited||!realAdmin(model)},item):null;
    if(item&&!row)throw Error('這則公告無法直接開啟，請從管理中心查看。');
@@ -1477,11 +1478,12 @@ function adminOverviewCards(){
 // 管理資料（場次清單要用）：沒有就背景載入，超過一分鐘再更新一次
 let adminAt=0;
 function ensureAdminData(){
- if(adminLoading||(admin&&Date.now()-adminAt<60000))return;
  const scope=roleRequestScope();
+ if((adminLoading&&adminLoadingScope===scope)||(admin&&Date.now()-adminAt<60000))return;
  const request=api('admin').then(info=>{if(scope!==roleRequestScope())return;admin=info;adminAt=Date.now();if(!editOpenPending&&['train-admin','admin'].includes(view))render();return info})
   .catch(e=>{if(scope===roleRequestScope()&&view==='train-admin'&&e.name!=='RoleScopeChanged')msg(e.message,true)})
-  .finally(()=>{if(adminLoading===request)adminLoading=null});
+  .finally(()=>{if(adminLoading===request){adminLoading=null;adminLoadingScope=''}});
+ adminLoadingScope=scope;
  adminLoading=request;
 }
 // 已確認寫入後，讀取失敗只重試讀取，不再重送原操作。
