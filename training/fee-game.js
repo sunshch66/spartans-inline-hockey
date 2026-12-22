@@ -790,7 +790,7 @@ function feeHistoryPlanPanel(){
    body.append(...['場地費','訓練費'].map(category=>{
     const {current,pending,revision}=result[category];
     const quotedRates=result[category].rateOptions||feeData?.rates;
-    if(result[category].excluded)return div('card',el('h3',{text:category}),txt('由野馬教練結算，不列個人訓練費。','muted'));
+    if(result[category].excluded)return div('card',el('h3',{text:category}),txt(result[category].excludedReason==='waived'?'免收訓練費。':'由野馬教練結算，不列個人訓練費。','muted'));
     const venue=category==='場地費';
     const card=div('card',el('h3',{text:category}),
      el('p',{text:(result[category].firstConfirmable?'本期預設（尚待確認）｜':'目前方案｜')+current.method+'・'+money(current)}),
