@@ -221,7 +221,7 @@ function markBusy(b){const kids=[...b.childNodes],was=b.disabled,w=b.style.minWi
 const API_TIMEOUT_MS=45000;
 let roleRequestEpoch=0;
 function roleRequestScope(){return roleRequestEpoch+'|'+stateCacheKey}
-const ROLE_SCOPED_READS=new Set(['feeAdmin','feeMine','feeReceiptList','admin','state','regRange','myHistory','sessionCoachGet','weekOverview','matchBoard','courseRoster','mustangSettlementPreview','withdrawTrainingRsvpCheck','familyLookup','quota','previewNotice','feeCycleView']);
+const ROLE_SCOPED_READS=new Set(['feeAdmin','feeMine','feeReceiptList','admin','state','regRange','myHistory','sessionCoachGet','weekOverview','matchBoard','courseRoster','mustangSettlementPreview','withdrawTrainingRsvpCheck','familyLookup','quota','previewNotice','feeCycleView','homeAdminSummary']);
 function roleScopeError(){const e=Error('身分已切換，請重新開啟此頁');e.name='RoleScopeChanged';return e}
 // Opt-in isolated performance metrics. Only timings/action labels in page memory; no tokens or data.
 const qaPerfEnabled=IS_TEST&&new URLSearchParams(location.search).get('perf')==='1';
@@ -599,22 +599,31 @@ async function loadPublicHomeDetails() {
   events:events.value?.sessions
  };
 }
-let adminHomeRequest;
+let adminHomeRequest,adminHomeScope;
 function loadAdminHome() {
- if(!adminHomeRequest) {
-  adminHomeRequest=api('admin').then(info=>{
-   const pending={
+ const model=data,scope=roleRequestScope(),light=model?.capabilities?.homeAdminSummaryV1===true;
+ if(!adminHomeRequest||adminHomeScope!==scope) {
+  adminHomeScope=scope;
+  // Keep feeAdmin's existing billing synchronisation; the homepage fee box shares the in-flight read.
+  const source=light?(hasPerm('收費管理')?readFeeOnce('feeAdmin').then(d=>d.homeAdminSummary||api('homeAdminSummary')):api('homeAdminSummary')):api('admin');
+  const req=source.then(info=>{
+   if(data!==model||roleRequestScope()!==scope)throw roleScopeError();
+   const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
+   if(light&&(!info.pending||!Number.isSafeInteger(info.pending.trials)||!Number.isSafeInteger(info.pending.family)||!Number.isSafeInteger(info.course)))throw Error('摘要不完整');
+   const pending=light?{trials:count(info.pending.trials),family:count(info.pending.family)}:{
     trials:(info.trials||[]).filter(item=>item.r?.[9]==='待審核').length,
     family:(info.family||[]).filter(item=>item.status==='待審核').length+b40Pending(info)
    };
-   const b=data.badges=data.badges||{};
-   b.pending=pending.trials+pending.family;b.pendingModule=pending.family?'家庭綁定':'試訓審核';b.course=info.coursePending||0;
+   const course=count(light?info.course:info.coursePending);
+   const b=model.badges=model.badges||{};
+   b.pending=pending.trials+pending.family;b.pendingModule=pending.family?'家庭綁定':'試訓審核';b.course=course;
    setTileBadge('待審核',b.pending);setTileBadge('報名管理',b.course);
-   return {pending,course:info.coursePending||0};
+   return {pending,course};
   }).catch(error=>{
-   adminHomeRequest=null;
+   if(adminHomeRequest===req)adminHomeRequest=null;
    throw error;
   });
+  adminHomeRequest=req;
  }
  return adminHomeRequest;
 }
