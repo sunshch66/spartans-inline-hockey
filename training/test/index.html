@@ -360,7 +360,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='92-qa';
+const TEST_BUILD='93-qa';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -809,7 +809,31 @@ function registrationState(session,record){
 }
 function field(name,value='',type='text'){const n=el(type==='textarea'?'textarea':'input',type==='textarea'?{}:{type});n.value=value;return {node:el('label',{},name,n),get:()=>n.value}}
 function dropdown(name,items,value=''){const n=el('select',{},...items.map(x=>el('option',{value:Array.isArray(x)?x[0]:x,text:Array.isArray(x)?x[1]:x})));n.value=value||n.options[0]?.value||'';return{node:el('label',{},name,n),get:()=>n.value}}
-function form(title,fields,action,extra=()=>({}),label='確認儲存'){const panel=sec(title,...Object.values(fields).map(x=>x.node),btn(label,()=>run(async()=>{await api(action,{...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.get()])),...extra()});msg('已儲存');if(view==='admin'&&admin){admin=await api('admin');render()}else await refresh()}),'primary full'));if(action==='trial')panel.id='trial-form';return panel}
+function confirmedRosterPlayer(payload,reply){
+ const p=reply?.player,id=String(payload.id||payload.requestKey||'');if(!id||reply?.id!==id||p?.id!==id)return null;
+ const trim=x=>String(x??'').trim();
+ if(trim(p.name)!==trim(payload.name)||trim(p.number)!==trim(payload.number)||trim(p.group)!==trim(payload.group)||trim(p.subGroup)!==trim(payload.subGroup)||trim(p.position)!==(trim(payload.position)||'球員')||p.active!==(payload.active==='有效'))return null;
+ const external=['聯訓球員','自由球員'].includes(payload.category);
+ if(external){const team=trim(payload.externalTeamName),payer=team==='野馬'?'野馬教練':(payload.externalTrainingPayer||'個人'),kind=payload.category==='自由球員'?'free':team==='野馬'?'mustang':'joint';if(p.category!=='合訓球員'||p.externalKind!==kind||p.externalTeamName!==team||p.externalTrainingPayer!==payer)return null;}
+ else if(p.category!==payload.category||p.externalKind)return null;
+ return p;
+}
+function applyConfirmedRosterSave(payload,reply,scope){
+ if(scope!==roleRequestScope()||view!=='admin'||module!=='球員名冊'||!admin||adminLoading||!Array.isArray(admin.players))return false;
+ const p=confirmedRosterPlayer(payload,reply);if(!p)return false;
+ admin={...admin,players:[...admin.players.filter(x=>x.id!==p.id),p]};adminAt=Date.now();
+ if(typeof feeReadEpoch==='number')feeReadEpoch++;if(typeof feeStale!=='undefined')feeStale=true;
+ adminHomeRequest=null;if(typeof regMore!=='undefined')regMore.key='';
+ render();return true;
+}
+function form(title,fields,action,extra=()=>({}),label='確認儲存'){
+ const panel=sec(title,...Object.values(fields).map(x=>x.node),btn(label,()=>run(async()=>{
+  const scope=roleRequestScope(),payload={...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.get()])),...extra()};
+  const reply=await api(action,payload);if(scope!==roleRequestScope())return;
+  if(action==='saveRosterPlayerV1'&&applyConfirmedRosterSave(payload,reply,scope)){msg('已儲存');return;}
+  msg('已儲存');if(view==='admin'&&admin){const fresh=await api('admin');if(scope!==roleRequestScope())return;admin=fresh;adminAt=Date.now();render()}else await refresh()
+ }),'primary full'));if(action==='trial')panel.id='trial-form';return panel
+}
 function pickAnnouncementEditRow(a,item){
  const valid=(a?.announcements||[]).map(x=>x?.r).filter(r=>Array.isArray(r)&&r[0]&&r[4]!=='下架'&&(!a.limited||r[7]==='me'));
  if(item.id!=null&&item.id!==''){
