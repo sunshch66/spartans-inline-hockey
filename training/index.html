@@ -292,7 +292,7 @@ async function apiRequest(action,p={},opt={}){
  if((action==='feeAdmin'||action==='feeMine')&&typeof feeCacheSave==='function')feeCacheSave(action,r.data,cacheKey);return r.data;
 }
 // One in-flight mutation per identical payload and current role; never suppress a later deliberate action.
-const IN_FLIGHT_MUTATIONS=new Set(['registerMany','register','withdrawTrainingRsvp','attendanceSave','feeReceiptConfirm','feeReceiptVoid','feePay','feeAdd','feeEdit','feePlans','feeRates','gameSave','gameRegister','gameMatchReply','gameReview','gameAssign','gameMatches','gameResult','gameCancel','bindApply','bindApprove','bindReturn','unbind','saveSession','batchSessions','deleteSession','announcement','hideAnnouncement','showAnnouncement','saveSessionNote','sessionCoachSet','familyQuickSave','bind','familySet','familyReview','familyRemove','familyInvite','reviewTrial','savePlayer','saveRosterPlayerV1','addCoach','addStaff','removeStaff','roleAssign','roleSave','roleCopyAdmin','roleReset','syncMenu','feeSync','feeRemind','sendNotice','feeCycleFirstConfirm','feeCycleSchedule','mustangSettlementConfirm']);
+const IN_FLIGHT_MUTATIONS=new Set(['registerMany','register','withdrawTrainingRsvp','attendanceSave','feeReceiptConfirm','feeReceiptVoid','feePay','feeAdd','feeEdit','feePlans','feeRates','gameSave','gameRegister','gameMatchReply','gameReview','gameAssign','gameMatches','gameResult','gameCancel','bindApply','bindApprove','bindReturn','familyRequest','familyReapply','trial','unbind','saveSession','batchSessions','deleteSession','announcement','hideAnnouncement','showAnnouncement','saveSessionNote','sessionCoachSet','familyQuickSave','bind','familySet','familyReview','familyRemove','familyInvite','reviewTrial','savePlayer','saveRosterPlayerV1','addCoach','addStaff','removeStaff','roleAssign','roleSave','roleCopyAdmin','roleReset','syncMenu','feeSync','feeRemind','sendNotice','feeCycleFirstConfirm','feeCycleSchedule','mustangSettlementConfirm']);
 const inFlightMutations=new Map();
 function mutationKeyValue(v){
  if(Array.isArray(v))return v.map(mutationKeyValue);
@@ -1189,6 +1189,12 @@ function bindPage(){return b40BindPage()}
 // 第四十批：綁定只填 3 格（你的姓名、身分、球員姓名），送出後由管理員綁定
 const B40_ROLES=['球員本人','家長'];
 function b40AppLine(x){return x.name+'｜'+x.role+(x.role==='家長'?'｜'+(x.players||[]).join('、'):'')}
+function b40CleanName_(v){return String(v??'').trim().slice(0,30).replace(/[、,，]/g,' ').replace(/\s+/g,' ').trim();}
+function b40AckMatches_(reply,name,role,players){
+ const expected=role==='球員本人'?[name]:players;
+ return !!reply&&typeof reply.id==='string'&&reply.id.startsWith('B40A-')&&reply.status==='待審核'&&reply.name===name&&reply.role===role&&Array.isArray(reply.players)&&JSON.stringify(reply.players)===JSON.stringify(expected);
+}
+function b40UniquePlayerId_(ps,name){const matches=ps.filter(p=>p.active&&p.name===name);return matches.length===1?matches[0].id:'';}
 function b40Form(mine,title){
  const name=el('input',{type:'text',maxlength:'30',placeholder:'例：陳雅惠'});name.value=mine?.name||'';
  let role=B40_ROLES.includes(mine?.role)?mine.role:'';
@@ -1202,12 +1208,15 @@ function b40Form(mine,title){
  }}));
  kids.hidden=role!=='家長';
  const submit=btn('送出',()=>run(async()=>{
-  const players=[...list.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);
-  if(!name.value.trim())throw Error('請填你的姓名');
+  const enteredName=b40CleanName_(name.value);
+  const players=role==='家長'?[...list.querySelectorAll('input')].map(i=>b40CleanName_(i.value)).filter(Boolean):[];
+  if(!enteredName)throw Error('請填你的姓名');
   if(!role)throw Error('請選身分：球員本人或家長');
   if(role==='家長'&&!players.length)throw Error('請填孩子的姓名');
-  data.bindApply=await api('bindApply',{name:name.value.trim(),role,players});
-  render();msg('已送出，等管理員審核');
+  if(new Set(players).size!==players.length)throw Error('孩子姓名重複，請先核對；同名請向管理員確認。');
+  const reply=await api('bindApply',{name:enteredName,role,players});
+  if(!b40AckMatches_(reply,enteredName,role,players))throw Error('尚未確認申請結果，請重新載入查看，不要直接重送。');
+  data.bindApply=reply;render();msg('已送出，等管理員審核');
  }),'primary full');
  return sec(title,el('label',{},'你的姓名',name),el('span',{class:'b40-label',text:'身分'}),grid(2,...roleBtns),kids,submit);
 }
@@ -1806,24 +1815,33 @@ function familyAdminPage(){
 function b40AdminSection(a){
  const apps=a.bindApps||[];if(!apps.length)return null;
  const ps=a.players.filter(p=>p.active);
- const opts=[['','— 選球員 —'],...ps.map(p=>[p.id,(p.number?'#'+p.number+' ':'')+p.name])];
+ const opts=[['','— 選球員 —'],...ps.map(p=>[p.id,rosterRowCaption(p)])];
  return sec('待綁定（'+apps.length+'）',el('p',{class:'module-help',text:'用綁定連結送來的申請。確認是哪位球員後按「綁定」；資料不對按「退回」，對方會看到「請重新填寫」。'}),
   ...apps.map(x=>{
    const names=x.role==='家長'?(x.players||[]):[x.name];
-   const picks=names.map(n=>dropdown((x.role==='家長'?'孩子：':'球員：')+n,opts,ps.find(p=>p.name===n)?.id||''));
+   const ambiguous=names.some(n=>ps.filter(p=>p.name===n).length>1);
+   const picks=names.map(n=>dropdown((x.role==='家長'?'孩子：':'球員：')+n,opts,b40UniquePlayerId_(ps,n)));
+   let completed=false;
    return div('card family-card b40-app',el('strong',{text:b40AppLine(x)}),el('div',{class:'muted',text:'送出時間 '+(x.at||'').slice(5,16)}),
-    ...picks.map(d=>d.node),
+    ...picks.map(d=>d.node),ambiguous?el('p',{class:'warn',text:'有同名球員，請核對背號、組別及本人關係後手動選擇。'}):null,
     div('family-actions',
      btn('綁定',()=>run(async()=>{
+      if(completed)throw Error('此申請已處理，請重新載入確認。');
       const ids=picks.map(d=>d.get()).filter(Boolean);
       if(ids.length<picks.length)throw Error('請每一位都選好球員');
+      if(new Set(ids).size!==ids.length)throw Error('不可重複選擇同一球員');
       const out=await api('bindApprove',{id:x.id,playerIds:ids});
-      await reloadAdmin();msg('已綁定：'+x.name+' → '+out.result);
+      if(out?.ok!==true||typeof out.result!=='string'||!out.result.trim())throw Error('尚未確認綁定結果，請重新載入核對，不要重送。');
+      completed=true;
+      try{await reloadAdmin();msg('已綁定：'+x.name+' → '+out.result)}catch{msg('已收到綁定確認，請重新整理核對名冊，不要重送。')}
      }),'primary'),
      btn('退回',()=>run(async()=>{
+      if(completed)throw Error('此申請已處理，請重新載入確認。');
       const reason=prompt('退回原因（可不填）','');if(reason===null)return;
-      await api('bindReturn',{id:x.id,reason});
-      await reloadAdmin();msg('已退回，'+x.name+' 會看到「請重新填寫」');
+      const out=await api('bindReturn',{id:x.id,reason});
+      if(out!==true)throw Error('尚未確認退回結果，請重新載入核對，不要重送。');
+      completed=true;
+      try{await reloadAdmin();msg('已退回，'+x.name+' 會看到「請重新填寫」')}catch{msg('退回已確認，請重新整理核對，不要重送。')}
      }))));
   }));
 }
