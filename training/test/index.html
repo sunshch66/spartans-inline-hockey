@@ -203,8 +203,24 @@ const div=(c,...x)=>el('div',{class:c},...x),txt=(t,c='')=>el('span',{class:c,te
 const PREVIEW_KEY='spartans-preview-as';
 function previewAs(){try{return IS_TEST?sessionStorage.getItem(PREVIEW_KEY)||'':''}catch{return ''}}
 // 第二十二批：總管理員「家長視角」（正式版、測試版都有）：只改自己畫面看到的身分，不改試算表裡的身分
-const PARENT_VIEW_KEY='spartans-parent-view';
-function parentView(){try{return !previewAs()&&localStorage.getItem(PARENT_VIEW_KEY)==='1'}catch{return false}}
+// Remember the last choice by LINE app/account, but a running tab owns its current mode.
+const PARENT_VIEW_KEY='spartans-parent-view-v2';
+let parentModeMemoKey='',parentModeMemo=null;
+function parentModeRead(){
+ let key='';try{const sub=liff.getDecodedIDToken()?.sub;if(sub)key=PARENT_VIEW_KEY+':'+LIFF_ID+':'+sub}catch{}
+ if(!key){parentModeMemoKey='';parentModeMemo=null;return null}
+ if(parentModeMemoKey!==key){
+  parentModeMemoKey=key;parentModeMemo=null;
+  try{parentModeMemo=localStorage.getItem(key)==='1'?'1':null}catch{}
+ }
+ return parentModeMemo;
+}
+function parentModeWrite(value){
+ parentModeRead();if(!parentModeMemoKey)throw Error('請先登入，才能切換身分');
+ parentModeMemo=value==='1'?'1':null;
+ try{if(parentModeMemo===null)localStorage.removeItem(parentModeMemoKey);else localStorage.setItem(parentModeMemoKey,parentModeMemo)}catch{}
+}
+function parentView(){return !previewAs()&&parentModeRead()==='1'}
 function stateKeyFor(){return 'spartans-state:ext-20261221:'+LIFF_ID+':'+(liff.getDecodedIDToken()?.sub||'')+(previewAs()?':'+previewAs():parentView()?':parent':'')}
 function msg(t,err=false){$('status').textContent=t;$('status').className=err?'warn':'';lastMsg={t,err}}
 // 按下送資料的按鈕：按鈕變深色、轉圈、鎖住；結果用底部提示條顯示
@@ -326,7 +342,7 @@ function saveStateCache(d){try{if(stateCacheKey)localStorage.setItem(stateCacheK
 let dataDay='';
 function setStale(on){window.spartansStale=on;let b=$('stale-banner');if(!b){b=el('div',{id:'stale-banner',class:'stale-banner',role:'status',text:'資料更新中…'});document.body.append(b)}b.hidden=!on}
 function prepareData(){adminHomeRequest=null;const td=todayTaipei();data.sessions=(data.sessions||[]).filter(s=>s.date>=td);$('role-preview').hidden=!data.admin||!IS_TEST;$('header-week').hidden=!canOpenWeek(data);if(manageMode()&&data.bound.length){data.ownKids=data.bound;data.bound=[]}syncHeaderRole();previewBanner();data.badges=data.badges||{};if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';}
-async function reloadState(){const fresh=await api('state');if(parentView()&&!fresh.parentView){try{localStorage.removeItem(PARENT_VIEW_KEY)}catch{}try{stateCacheKey=stateKeyFor()}catch{}}data=fresh;dataDay=todayTaipei();saveStateCache(fresh);prepareData();if(typeof regMore!=='undefined')regMore.key=''}
+async function reloadState(){const fresh=await api('state');if(parentView()&&!fresh.parentView){try{parentModeWrite(null)}catch{}try{stateCacheKey=stateKeyFor()}catch{}}data=fresh;dataDay=todayTaipei();saveStateCache(fresh);prepareData();if(typeof regMore!=='undefined')regMore.key=''}
 // 第十三批：畫面開著跨過半夜，或隔天從背景切回來，就重新讀資料
 // 第二十一批：跨日更新失敗（例如沒網路）就記回舊日期，下一次切回畫面或每分鐘檢查時再試
 function checkDayChange(){if(!dataDay||busy||document.hidden||dataDay===todayTaipei())return;const was=dataDay;dataDay=todayTaipei();setStale(true);refresh().catch(e=>{if(dataDay===todayTaipei())dataDay=was;setStale(false);msg('跨日更新資料沒有成功，稍後會自動再試：'+e.message,true)})}
@@ -2046,9 +2062,9 @@ async function switchParentView(on){
  if(data&&typeof regSaving==='function'&&regSaving()){msg('訓練登記處理中，儲存完成後再切換身分。');return;}
  if(!data?.canParentView||previewAs()||on===!!data.parentView)return;
  await run(async()=>{
-  const oldKey=stateCacheKey,oldMode=localStorage.getItem(PARENT_VIEW_KEY);
+  const oldKey=stateCacheKey,oldMode=parentModeRead();
   roleRequestEpoch++;
-  const writeMode=set=>{if(set===null)localStorage.removeItem(PARENT_VIEW_KEY);else localStorage.setItem(PARENT_VIEW_KEY,set)};
+  const writeMode=parentModeWrite;
   writeMode(on?'1':null);
   msg('正在切換…');
   try{stateCacheKey=stateKeyFor();await reloadState()}
