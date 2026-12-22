@@ -200,7 +200,7 @@ body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-templa
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="family-quick.js?v=20261221-67"></script><script src="session-coach.js?v=20261221-67"></script><script src="training-registration.js?v=91-stop-and-range"></script><script src="training-roster.js?v=91-stop-and-range"></script><script src="fee-period-display.js?v=71-period"></script><script src="fee-game.js?v=91-fee-scope-and-export"></script><script defer src="fee-receipt.js?v=91-receipt-verify"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=83-scoped"></script><script src="role-perm.js?v=4"></script><script>
+</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="family-quick.js?v=20261221-67"></script><script src="session-coach.js?v=20261221-67"></script><script src="training-registration.js?v=91-reg-verified"></script><script src="training-roster.js?v=91-stop-and-range"></script><script src="fee-period-display.js?v=71-period"></script><script src="fee-game.js?v=91-fee-scope-and-export"></script><script defer src="fee-receipt.js?v=91-receipt-verify"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=83-scoped"></script><script src="role-perm.js?v=4"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -301,7 +301,7 @@ function prepareData(){adminHomeRequest=null;const td=todayTaipei();data.session
 async function reloadState(){const fresh=await api('state');if(parentView()&&!fresh.parentView){try{localStorage.removeItem(PARENT_VIEW_KEY)}catch{}try{stateCacheKey=stateKeyFor()}catch{}}data=fresh;dataDay=todayTaipei();saveStateCache(fresh);prepareData();if(typeof regMore!=='undefined')regMore.key=''}
 // 第十三批：畫面開著跨過半夜，或隔天從背景切回來，就重新讀資料
 // 第二十一批：跨日更新失敗（例如沒網路）就記回舊日期，下一次切回畫面或每分鐘檢查時再試
-function checkDayChange(){if(!dataDay||busy||document.hidden||dataDay===todayTaipei())return;const was=dataDay;dataDay=todayTaipei();setStale(true);refresh().catch(e=>{if(dataDay===todayTaipei())dataDay=was;setStale(false);msg('跨日更新資料沒有成功，稍後會自動再試：'+e.message,true)})}
+function checkDayChange(){if(!dataDay||busy||document.hidden||dataDay===todayTaipei()||(data&&typeof regSaving==='function'&&regSaving()))return;const was=dataDay;dataDay=todayTaipei();setStale(true);refresh().catch(e=>{if(dataDay===todayTaipei())dataDay=was;setStale(false);msg('跨日更新資料沒有成功，稍後會自動再試：'+e.message,true)})}
 document.addEventListener('visibilitychange',checkDayChange);window.addEventListener('focus',checkDayChange);setInterval(checkDayChange,60000);
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
@@ -1926,6 +1926,7 @@ async function init(){
 // 測試身分：用 STG 的假帳號看各身分的真實畫面（資料都是測試資料）
 const PREVIEW_IDS=['正式球員（家長）','合訓球員','一般球員','訪客','領隊','教練','財務'];
 async function switchParentView(on){
+ if(data&&typeof regSaving==='function'&&regSaving()){msg('訓練登記處理中，儲存完成後再切換身分。');return;}
  if(!data?.canParentView||previewAs()||on===!!data.parentView)return;
  await run(async()=>{
   const oldKey=stateCacheKey,oldMode=localStorage.getItem(PARENT_VIEW_KEY);
@@ -1955,6 +1956,7 @@ function previewBanner(){
   btn('換身分',()=>openIdentityPicker()),btn('回到管理員',()=>switchPreview('')));
 }
 async function switchPreview(who){
+ if(data&&typeof regSaving==='function'&&regSaving()){msg('訓練登記處理中，儲存完成後再切換身分。');return;}
  roleRequestEpoch++;
  try{if(who)sessionStorage.setItem(PREVIEW_KEY,who);else sessionStorage.removeItem(PREVIEW_KEY)}catch{}
  $('identity-dialog')?.close();
