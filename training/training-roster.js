@@ -333,9 +333,10 @@ function staffAttendance(manage=false){
     content.inert=true;
     try{
      const receipt=await api('attendanceSave',{sessionId:session.id,mode,items,...(mode==='confirm'?{includeBillingHint:true}:{})});
+     const feeNotice=attendanceReceiptNotice_(mode,receipt);
      rosterCheckIn=null;
      const okText=mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認';
-     const feeNotice=mode==='confirm'&&receipt?.attendanceSaved===true?receipt.feeNotice:'';
+
      const success=okText+(feeNotice==='needs_review'?'；費用未完整同步，請核對帳務，不必重送點名。':
       feeNotice==='unverified'?'；費用同步未能確認，請先核對帳務，不必重送點名。':'');
      try{
@@ -383,4 +384,11 @@ function previewAttendance(action,p,demo,record){
  record.list.forEach(x=>{if(items.has(x.id))x.actual=items.get(x.id)});
  if(p.mode==='confirm')record.finalized=true;
  return true;
+}
+
+// A legacy true result confirms attendance only, never the fee calculation.
+function attendanceReceiptNotice_(mode,receipt){
+ if(receipt!==true&&receipt?.attendanceSaved!==true)throw Error('點名結果未能確認，請先重新載入名單再核對，不要重送。');
+ if(mode!=='confirm')return '';
+ return receipt?.attendanceSaved===true&&['none','needs_review','unverified'].includes(receipt.feeNotice)?receipt.feeNotice:'unverified';
 }
