@@ -16,6 +16,7 @@ function receiptCard(r){
  return div('card',el('strong',{text:r.status==='已作廢'?'收款確認單（已作廢）':'收款確認單'}),
   el('p',{class:'muted',text:'收款日：'+feeReceiptDateLabel(r.paidAt)+'｜'+r.method+'｜'+r.id}),
   typeof r.collectorName==='string'&&r.collectorName.trim()?el('p',{class:'muted',text:'收款確認：'+r.collectorName.trim()}):null,
+  r.status==='已作廢'&&typeof r.voidReason==='string'&&r.voidReason.trim()?el('p',{class:'muted',text:'作廢原因：'+r.voidReason.trim()+(r.voidAt?'｜'+feeReceiptDateLabel(r.voidAt):'')}):null,
   ...r.items.map(x=>div('fee-line',div('',el('strong',{text:x.item}),el('div',{class:'muted',text:[x.player,'費用歸屬：'+feeServiceLabel(x.period)].filter(Boolean).join('｜')})),feeMoneyTag(x.amount))),
   div('fee-line',el('strong',{text:'可查看明細合計'}),feeMoneyTag(r.total)));
 }
@@ -99,7 +100,7 @@ function receiptConfirmForm(charges,seed=''){
  update();
  const pop=receiptDialog('確認收款',content);
  pop.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
- pop.addEventListener('close',()=>{if(retry){receiptListInvalidate();msg('上一筆收款結果仍未核對。請先重新整理費用與確認單，確認後才再收款。');feeReload().catch(()=>{msg('資料尚未更新，請先重新載入再核對是否已收款。')});}} ,{once:true});
+ pop.addEventListener('close',()=>{if(retry&&receiptScope===roleRequestScope()){receiptListInvalidate();msg('上一筆收款結果仍未核對。請先重新整理費用與確認單，確認後才再收款。');feeReload().catch(()=>{msg('資料尚未更新，請先重新載入再核對是否已收款。')});}} ,{once:true});
 }
 function receiptAdminArea(){
  const list=div('',el('p',{class:'muted',text:'正在載入確認單…'}));
@@ -114,24 +115,27 @@ function receiptAdminArea(){
 
 function receiptVoidAckMatches(result,prior){return result?.status==='已作廢'&&typeof prior?.id==='string'&&prior.id.startsWith('RC-')&&Array.isArray(prior.items)&&receiptAckMatches(result,{requestId:prior.id.slice(3),method:prior.method,total:prior.total,chargeIds:prior.items.map(x=>x.chargeId),amounts:prior.items.map(x=>({id:x.chargeId,amount:x.amount}))});}
 
+function receiptVoidResultMessage_(result,reason){return typeof result?.voidReason==='string'&&result.voidReason.trim()&&result.voidReason.trim()!==reason?'此單已作廢，保留原先作廢原因。':'已作廢，原單保留紀錄';}
 function receiptVoidForm(r){
  if(!r||r.status!=='已收款'||parentView()||previewAs()||!hasPerm('收費管理'))return;
  const scope=roleRequestScope(),reason=el('textarea',{'aria-label':'作廢原因',maxlength:'120',rows:'3',placeholder:'請填寫作廢原因'});
- const status=el('p',{role:'status',class:'muted'});let pending=false,pop;
+ const status=el('p',{role:'status',class:'muted'});let pending=false,pop,retryReason=null;
  const submit=btn('確認作廢',async()=>{
   const why=reason.value.trim();if(pending||!why||why.length>120)return;
+  if(retryReason!==null&&why!==retryReason){status.textContent='作廢結果未核對，請保留原原因重試。';return;}
   if(scope!==roleRequestScope()||parentView()||previewAs()||!hasPerm('收費管理')){status.textContent='身分已切換，請重新開啟確認單。';return;}
-  pending=true;pop.dataset.pending='true';update();status.textContent='正在作廢…';
+  retryReason=why;pending=true;pop.dataset.pending='true';update();status.textContent='正在作廢…';
   try{
    const result=await api('feeReceiptVoid',{id:r.id,reason:why});
    if(!receiptVoidAckMatches(result,r))throw Error('作廢結果尚未核對，請保留原因並重新確認。');
-   receiptListInvalidate();pop.close();msg('已作廢，原單保留紀錄');
+   retryReason=null;receiptListInvalidate();pop.close();msg(receiptVoidResultMessage_(result,why));
    try{await reloadAfterFeeWrite()}catch{msg('作廢完成，但費用頁尚未更新，請重新載入確認，不要重送。')}
   }catch(e){status.textContent=e.message||'作廢結果尚未確認。'}
   finally{pending=false;pop.dataset.pending='false';update()}
  },'danger');
- const update=()=>{reason.disabled=pending;submit.disabled=pending||!reason.value.trim()||reason.value.trim().length>120};
+ const update=()=>{reason.disabled=pending||retryReason!==null;submit.disabled=pending||!reason.value.trim()||reason.value.trim().length>120};
  reason.addEventListener('input',update);update();
  pop=receiptDialog('作廢確認單',div('receipt-form',el('p',{text:'作廢 '+feeMoney(r.total)+' 的確認單後，原費用回到未繳；確認單保留作廢紀錄。'}),el('label',{},'作廢原因',reason),submit,status));
- pop.addEventListener('cancel',e=>{if(pending)e.preventDefault()});reason.focus?.();
+ pop.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
+ pop.addEventListener('close',()=>{if(retryReason!==null&&scope===roleRequestScope()){receiptListInvalidate();msg('作廢結果仍未核對，請重新載入確認單後再處理。');feeReload().catch(()=>msg('資料尚未更新，請重新載入核對。'));}},{once:true});reason.focus?.();
 }

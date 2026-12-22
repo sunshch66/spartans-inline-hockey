@@ -200,7 +200,7 @@ body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-templa
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=91-qa"></script><script src="family-quick.js?v=91-qa"></script><script src="session-coach.js?v=91-qa"></script><script src="training-registration.js?v=91-qa"></script><script src="training-roster.js?v=95-qa"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=96-qa"></script><script defer src="fee-receipt.js?v=91-qa"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=91-qa"></script><script src="role-perm.js?v=91-qa"></script><script>
+</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=91-qa"></script><script src="family-quick.js?v=91-qa"></script><script src="session-coach.js?v=91-qa"></script><script src="training-registration.js?v=91-qa"></script><script src="training-roster.js?v=95-qa"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=96-qa"></script><script defer src="fee-receipt.js?v=97-qa"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=91-qa"></script><script src="role-perm.js?v=91-qa"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=true;
@@ -247,19 +247,48 @@ function markBusy(b){const kids=[...b.childNodes],was=b.disabled,w=b.style.minWi
 const API_TIMEOUT_MS=45000;
 let roleRequestEpoch=0;
 function roleRequestScope(){return roleRequestEpoch+'|'+stateCacheKey}
-const ROLE_SCOPED_READS=new Set(['feeAdmin','feeMine','feeReceiptList','admin','state','regRange','myHistory','sessionCoachGet','weekOverview','matchBoard','courseRoster','mustangSettlementPreview','withdrawTrainingRsvpCheck','familyLookup','quota','previewNotice','feeCycleView','homeAdminSummary']);
 function roleScopeError(){const e=Error('身分已切換，請重新開啟此頁');e.name='RoleScopeChanged';return e}
-async function apiRequest(action,p={},opt={}){const scope=roleRequestScope(),cacheKey=stateCacheKey,feeScope=typeof feeReadScope==='function'?feeReadScope():scope;apiCount++;if(busy)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');
- const ctl=typeof AbortController==='function'?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),API_TIMEOUT_MS):0;let res;
- try{res=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...p,...(previewAs()?{previewAs:previewAs()}:parentView()?{asParent:true}:{})}),...(opt.keepalive?{keepalive:true}:{}),...(ctl?{signal:ctl.signal}:{})})}
- catch(e){if(ROLE_SCOPED_READS.has(action)&&(scope!==roleRequestScope()||(['feeAdmin','feeMine'].includes(action)&&typeof feeReadScope==='function'&&feeScope!==feeReadScope())))throw roleScopeError();throw Error(e&&e.name==='AbortError'?'連線超過 45 秒沒有回應。如果剛剛是儲存，請重新整理看看有沒有存到，再決定要不要重按':'網路連不上，請確認網路後再試一次')}
- finally{clearTimeout(timer)}
- if(ROLE_SCOPED_READS.has(action)&&(scope!==roleRequestScope()||(['feeAdmin','feeMine'].includes(action)&&typeof feeReadScope==='function'&&feeScope!==feeReadScope())))throw roleScopeError();
- if(!res.ok)throw Error('伺服器暫時有問題（代碼 '+res.status+'），請稍後再試一次');
- let r;try{r=await res.json()}catch{throw Error('伺服器回應看不懂，請稍後再試一次')}
- if(!r||typeof r!=='object')throw Error('伺服器回應看不懂，請稍後再試一次');
- if(ROLE_SCOPED_READS.has(action)&&(scope!==roleRequestScope()||(['feeAdmin','feeMine'].includes(action)&&typeof feeReadScope==='function'&&feeScope!==feeReadScope())))throw roleScopeError();
- if(!r.ok)throw Error(r.error||'操作失敗');if((action==='feeAdmin'||action==='feeMine')&&typeof feeCacheSave==='function')feeCacheSave(action,r.data,cacheKey);return r.data}
+
+// Limit the complete request, including consumption of the response body.
+// A timed-out write may still have reached the server; never auto-retry.
+function apiTransportError_(kind,code){const e=Error(kind);e.transportKind=kind;if(code!==undefined)e.httpCode=code;return e;}
+async function apiTransport_(url,body,opt={},timeout=API_TIMEOUT_MS,fetchFn=fetch){
+ const ctl=typeof AbortController==='function'?new AbortController():null;
+ let timer;
+ const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{reject(apiTransportError_('timeout'));try{ctl?.abort()}catch{}},timeout)});
+ const operation=(async()=>{
+  let res;try{res=await fetchFn(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,...(opt.keepalive?{keepalive:true}:{}),...(ctl?{signal:ctl.signal}:{})})}
+  catch(e){throw apiTransportError_(e?.name==='AbortError'?'timeout':'network')}
+  if(!res.ok)throw apiTransportError_('http',res.status);
+  let r;try{r=await res.json()}catch(e){throw apiTransportError_(e?.name==='AbortError'?'timeout':'invalid')}
+  if(!r||typeof r!=='object'||Array.isArray(r)||typeof r.ok!=='boolean')throw apiTransportError_('invalid');
+  return r;
+ })();
+ try{return await Promise.race([operation,deadline])}finally{clearTimeout(timer)}
+}
+function apiScopeMismatch_(initial,current,feeInitial,feeCurrent,action){
+ return initial!==current||(['feeAdmin','feeMine'].includes(action)&&feeInitial!==feeCurrent);
+}
+function apiUncertainMessage_(e,isMutation){
+ const extra=isMutation?'。若剛才是儲存，請先重新讀取核對結果，不要直接重送。':'，請稍後再試一次。';
+ if(e?.transportKind==='timeout')return '連線超過 45 秒沒有完整回應'+extra;
+ if(e?.transportKind==='network')return '網路連線中斷'+extra;
+ if(e?.transportKind==='http')return '伺服器暫時有問題（代碼 '+e.httpCode+'）'+extra;
+ return '伺服器回應不完整'+extra;
+}
+async function apiRequest(action,p={},opt={}){
+ const scope=roleRequestScope(),cacheKey=stateCacheKey,feeScope=typeof feeReadScope==='function'?feeReadScope():scope;
+ const isMutation=IN_FLIGHT_MUTATIONS.has(action)&&!(action==='batchSessions'&&p.preview);
+ const scopeChanged=()=>apiScopeMismatch_(scope,roleRequestScope(),feeScope,typeof feeReadScope==='function'?feeReadScope():roleRequestScope(),action);
+ const scopeError=()=>{const e=roleScopeError();if(isMutation)e.message='身分已切換，原操作可能已儲存，請回原身分核對，不要重送。';return e;};
+ apiCount++;if(busy)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');
+ let r;
+ try{r=await apiTransport_(API,JSON.stringify({action,token,...p,...(previewAs()?{previewAs:previewAs()}:parentView()?{asParent:true}:{})}),opt)}
+ catch(e){if(scopeChanged())throw scopeError();throw Error(apiUncertainMessage_(e,isMutation))}
+ if(scopeChanged())throw scopeError();
+ if(!r.ok)throw Error(r.error||'操作失敗');
+ if((action==='feeAdmin'||action==='feeMine')&&typeof feeCacheSave==='function')feeCacheSave(action,r.data,cacheKey);return r.data;
+}
 const qaPerfEnabled=IS_TEST&&new URLSearchParams(location.search).get('perf')==='1';
 const qaPerfSamples=[];
 let qaPerfFirst=null;
@@ -285,7 +314,7 @@ async function apiMeasured(action,p={},opt={}){
 }
 
 // One in-flight mutation per identical payload and current role; never suppress a later deliberate action.
-const IN_FLIGHT_MUTATIONS=new Set(['registerMany','register','withdrawTrainingRsvp','attendanceSave','feeReceiptConfirm','feeReceiptVoid','feePay','feeAdd','feeEdit','feePlans','feeRates','gameSave','gameRegister','gameMatchReply','gameReview','gameAssign','gameMatches','gameResult','gameCancel','bindApply','bindApprove','bindReturn','unbind','saveSession','batchSessions','deleteSession','announcement','hideAnnouncement','showAnnouncement','saveSessionNote','sessionCoachSet','familyQuickSave','bind','familySet','familyReview','familyRemove','familyInvite','reviewTrial','savePlayer','saveRosterPlayerV1','addCoach','addStaff','removeStaff','roleAssign','roleSave','roleCopyAdmin','roleReset','syncMenu','feeSync','feeRemind','sendNotice','feeCycleFirstConfirm','feeCycleSchedule']);
+const IN_FLIGHT_MUTATIONS=new Set(['registerMany','register','withdrawTrainingRsvp','attendanceSave','feeReceiptConfirm','feeReceiptVoid','feePay','feeAdd','feeEdit','feePlans','feeRates','gameSave','gameRegister','gameMatchReply','gameReview','gameAssign','gameMatches','gameResult','gameCancel','bindApply','bindApprove','bindReturn','unbind','saveSession','batchSessions','deleteSession','announcement','hideAnnouncement','showAnnouncement','saveSessionNote','sessionCoachSet','familyQuickSave','bind','familySet','familyReview','familyRemove','familyInvite','reviewTrial','savePlayer','saveRosterPlayerV1','addCoach','addStaff','removeStaff','roleAssign','roleSave','roleCopyAdmin','roleReset','syncMenu','feeSync','feeRemind','sendNotice','feeCycleFirstConfirm','feeCycleSchedule','mustangSettlementConfirm']);
 const inFlightMutations=new Map();
 function mutationKeyValue(v){
  if(Array.isArray(v))return v.map(mutationKeyValue);
@@ -374,7 +403,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='96-qa';
+const TEST_BUILD='97-qa';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -2068,7 +2097,7 @@ async function init(){
 // 測試身分：用 STG 的假帳號看各身分的真實畫面（資料都是測試資料）
 const PREVIEW_IDS=['正式球員（家長）','合訓球員','一般球員','訪客','領隊','教練','財務'];
 async function switchParentView(on){
- if(data&&typeof regSaving==='function'&&regSaving()){msg('訓練登記處理中，儲存完成後再切換身分。');return;}
+ if(busy||inFlightMutations.size||(data&&typeof regSaving==='function'&&regSaving())){msg('目前有操作處理中，完成後再切換身分。');return;}
  if(!data?.canParentView||previewAs()||on===!!data.parentView)return;
  await run(async()=>{
   const oldKey=stateCacheKey,oldMode=parentModeRead();
@@ -2098,14 +2127,28 @@ function previewBanner(){
   btn('換身分',()=>openIdentityPicker()),btn('回到管理員',()=>switchPreview('')));
 }
 async function switchPreview(who){
- if(data&&typeof regSaving==='function'&&regSaving()){msg('訓練登記處理中，儲存完成後再切換身分。');return;}
- roleRequestEpoch++;
- try{if(who)sessionStorage.setItem(PREVIEW_KEY,who);else sessionStorage.removeItem(PREVIEW_KEY)}catch{}
- $('identity-dialog')?.close();
- admin=null;feeData=null;feeMemberData=null;module='';
- try{stateCacheKey=stateKeyFor()}catch{}
- view='home';msg('正在切換身分…');
- await run(async()=>{await reloadState();setStale(false);render();msg(who?'已切換成「'+who+'」':'已回到管理員')});
+ if(!IS_TEST||!data||(!data.admin&&!previewAs()))return;
+ if(busy||inFlightMutations.size||(typeof regSaving==='function'&&regSaving())){msg('目前有操作處理中，完成後再切換身分。');return}
+ const before=previewAs();
+ if(who===before){$('identity-dialog')?.close();return;}
+ await run(async()=>{
+  const oldKey=stateCacheKey;
+  roleRequestEpoch++;
+  try{
+   if(who)sessionStorage.setItem(PREVIEW_KEY,who);else sessionStorage.removeItem(PREVIEW_KEY);
+   if(previewAs()!==who)throw Error('無法儲存測試身分');
+   stateCacheKey=stateKeyFor();
+   msg('正在切換身分…');
+   await reloadState();
+  }catch(error){
+   try{if(before)sessionStorage.setItem(PREVIEW_KEY,before);else sessionStorage.removeItem(PREVIEW_KEY)}
+   finally{stateCacheKey=oldKey;roleRequestEpoch++}
+   throw error;
+  }
+  $('identity-dialog')?.close();
+  admin=null;feeData=null;feeMemberData=null;module='';registrationKids=[];
+  view='home';setStale(false);render();msg(who?'已切換成「'+who+'」':'已回到管理員');
+ });
 }
 function openIdentityPicker(){
  let d=$('identity-dialog');
