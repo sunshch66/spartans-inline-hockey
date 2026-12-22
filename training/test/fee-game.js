@@ -17,10 +17,15 @@ const feeMoneyTag=n=>el('span',{class:'fee-money',text:feeMoney(n)});
 const feeSum=list=>list.reduce((s,c)=>s+(Number(c.amount)||0),0);
 // 第十三批：金額待定的費用不算已繳、也不算未繳金額，另外標出「金額待定」
 const feeTbd=c=>c.status==='未繳'&&(c.amount===null||c.amount===undefined||c.amount==='');
+function feeOutstanding(list){
+ const live=list.filter(c=>c.status!=='作廢'),open=live.filter(c=>c.status==='未繳');
+ const known=open.filter(c=>!feeTbd(c));
+ return {known, pending:open.length-known.length, total:feeSum(known), hasPaid:live.some(c=>c.status==='已繳')};
+}
 function feeDueText(list){
- const open=list.filter(c=>c.status==='未繳'),known=open.filter(c=>!feeTbd(c)),tbd=open.length-known.length,sum=feeSum(known);
- const parts=[known.length?'未繳 '+feeMoney(sum):'',tbd?'金額待定 '+tbd+' 筆':''].filter(Boolean);
- return {text:parts.length?parts.join('、'):'都繳清了',due:known.length>0,tbd,clear:!open.length};
+ const {known,pending:tbd,total,hasPaid}=feeOutstanding(list);
+ const parts=[known.length?'未繳 '+feeMoney(total):'',tbd?'金額待定 '+tbd+' 筆':''].filter(Boolean);
+ return {text:parts.length?parts.join('、'):hasPaid?'都繳清了':'目前沒有費用紀錄',due:known.length>0,tbd,clear:!known.length&&!tbd};
 }
 function feeDueTag(list){const d=feeDueText(list);return txt(d.text,d.clear?'fee-clear':d.due?'fee-due':'fee-tbd')}
 const COURSE_TYPES=['比賽','精英班特訓','守門員特訓','外部教練課程'],MEMBER_TYPES=['正式球員','合訓球員','一般球員'];
@@ -30,20 +35,24 @@ const feeStatusPill=s=>txt(s,'pill fee-pill '+({'已繳':'att','未繳':'leave',
 const feeChargePill=c=>feeStatusPill(feeTbd(c)?'金額待定':c.status);
 const feeToDateInput=d=>String(d||'').replaceAll('/','-');
 function feeInput(label,value='',type='text',attrs={}){const n=el('input',{type,...attrs});n.value=value??'';return {node:el('label',{},label,n),input:n,get:()=>n.value}}
-async function feeReload(){feeData=await api('feeAdmin');render()}
+let feeReadEpoch=0,feeLoadScope='';
+function feeReadScope(){return roleRequestScope()+'|'+feeReadEpoch}
+async function feeReload(){feeReadEpoch++;const scope=feeReadScope(),fresh=await api('feeAdmin');if(scope!==feeReadScope())return;feeData=fresh;render()}
 // 同一登入身分、同一讀取重疊時共用請求，不共用寫入或寫入後的強制更新。
 const feeReads=new Map();
 function readFeeOnce(action){
- const scope=typeof roleRequestScope==='function'?roleRequestScope():stateCacheKey;
- if(!scope)return api(action);
+ const scope=feeReadScope();
+ if(!stateCacheKey)return api(action);
  const key=action+'|'+scope;
  if(feeReads.has(key))return feeReads.get(key);
- const pending=api(action).finally(()=>feeReads.delete(key));
+ const pending=api(action).then(d=>{if(scope!==feeReadScope())throw roleScopeError();return d}).finally(()=>feeReads.delete(key));
  feeReads.set(key,pending);return pending;
 }
 async function reloadAfterFeeWrite(){
+ const scope=roleRequestScope();
  try{await feeReload()}
- catch{
+ catch(e){
+  if(scope!==roleRequestScope()||e.name==='RoleScopeChanged')return;
   feeStale=false;feeFromCache=false;
   feeData={error:'已儲存，但費用清單未更新。請重新載入，不必再次送出。'};
   msg(feeData.error);render();
@@ -52,10 +61,13 @@ async function reloadAfterFeeWrite(){
 // 進入收費／比賽頁：有上次資料先顯示，背景再更新；資料有變才重畫
 let feeStale=false;
 function feeLoad(){
- if(feeLoading)return;
- feeLoading=readFeeOnce('feeAdmin').then(d=>{const changed=JSON.stringify(d)!==JSON.stringify(feeData);feeData=d;return changed})
-  .catch(e=>{if(e.name==='RoleScopeChanged')return false;if(!feeData||feeData.error){feeData={error:e.message};return true}msg(e.message,true);return false})
-  .then(changed=>{feeLoading=null;const shown=feeShowedUpdating;feeShowedUpdating=false;if((changed||shown)&&((view==='admin'&&['收費管理','課程報名','報名管理'].includes(module))||view==='events'))render()});
+ const scope=feeReadScope();
+ if(feeLoading&&feeLoadScope===scope)return;
+ feeLoadScope=scope;
+ const request=readFeeOnce('feeAdmin').then(d=>{if(scope!==feeReadScope())return false;const changed=JSON.stringify(d)!==JSON.stringify(feeData);feeData=d;return changed})
+  .catch(e=>{if(scope!==feeReadScope()||e.name==='RoleScopeChanged')return false;if(!feeData||feeData.error){feeData={error:e.message};return true}msg(e.message,true);return false})
+  .then(changed=>{if(feeLoading!==request)return;feeLoading=null;const shown=feeShowedUpdating;feeShowedUpdating=false;if(scope===feeReadScope()&&(changed||shown)&&((view==='admin'&&['收費管理','課程報名','報名管理'].includes(module))||view==='events'))render()});
+ feeLoading=request;
 }
 // 第三十二批：比賽、費用資料記在手機（同一天、同一個身分），進頁面先顯示上次內容，背景再更新
 let feeFromCache=false;
@@ -68,8 +80,8 @@ function feeEnter(){
  if(feeFromCache||feeStale||!feeData){feeFromCache=false;feeStale=false;if(feeData?.error)feeData=null;feeLoad()}}
 let feeShowedUpdating=false;
 function feeUpdating(){if(!feeLoading)return null;feeShowedUpdating=true;return el('p',{class:'muted board-refresh',role:'status',text:'更新中…'})}
-function feePlayerName(id){const p=feeData?.players.find(x=>x.id===id);return p?(p.number?'#'+p.number+' ':'')+p.name:id}
-function feeSortedPlayers(all=false){const order={'正式球員':0,'合訓球員':1,'一般球員':2,'臨時試訓':3};return (feeData.players||[]).filter(p=>all||p.active).slice().sort((a,b)=>(order[catName(a.category)]??3)-(order[catName(b.category)]??3)||(Number(a.number)||999)-(Number(b.number)||999)||a.name.localeCompare(b.name,'zh-Hant'))}
+function feePlayerName(id){const p=feeData?.players.find(x=>x.id===id);return p?(p.number?'#'+p.number+' ':'')+p.name+(p.externalTeamName?'（'+p.externalTeamName+'）':''):id}
+function feeSortedPlayers(all=false){const order={regular:0,joint:1,free:2,legacy:3,general:4,trial:5};return (feeData.players||[]).filter(p=>all||p.active).slice().sort((a,b)=>(order[rosterKind(a)]??6)-(order[rosterKind(b)]??6)||(Number(a.number)||999)-(Number(b.number)||999)||a.name.localeCompare(b.name,'zh-Hant'))}
 
 // ===== 管理員：收費管理 =====
 function feeAdminPanel(){
@@ -80,26 +92,27 @@ function feeAdminPanel(){
  tabs.classList.add('fee-tabs');
  const warn=feeData.sync?.warning?el('p',{class:'warn',text:feeData.sync.warning}):null;
  const body=feeTab==='繳費方式'?feePlansPage():feeTab==='收費標準'?feeRatesPage():feeOverviewPage();
- return div('fee-admin',tabs,warn,body);
+ return div('fee-admin',tabs,warn,feeTab==='收費總覽'?feeMustangPanel():null,body);
 }
 function feeOverviewPage(){
- const all=feeData.charges,live=all.filter(c=>c.status!=='作廢'),unpaid=live.filter(c=>c.status==='未繳'&&!feeTbd(c));
+ const all=feeData.charges,live=all.filter(c=>c.status!=='作廢');
+ const {known:unpaid,pending,total}=feeOutstanding(all);
  const month=todayTaipei().slice(0,7);
- const paidMonth=live.filter(c=>c.status==='已繳'&&String(c.paidAt).startsWith(month));
- const pending=live.filter(feeTbd).length;
+ const paidMonth=live.filter(c=>c.status==='已繳'&&feeReceiptMonth(c.paidAt)===month);
+ const hasReceiptItems=feeData.receiptV1&&receiptEligibleCharges(all).length>0;
  const box=(v,l)=>div('card center stat-box',txt(v,'big fee-big'),el('div',{class:'stat-label',text:l}));
- const summary=sec('收費總覽',div('stat-row',box(feeMoney(feeSum(unpaid)),'未繳金額'),box(String(unpaid.length),'未繳筆數'),box(feeMoney(feeSum(paidMonth)),'本月已收')),
+ const summary=sec('收費總覽',div('stat-row',box(feeMoney(total),'未繳金額'),box(String(unpaid.length),'未繳筆數'),box(feeMoney(feeSum(paidMonth)),'本月實收')),
   pending?el('p',{class:'hint',text:pending+' 筆報名費金額還沒定：到「報名管理」把組別報名費填好，會自動補上；或在下方那筆填好收到的金額直接勾已付。'}):null,
   el('p',{class:'muted',text:'家長在 App「我的費用」就看得到每筆費用，不另外用 LINE 推播。'}),
-  btn('匯出 Excel',()=>feeExport(),'full'));
+  btn('匯出 Excel',()=>feeExport(),'full'),feeData.receiptV1?(hasReceiptItems?btn('確認收款（可選多筆）',()=>receiptConfirmForm(all),'good'):el('p',{class:'muted receipt-empty',role:'status',text:pending?'目前沒有可確認的款項，請先補上未定金額。':'目前沒有可確認的款項。'})):null,feeData.receiptV1?receiptAdminArea():null);
  const add=formSlot('新增其他費用（可勾多位球員）',feeAddForm);
  const filters=grid(3,...[['未繳','未繳'],['已繳','已繳'],['全部','全部（含作廢）']].map(([k,t])=>el('button',{type:'button',class:feeFilter===k?'selected':'','aria-pressed':String(feeFilter===k),text:t,click:()=>{feeFilter=k;render()}})));
- const who=el('select',{'aria-label':'選擇球員',change:e=>{feePlayer=e.target.value;render()}},el('option',{value:'',text:'全部球員'}),...feeSortedPlayers(true).filter(p=>all.some(c=>c.playerId===p.id)).map(p=>el('option',{value:p.id,text:feePlayerName(p.id)})));
+ const sortedPlayers=feeSortedPlayers(true),withCharges=new Set(all.map(c=>c.playerId)),order=new Map(sortedPlayers.map((p,i)=>[p.id,i+1]));
+ const who=el('select',{'aria-label':'選擇球員',change:e=>{feePlayer=e.target.value;render()}},el('option',{value:'',text:'全部球員'}),...sortedPlayers.filter(p=>withCharges.has(p.id)).map(p=>el('option',{value:p.id,text:feePlayerName(p.id)})));
  who.value=feePlayer;
  const shown=all.filter(c=>(feeFilter==='全部'||c.status===feeFilter)&&(!feePlayer||c.playerId===feePlayer));
  const byPlayer=new Map();shown.forEach(c=>{if(!byPlayer.has(c.playerId))byPlayer.set(c.playerId,[]);byPlayer.get(c.playerId).push(c)});
- const order=feeSortedPlayers(true).map(p=>p.id);
- const cards=[...byPlayer.entries()].sort((a,b)=>(order.indexOf(a[0])+1||999)-(order.indexOf(b[0])+1||999)).map(([pid,list])=>{
+ const cards=[...byPlayer.entries()].sort((a,b)=>(order.get(a[0])||999)-(order.get(b[0])||999)).map(([pid,list])=>{
   list.sort((x,y)=>String(y.period).localeCompare(String(x.period)));
   const open=list.some(c=>c.status==='未繳');
   return div('card fee-player',div('fee-player-head',el('strong',{text:feePlayerName(pid)}),open?feeDueTag(list):null),...list.map(feeChargeRow));
@@ -107,12 +120,12 @@ function feeOverviewPage(){
  return div('',summary,add.node,sec('費用明細',filters,el('label',{},'球員',who),...(cards.length?cards:[txt(feeFilter==='未繳'?'目前沒有未繳的費用':'沒有符合的費用','muted')])));
 }
 function feeChargeRow(c){
- const meta=[c.category,c.status==='已繳'?'已付 '+String(c.paidAt).slice(0,10)+(c.method?'（'+c.method+'）':''):'',c.reminded?'已提醒':'',c.note].filter(Boolean).join('｜');
+ const meta=[c.category,'費用歸屬：'+feeServiceLabel(c.period),c.status==='已繳'?'收款日：'+feeReceiptDateLabel(c.paidAt)+(c.method?'（'+c.method+'）':''):'',c.reminded?'已提醒':'',c.note].filter(Boolean).join('｜');
  const pay=method=>run(async()=>{await api('feePay',{id:c.id,paid:true,method});msg(c.player+' '+c.item+' 已勾已付');await reloadAfterFeeWrite()});
  const fillAmount=()=>{const amt=feeInput('這筆金額還沒定，填好金額可以直接勾已付','','number',{inputmode:'numeric',min:'0',step:'1',placeholder:'例如 1500'});
   const paidWith=method=>run(async()=>{if(amt.get()==='')throw Error('請先填收到的金額');await api('feePay',{id:c.id,paid:true,method,amount:amt.get()});msg(c.player+' '+c.item+' 已勾已付');await reloadAfterFeeWrite()});
   return div('fee-fill',amt.node,div('fee-actions',btn('存金額',()=>run(async()=>{if(amt.get()==='')throw Error('請先填金額');await api('feeEdit',{id:c.id,amount:amt.get(),note:String(c.note||'').replace(/金額待定；?/,'')});msg('已填好金額');await reloadAfterFeeWrite()})),btn('已付（現金）',()=>paidWith('現金'),'good'),btn('已付（轉帳）',()=>paidWith('轉帳'),'good')))};
- const actions=c.status==='未繳'&&c.amount===null?fillAmount()
+ const actions=feeData?.receiptV1&&c.status==='未繳' ? (Number.isSafeInteger(c.amount)&&c.amount>0 ? div('fee-actions',btn('確認收款',()=>receiptConfirmForm(feeData.charges,c.id),'good')) : null) : c.status==='未繳'&&c.amount===null?fillAmount()
   :c.status==='未繳'?div('fee-actions',btn('已付（現金）',()=>pay('現金'),'good'),btn('已付（轉帳）',()=>pay('轉帳'),'good'))
   :c.status==='已繳'?div('fee-actions',btn('改回未繳',()=>run(async()=>{if(!confirm('把「'+c.item+'」改回未繳？'))return;await api('feePay',{id:c.id,paid:false});msg('已改回未繳');await reloadAfterFeeWrite()})))
   :div('fee-actions',btn('恢復這筆費用',()=>run(async()=>{await api('feeEdit',{id:c.id,void:false});msg('已恢復');await reloadAfterFeeWrite()})));
@@ -144,8 +157,17 @@ function playerPicker(list,{filters=null,label='球員'}={}){
  upd();
  return {node:div('player-picker',el('div',{class:'pick-head'},el('b',{text:label}),count,all),tabs,div('pick-list',...boxes.map(x=>x.row))),get:()=>boxes.filter(x=>x.b.checked).map(x=>x.p.id),set:ids=>{boxes.forEach(x=>x.b.checked=ids.includes(x.p.id));upd()}};
 }
+function feePlanStandardPlaceholder(rates,category,method){
+ if(method==='不收')return '不收費';
+ const unit=({'次繳':'次','月繳':'月','季繳':'季','大學生月繳':'月'})[method];
+ const key=category+method;
+ if(!unit||!Object.prototype.hasOwnProperty.call(rates||{},key))return '標準金額未設定';
+ const raw=rates[key];
+ const amount=typeof raw==='number'||(typeof raw==='string'&&raw.trim())?Number(raw):NaN;
+ return Number.isFinite(amount)&&amount>=0?'標準 $'+amount.toLocaleString('zh-TW')+'／'+unit:'標準金額未設定';
+}
 function feePlansPage(){
- if(IS_TEST)return typeof feeCycleStagePanel==='function'?feeCycleStagePanel():sec('繳費方式',txt('測試畫面未載入，請重新整理。','muted'));
+ if(feeData?.feePlanHistoryV1===true)return feeHistoryPlanPanel();
  const r=feeData.rates,std='標準：場地費 季繳 '+feeMoney(r['場地費季繳']||null)+'、次繳 '+feeMoney(r['場地費次繳']||null)+'；訓練費 月繳 '+feeMoney(r['訓練費月繳']||null)+'、次繳 '+feeMoney(r['訓練費次繳']||null)+'、大學生月繳 '+feeMoney(r['訓練費大學生月繳']||null)+'。';
  const plans=new Map(feeData.plans.map(x=>[x.playerId,x]));
  const changes=new Map();
@@ -160,7 +182,12 @@ function feePlansPage(){
   const va=el('input',{type:'number',inputmode:'numeric',min:'0',step:'1',placeholder:'標準','aria-label':p.name+' 場地費自訂金額'});va.value=cur.venueAmount??'';
   const ta=el('input',{type:'number',inputmode:'numeric',min:'0',step:'1',placeholder:'標準','aria-label':p.name+' 訓練費自訂金額'});ta.value=cur.trainAmount??'';
   const row=div('fee-plan-row');
-  const upd=()=>{const same=v.value===cur.venue&&t.value===cur.train&&va.value===String(cur.venueAmount??'')&&ta.value===String(cur.trainAmount??'');
+  const showStandard=()=>{
+   va.placeholder=feePlanStandardPlaceholder(r,'場地費',v.value);
+   ta.placeholder=feePlanStandardPlaceholder(r,'訓練費',t.value);
+  };
+  showStandard();
+  const upd=()=>{showStandard();const same=v.value===cur.venue&&t.value===cur.train&&va.value===String(cur.venueAmount??'')&&ta.value===String(cur.trainAmount??'');
    if(same)changes.delete(p.id);else changes.set(p.id,{playerId:p.id,venue:v.value,venueAmount:va.value,train:t.value,trainAmount:ta.value});
    row.classList.toggle('changed',!same);mark()};
   [v,t,va,ta].forEach(n=>{n.addEventListener('change',upd);n.addEventListener('input',upd)});
@@ -198,8 +225,10 @@ function feeRatesPage(){
  const f={'場地費季繳':num('場地費季繳','場地費・季繳（每季）'),'場地費次繳':num('場地費次繳','場地費・次繳（每次出席）'),'訓練費月繳':num('訓練費月繳','訓練費・月繳（每月）'),'訓練費次繳':num('訓練費次繳','訓練費・次繳（每次出席）'),'訓練費大學生月繳':num('訓練費大學生月繳','訓練費・大學生月繳（每月）'),
   '收費起算日':feeInput('收費起算日（這天以前的點名、月份都不收）',feeToDateInput(r['收費起算日']),'date')};
  const info=el('textarea',{'aria-label':'繳費方式說明',placeholder:'例如：現金交給管理員，或轉帳到 XX 銀行 XXX-XXX（請備註球員姓名）'});info.value=r['繳費說明']||'';
- return sec('收費標準',el('p',{class:'module-help',text:'季繳按季（1–3 月、4–6 月、7–9 月、10–12 月）。大學生在「繳費方式」把訓練費選「大學生月繳」。改金額只影響之後新記的費用，已經記好的不會變；要改某一筆請到「收費總覽」點那筆修改。'}),...Object.values(f).map(x=>x.node),el('label',{},'繳費方式說明（家長的「我的費用」會顯示）',info),
+ const header=el('summary',{style:'display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;list-style:none'},el('h2',{style:'margin:0',text:'收費標準'}));
+ const panel=el('details',{open:'',class:'fee-rates-fold'},header,el('p',{class:'module-help',text:'季繳按季（1–3 月、4–6 月、7–9 月、10–12 月）。大學生在「繳費方式」把訓練費選「大學生月繳」。改金額只影響之後新記的費用，已經記好的不會變；要改某一筆請到「收費總覽」點那筆修改。'}),...Object.values(f).map(x=>x.node),el('label',{},'繳費方式說明（家長的「我的費用」會顯示）',info),
   btn('確認儲存',()=>run(async()=>{const rates=Object.fromEntries(Object.entries(f).map(([k,v])=>[k,v.get()]));rates['繳費說明']=info.value;await api('feeRates',{rates});msg('已儲存收費標準');await reloadAfterFeeWrite()}),'primary full'));
+ return el('section',{},panel);
 }
 
 // ===== 匯出 Excel =====
@@ -209,9 +238,21 @@ function feeLoadXlsx(){
  return load('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js').catch(()=>load('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'));
 }
 function feeExportSheets(){
- const d=feeData,num=n=>n===null||n===undefined?'':Number(n);
- const charges=[['球員','背號','類別','項目','日期或期間','金額','狀態','付款日','付款方式','備註','已提醒']].concat(d.charges.map(c=>{const p=d.players.find(x=>x.id===c.playerId)||{};return [c.player,p.number||'',c.category,c.item,c.period,num(c.amount),c.status,feeReceiptDay(c.paidAt),c.method||'',c.note||'',c.reminded?'是':'']}));
- const sum=[['球員','背號','未繳筆數','未繳金額','已繳金額','金額待定筆數']].concat(feeSortedPlayers(true).map(p=>{const l=d.charges.filter(c=>c.playerId===p.id&&c.status!=='作廢');if(!l.length)return null;const u=l.filter(c=>c.status==='未繳');return [p.name,p.number||'',u.length,feeSum(u),feeSum(l.filter(c=>c.status==='已繳')),u.filter(c=>c.amount===null).length]}).filter(Boolean));
+ const d=feeData,num=n=>{
+  if(typeof n!=='number'&&(typeof n!=='string'||!n.trim()))return '';
+  const value=Number(n);return Number.isFinite(value)?value:'';
+ };
+ const sumAmounts=list=>list.reduce((total,c)=>total+(num(c.amount)===''?0:num(c.amount)),0);
+ const paidDate=value=>{
+  const raw=String(value||'').trim();
+  if(/[T ]\d{2}:\d{2}/.test(raw)&&/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)){
+   const t=Date.parse(raw);if(!Number.isFinite(t))return '';
+   return new Date(t).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+  }
+  return raw.slice(0,10);
+ };
+ const charges=[['球員','背號','類別','項目','日期或期間','金額','狀態','付款日','付款方式','備註','已提醒']].concat(d.charges.map(c=>{const p=d.players.find(x=>x.id===c.playerId)||{};return [c.player,p.number||'',c.category,c.item,c.period,num(c.amount),c.status,paidDate(c.paidAt),c.method||'',c.note||'',c.reminded?'是':'']}));
+ const sum=[['球員','背號','未繳筆數','未繳金額','已繳金額','金額待定筆數']].concat(feeSortedPlayers(true).map(p=>{const l=d.charges.filter(c=>c.playerId===p.id&&c.status!=='作廢');if(!l.length)return null;const u=l.filter(c=>c.status==='未繳');return [p.name,p.number||'',u.length,sumAmounts(u),sumAmounts(l.filter(c=>c.status==='已繳')),u.filter(c=>num(c.amount)==='').length]}).filter(Boolean));
  const plans=[['球員','背號','分類','場地費繳法','場地費自訂金額','訓練費繳法','訓練費自訂金額','生效日期']].concat(d.plans.map(x=>{const p=d.players.find(y=>y.id===x.playerId)||{};return [p.name,p.number||'',catName(p.category||''),x.venue,num(x.venueAmount),x.train,num(x.trainAmount),x.since]}));
  const regs=[['類型','課程或比賽','日期','組別','球員','上課者 LINE ID','狀態','報名時間','報名人','備註']].concat(d.regs.map(r=>{const g=d.games.find(x=>x.id===r.gameId)||{};return [g.type||'比賽',g.name||'',g.date||'',r.group,r.player,r.lineId||'',r.status,r.time,r.byName||'',r.note||'']}));
  return [['費用明細',charges],['每人統計',sum],['繳費方式',plans],['課程報名',regs]];
@@ -424,23 +465,34 @@ function feeMemberSections(only){
  const box=sec(title,el('p',{class:'muted',role:'status',text:isFee?'正在載入費用…':'正在載入課程…'}));
  box.id=isFee?'my-fees':'my-courses';
  feeMineHydrate();
- let shown;
- const receiptSlot=isFee&&typeof receiptMemberArea==='function'?receiptMemberArea():null;
- const fill=d=>{shown=d;feeMemberData=d;box.replaceChildren(...(isFee?feeMineBody(d,receiptSlot):gameMineBody(d)));document.dispatchEvent(new CustomEvent('fee-member-data'))};
+ const fill=d=>{feeMemberData=d;box.replaceChildren(...(isFee?feeMineBody(d):gameMineBody(d)));document.dispatchEvent(new CustomEvent('fee-member-data'))};
  if(feeMemberData)fill(feeMemberData);
- readFeeOnce('feeMine').then(d=>{if(box.isConnected&&(!shown||JSON.stringify(shown)!==JSON.stringify(d)))fill(d);else feeMemberData=d}).catch(e=>{if(e.name!=='RoleScopeChanged'&&box.isConnected&&!shown)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()))});
+ api('feeMine').then(d=>{if(box.isConnected||!feeMemberData)fill(d);else feeMemberData=d}).catch(e=>{if(!feeMemberData)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()))});
  return [box];
 }
-function feeMineBody(d,receiptSlot=null){
+function feeExternalTrainingCounts(d){
+ const authorized=new Set((d.players||[]).map(p=>p.id)), counts=new Map(), disputed=new Set();
+ for(const x of Array.isArray(d.externalTraining)?d.externalTraining:[]){
+  if(!authorized.has(x?.playerId)||!Number.isSafeInteger(x.unsettled)||x.unsettled<0)continue;
+  if(counts.has(x.playerId)&&counts.get(x.playerId)!==x.unsettled)disputed.add(x.playerId);
+  counts.set(x.playerId,x.unsettled);
+ }
+ for(const id of disputed)counts.delete(id);
+ return counts;
+}
+function feeMineBody(d){
  const out=[el('h2',{text:'我的費用'})];
- if(d.receiptV1===true&&receiptSlot)out.push(receiptSlot);
- if(!d.charges.length){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
+ const coachCounts=feeExternalTrainingCounts(d);
+ if(d.receiptV1)out.push(receiptMemberArea());
+ if(!d.charges.length&&!coachCounts.size){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
  d.players.forEach(p=>{
-  const list=d.charges.filter(c=>c.playerId===p.id);if(!list.length)return;
+  const list=d.charges.filter(c=>c.playerId===p.id);const count=coachCounts.get(p.id);if(!list.length&&count===undefined)return;
+  const coachNotice=count===undefined?null:el('p',{class:'hint',text:'訓練費由野馬教練結算。'+(count?'待結算 '+count+' 次。':'目前沒有待結算堂次。')});
   const unpaid=list.filter(c=>c.status==='未繳'),paid=list.filter(c=>c.status==='已繳');
-  const line=c=>div('fee-line',div('fee-item',el('span',{text:c.item}),c.status==='已繳'?el('small',{class:'muted',text:'已付 '+String(c.paidAt).slice(0,10)}):feeTbd(c)?el('small',{class:'muted',text:'金額還沒定，定了再繳'}):c.note&&c.note!==feeMoney(c.amount)?el('small',{class:'muted',text:c.note}):null),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(c.amount)}),feeChargePill(c)));
-  out.push(div('card fee-player',div('fee-player-head',el('strong',{text:p.name}),feeDueTag(list)),
-   ...unpaid.map(line),paid.length?fold('已繳紀錄（'+paid.length+' 筆）',...paid.map(line)):null));
+  const line=c=>div('fee-line',div('fee-item',el('span',{text:c.item}),feeServicePeriod(c.period).line?el('small',{class:'muted',text:'費用歸屬：'+feeServiceLabel(c.period)}):null,c.status==='已繳'?el('small',{class:'muted',text:'收款日：'+feeReceiptDateLabel(c.paidAt)}):feeTbd(c)?el('small',{class:'muted',text:'金額還沒定，定了再繳'}):c.note&&c.note!==feeMoney(c.amount)?el('small',{class:'muted',text:c.note}):null),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(c.amount)}),feeChargePill(c)));
+  const groups=items=>feeServiceGroups(items).map(g=>div('fee-period-group',el('h4',{text:g.group}),...g.rows.map(line)));
+  out.push(div('card fee-player',div('fee-player-head',el('strong',{text:p.name}),list.length?feeDueTag(list):null),coachNotice,
+   ...groups(unpaid),paid.length?fold('已繳紀錄（'+paid.length+' 筆）',...groups(paid)):null));
  });
  const late=d.charges.filter(c=>c.status==='未繳'&&!feeTbd(c)&&c.created&&Date.now()-Date.parse(String(c.created).slice(0,19).replaceAll('/','-').replace(' ','T')+'+08:00')>30*86400000).length;
  if(late)out.splice(1,0,el('p',{class:'warn',text:'有 '+late+' 筆超過 30 天還沒繳'}));
@@ -627,3 +679,185 @@ function cupResultBox(g,all){
   div('cup-rows',...(list.length?list.map(row):[el('p',{class:'muted',text:'還沒有賽程。'})])),
   divs.size?btn(cupResultAll?'只看我們這組':'看全部組別',()=>{cupResultAll=!cupResultAll;render()},'full'):null];
 }
+
+function feeMustangQuote(raw,selected){
+ const want=new Set(selected), keys=new Set(), valid=[];const rate=raw?.rate;
+ for(const x of Array.isArray(raw?.items)?raw.items:[]){
+  if(typeof x?.sessionId!=='string'||!x.sessionId||typeof x?.playerId!=='string'||!x.playerId||!want.has(x.sessionId))continue;
+  const key=JSON.stringify([x.sessionId,x.playerId]);if(keys.has(key))throw Error('待結算名單有重複，請重新核對');
+  keys.add(key);valid.push(x);
+ }
+ const sessions=[...new Set(valid.map(x=>x.sessionId))];
+ return {sessionIds:sessions,expectedKeys:[...keys].sort(),expectedTotal:Number.isSafeInteger(rate)&&rate>0?rate*valid.length:null,valid};
+}
+function feeMustangPanel(){
+ if(feeData?.mustangSettlementV1!==true)return null;
+ const pane=div('fee-mustang-actions'), info=el('p',{class:'muted',role:'status',text:'預覽確認出席、還沒結算的野馬訓練。球員只看得到自己的待結算次數。'});
+ const work=div('fee-mustang-list');const refresh=btn('查看待結算堂次',()=>loadQuote());
+ const key=typeof stateCacheKey==='string'?stateCacheKey:'';
+ const active=()=>pane.isConnected&&feeData?.mustangSettlementV1===true&&key===(typeof stateCacheKey==='string'?stateCacheKey:'');
+ let busy=false;
+ async function loadQuote(){
+  if(busy||!active())return;
+  busy=true;refresh.disabled=true;info.textContent='讀取中…';work.replaceChildren();
+  try{const raw=await api('mustangSettlementPreview');if(!active())return;paint(raw);}
+  catch(e){if(active())info.textContent=e.message||'讀取失敗，請重試。';}
+  finally{busy=false;refresh.disabled=false;}
+ }
+ function paint(raw){
+  const groups=new Map();for(const x of Array.isArray(raw?.items)?raw.items:[]){
+   if(typeof x?.sessionId!=='string'||!x.sessionId||typeof x?.playerId!=='string'||!x.playerId)continue;
+   if(!groups.has(x.sessionId))groups.set(x.sessionId,[]);groups.get(x.sessionId).push(x);
+  }
+  if(!groups.size){info.textContent='沒有待結算堂次。';return;}
+  info.textContent=Number.isSafeInteger(raw.rate)&&raw.rate>0?'每位每堂 '+feeMoney(raw.rate)+'，勾選場次後核對明細。':'請先在收費標準設定訓練費次繳金額。';
+  const choices=[...groups].map(([id,items])=>({id,items,box:el('input',{type:'checkbox'})}));
+  const total=el('p',{class:'hint',role:'status',text:'未選場次'});
+  const go=btn('確認結算',submit,'good');go.disabled=true;
+  const quote=()=>feeMustangQuote(raw,choices.filter(x=>x.box.checked).map(x=>x.id));
+  const sync=()=>{try{const q=quote();total.textContent=q.valid.length?q.valid.length+' 筆｜'+feeMoney(q.expectedTotal):'未選場次';go.disabled=busy||q.expectedTotal===null||q.valid.length===0;}catch(e){total.textContent=e.message;go.disabled=true;}};
+  async function submit(){
+   if(busy||!active())return;
+   const {sessionIds,expectedKeys,expectedTotal,valid}=quote();if(!valid.length||expectedTotal===null)return;
+   if(!confirm('確認記錄 '+valid.length+' 筆訓練費結算，合計 '+feeMoney(expectedTotal)+'？'))return;
+   busy=true;go.disabled=true;refresh.disabled=true;choices.forEach(x=>x.box.disabled=true);
+   try{
+    const r=await api('mustangSettlementConfirm',{sessionIds,expectedKeys,expectedTotal});
+    if(!active())return;
+    if(!Number.isSafeInteger(r?.settled)||(r.settled!==0&&r.settled!==valid.length))throw Error('尚未核對到已結算筆數');
+    feeStale=true;
+    work.replaceChildren();info.textContent=r.settled?'已記錄 '+r.settled+' 筆結算。':'這批已結算，沒有再新增。';feeMemberData=null;
+   }catch(e){
+    if(active()){work.replaceChildren();info.textContent=(e.message||'無法確認結果')+'。請重新讀取待結算堂次。';}
+   }finally{busy=false;refresh.disabled=false;}
+  }
+  work.replaceChildren(...choices.map(({items,box})=>{
+   const first=items[0];box.addEventListener('change',sync);
+   return el('label',{class:'fee-line'},box,el('span',{text:[first.date,first.slot,'｜',items.length+' 人次',items.map(x=>x.name||'球員').join('、')].filter(Boolean).join(' ')}));
+  }),total,go);
+ }
+ pane.append(info,refresh,work);
+ return sec('野馬逐場結算',pane);
+}
+
+// Capability-gated actual plan history UI. Legacy page remains until backend activation.
+let feeHistorySelection='';const feeHistoryAttempts=new Map();
+function feeHistoryAmount(value){
+ if(typeof value!=='number'&&(typeof value!=='string'||!/^\d+$/.test(value.trim())))return null;
+ const n=Number(value);return Number.isSafeInteger(n)&&n>=0?n:null;
+}
+function feeHistoryExpected(category,method,raw,rates){
+ if(method==='不收')return raw==null||raw===''||feeHistoryAmount(raw)===0?0:null;
+ return feeHistoryAmount(raw==null||raw===''?rates?.[category+method]:raw);
+}
+function feeHistoryPlanMatches(plan,method,amount){
+ return Boolean(plan)&&amount!==null&&plan.method===method&&typeof plan.effectiveAmount==='number'&&plan.effectiveAmount===amount;
+}
+function feeHistorySamePlan(a,b,method,amount){
+ const date=v=>String(v||'').replaceAll('/','-');
+ return feeHistoryPlanMatches(a,method,amount)&&feeHistoryPlanMatches(b,method,amount)&&/^\d{4}-\d{2}-\d{2}$/.test(date(a.effective))&&date(a.effective)===date(b.effective);
+}
+function feeHistoryAckMatches(kind,out,row,intent){
+ if(!out||!row?.current||!Number.isSafeInteger(out.revision)||out.revision!==row.revision)return false;
+ if(kind==='first')return ['confirmed','already-confirmed'].includes(out.status)&&row.firstConfirmed===true&&row.firstConfirmable===false&&feeHistorySamePlan(out.current,row.current,intent.method,intent.amount);
+ if(kind==='cancel')return out.pending===null&&row.pending===null;
+ if(out.pending===null&&row.pending===null)return feeHistorySamePlan(out.current,row.current,intent.method,intent.amount);
+ return !!out.pending&&!!row.pending&&feeHistorySamePlan(out.pending,row.pending,intent.method,intent.amount);
+}
+function feeHistoryPlanPanel(){
+ if(!feeData?.feePlanHistoryV1||parentView()||previewAs()||!hasPerm('收費管理'))return null;
+ const eligible=feeSortedPlayers().map(p=>[p.id,rosterRowCaption(p)]);
+ const roleScope=roleRequestScope();
+ if(!eligible.length)return sec('繳費方式',txt('目前沒有可設定的球員','muted'));
+ const body=div('fee-cycle-body'),status=el('p',{class:'muted',role:'status',hidden:true});
+ const who=el('select',{'aria-label':'選擇球員'},el('option',{value:'',text:'請選球員'}),...eligible.map(([id,label])=>el('option',{value:id,text:label})));
+ who.value=eligible.some(([p])=>p===feeHistorySelection)?feeHistorySelection:'';
+ const money=plan=>{
+  const value=feeHistoryAmount(plan?.effectiveAmount);
+  return value===null?'金額待後端核對':feeMoney(value);
+ };
+ const say=(text,err=false)=>{status.hidden=!text;status.className=err?'warn':'muted';status.textContent=text};
+ let seq=0;
+ const load=async()=>{
+  const id=who.value,n=++seq;
+  if(!eligible.some(([key])=>key===id)){++seq;body.replaceChildren();say('');return false;}
+  feeHistorySelection=id;body.replaceChildren();say('載入方案…');
+  try{
+   const result=await api('feeCycleView',{playerId:id});
+   if(n!==seq||who.value!==id||!body.isConnected||roleScope!==roleRequestScope())return false;
+   if(!result?.場地費?.current||!result?.訓練費?.current)throw Error('沒有收到完整方案。');
+   say('');
+   body.append(...['場地費','訓練費'].map(category=>{
+    const {current,pending,revision}=result[category];
+    const quotedRates=result[category].rateOptions||feeData?.rates;
+    if(result[category].excluded)return div('card',el('h3',{text:category}),txt(result[category].excludedReason==='waived'?'免收訓練費。':'由野馬教練結算，不列個人訓練費。','muted'));
+    const venue=category==='場地費';
+    const card=div('card',el('h3',{text:category}),
+     el('p',{text:(result[category].firstConfirmable?'本期預設（尚待確認）｜':'目前方案｜')+current.method+'・'+money(current)}),
+     el('p',{class:pending?'hint':'muted',text:pending?'待生效｜'+pending.effective+' 起 '+pending.method+'・'+money(pending):'目前沒有待生效變更'}));
+    if(result[category].firstConfirmable===true){
+     const choices=venue?['次繳','季繳','不收']:['次繳','月繳','大學生月繳','不收'];
+     const scopeKey=JSON.stringify([roleScope,id,category]);
+     const first=el('select',{'aria-label':category+'首次繳費方式'},...choices.map(v=>el('option',{value:v,text:v})));
+     first.value=feeHistoryAttempts.get(scopeKey)?.method||'次繳';
+     const firstAmount=feeInput('自訂金額（留空使用個別標準）',feeHistoryAttempts.get(scopeKey)?.custom??'','number',{min:'0',step:'1',inputmode:'numeric'});
+     const firstQuote=el('p',{class:'muted'});
+     const firstQuoteRefresh=()=>{firstAmount.input.disabled=first.value==='不收';if(firstAmount.input.disabled)firstAmount.input.value='';const v=feeHistoryExpected(category,first.value,firstAmount.get(),quotedRates);firstQuote.textContent=v===null?'費率未設定':'本期金額｜'+feeMoney(v);};
+     first.addEventListener('change',firstQuoteRefresh);firstAmount.node.addEventListener('input',firstQuoteRefresh);firstQuoteRefresh();
+     card.append(el('label',{},'本期首次確認',first),firstAmount.node,firstQuote,btn('確認'+category+'繳法',()=>run(async()=>{
+      if(n!==seq||who.value!==id||!card.isConnected||roleScope!==roleRequestScope())return;
+      if(!hasPerm('收費管理')||parentView()||previewAs())throw Error('請切回有收費權限的管理身分。');
+      if(!choices.includes(first.value))throw Error('不支援的繳法。');
+      let attempt=feeHistoryAttempts.get(scopeKey);
+      if(attempt&&attempt.method!==first.value)throw Error('上一筆結果還未確認，請先用原方案重試或重讀方案。');
+      const raw=firstAmount.get();if(raw!==''&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)>1000000))throw Error('請輸入有效金額');const custom=raw===''?null:Number(raw);const expected=feeHistoryExpected(category,first.value,raw,quotedRates);
+      if(expected===null)throw Error('標準費率未設定，請先核對金額。');
+      if(attempt&&(attempt.amount!==expected||attempt.custom!==custom))throw Error('費率已變，請先核對上一筆結果。');
+      if(!attempt){attempt={method:first.value,amount:expected,custom,key:crypto.randomUUID()};feeHistoryAttempts.set(scopeKey,attempt);}
+      const out=await api('feeCycleFirstConfirm',{playerId:id,category,method:attempt.method,amount:attempt.custom,key:attempt.key});
+      if(!['confirmed','already-confirmed','already-configured','not-personal'].includes(out?.status))throw Error('未收到確認結果，請保留原方案重試。');
+      if(n!==seq||who.value!==id||!card.isConnected)return;
+      const fresh=await load();
+      if(who.value!==id||!body.isConnected||roleScope!==roleRequestScope()||parentView()||previewAs()||!hasPerm('收費管理'))return;
+      const row=fresh?.[category];
+      if(!row?.current||row.firstConfirmable!==false){msg('已收到伺服器回覆，但畫面尚未核對。請重讀方案。',true);return}
+      if(['confirmed','already-confirmed'].includes(out.status)&&!feeHistoryAckMatches('first',out,row,attempt)){msg('已收到伺服器回覆，但尚未核對到同一筆確認。請重讀方案。',true);return}
+      feeHistoryAttempts.delete(scopeKey);
+      msg(out.status==='confirmed'||out.status==='already-confirmed'?'本期繳費方式已確認。':out.status==='already-configured'?'本期已有設定，未變更。':'此球員不適用個人繳費設定。');
+     }),'primary'));
+     return card;
+    }
+    if(result[category].canSchedule!==true){card.append(txt('目前尚不可變更繳法，請確認收費起算日。','muted'));return card;}
+    const plans=venue?['次繳','季繳','不收']:['次繳','月繳','大學生月繳','不收'];
+    const chosen=el('select',{'aria-label':category+'下期繳費方式'},...plans.map(v=>el('option',{value:v,text:v})));
+    chosen.value=pending?.method||current.method;
+    const amount=feeInput('自訂金額（留空使用個別標準）',pending?.amount??'','number',{min:'0',step:'1',inputmode:'numeric'});
+    const selectedQuote=el('p',{class:'muted'});
+    const selectedQuoteRefresh=()=>{amount.input.disabled=chosen.value==='不收';if(amount.input.disabled)amount.input.value='';const v=feeHistoryExpected(category,chosen.value,amount.get(),quotedRates);selectedQuote.textContent=v===null?'金額待核對':'下期預計金額｜'+feeMoney(v);};
+    chosen.addEventListener('change',selectedQuoteRefresh);amount.node.addEventListener('input',selectedQuoteRefresh);selectedQuoteRefresh();
+    const change=cancel=>run(async()=>{
+      if(n!==seq||who.value!==id||!card.isConnected||roleScope!==roleRequestScope()||parentView()||previewAs()||!hasPerm('收費管理'))return;
+      const raw=amount.get();if(!cancel&&raw!==''&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)>1000000))throw Error('請輸入有效金額');
+      const expected=cancel?null:feeHistoryExpected(category,chosen.value,raw,quotedRates);
+      if(!cancel&&expected===null)throw Error('金額未核對，請確認標準或自訂費率。');
+      const req={playerId:id,category,method:chosen.value,amount:raw===''?null:Number(raw),cancel,expectedRevision:revision};
+      const out=await api('feeCycleSchedule',req);const fresh=await load();if(who.value!==id||!body.isConnected||roleScope!==roleRequestScope()||parentView()||previewAs()||!hasPerm('收費管理'))return;
+      const row=fresh?.[category], now=row?.pending;
+      if(!feeHistoryAckMatches(cancel?'cancel':'next',out,row,{method:req.method,amount:expected})){msg('排定結果還沒核對到，請重讀方案。',true);return;}
+      msg(cancel?'已撤回待生效方案。':now?'已排定 '+now.effective+' 起生效。':'與目前方案相同，沒有變更。');
+    });
+    card.append(el('label',{},venue?'下季方案':'下月方案',chosen),amount.node,selectedQuote,div('fee-actions',btn(pending?'更新待生效方案':'排定下期',()=>change(false),'primary'),pending?btn('撤回待生效變更',()=>change(true)):null));
+    return card;
+   }));
+   return result;
+  }catch(e){
+   if(n===seq&&body.isConnected){say((e?.message||'方案載入失敗')+'，請重試。',true);body.append(btn('重讀方案',load));}
+   return false;
+  }
+ };
+ who.addEventListener('change',load);
+ queueMicrotask(()=>{if(body.isConnected)load()});
+ return sec('繳費方式',el('p',{class:'hint',text:'只確認這個費別的本期繳法，不會立即開帳，也不會更改其他費別。'}),el('label',{},'球員',who),status,body);
+}
+
+

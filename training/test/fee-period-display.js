@@ -34,24 +34,3 @@ function feeServiceGroups(items){
  for(const row of items){const p=feeServicePeriod(row.period);if(!groups.has(p.key))groups.set(p.key,{...p,rows:[]});groups.get(p.key).rows.push(row)}
  return [...groups.values()].sort((a,b)=>b.sort.localeCompare(a.sort)||a.type.localeCompare(b.type));
 }
-
-// Test-only display with static fixtures. No requests or writes.
-function feePeriodStageExample(){
- if(!IS_TEST||parentView()||previewAs()||!hasPerm('收費管理'))return null;
- const old={item:'12/31 訓練費（次繳）',period:'2026/12/31',amount:300,status:'已繳',paidAt:'2027/01/03 10:20:00'};
- const current=[
-  {item:'1 月訓練費（月繳）',period:'2027/01',amount:1200,status:'未繳'},
-  {item:'第 1 季場地費（季繳）',period:'2027/Q1',amount:2400,status:'未繳'}
- ];
- const row=x=>div('fee-line',div('fee-item',el('strong',{text:x.item}),
-   el('small',{class:'muted',text:'費用歸屬：'+feeServiceLabel(x.period)}),
-   x.paidAt?el('small',{class:'muted',text:'收款日：'+feeReceiptDateLabel(x.paidAt)}):null),
-   div('fee-amount',feeMoneyTag(x.amount),feeStatusPill(x.status)));
- const date=feeReceiptMonth(old.paidAt);
- return sec('跨年分帳示範',el('p',{class:'hint',text:'以下全是假帳，不入帳，也不發確認單。'}),
-  el('h3',{text:'我的費用'}),...feeServiceGroups(current).map(g=>div('card',el('h4',{text:g.group}),...g.rows.map(row))),
-  fold('已繳紀錄（1 筆）',row(old)),
-  fold(feeServicePeriod(date).group+' 實收｜收款確認單示範',
-   div('card',el('h4',{text:'收款確認單（示範）'}),el('p',{class:'muted',text:'收款日：'+feeReceiptDateLabel(old.paidAt)+'｜轉帳'}),
-     row({...old,paidAt:null}))));
-}
