@@ -233,7 +233,7 @@ function markBusy(b){const kids=[...b.childNodes],was=b.disabled,w=b.style.minWi
 const API_TIMEOUT_MS=45000;
 let roleRequestEpoch=0;
 function roleRequestScope(){return roleRequestEpoch+'|'+stateCacheKey}
-const ROLE_SCOPED_READS=new Set(['feeAdmin','feeMine','feeReceiptList','admin','state','regRange','myHistory','sessionCoachGet','weekOverview','matchBoard','courseRoster','mustangSettlementPreview','withdrawTrainingRsvpCheck','familyLookup','quota','previewNotice']);
+const ROLE_SCOPED_READS=new Set(['feeAdmin','feeMine','feeReceiptList','admin','state','regRange','myHistory','sessionCoachGet','weekOverview','matchBoard','courseRoster','mustangSettlementPreview','withdrawTrainingRsvpCheck','familyLookup','quota','previewNotice','feeCycleView']);
 function roleScopeError(){const e=Error('身分已切換，請重新開啟此頁');e.name='RoleScopeChanged';return e}
 async function apiRequest(action,p={},opt={}){const scope=roleRequestScope(),cacheKey=stateCacheKey,feeScope=typeof feeReadScope==='function'?feeReadScope():scope;apiCount++;if(busy)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');
  const ctl=typeof AbortController==='function'?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),API_TIMEOUT_MS):0;let res;
@@ -247,7 +247,7 @@ async function apiRequest(action,p={},opt={}){const scope=roleRequestScope(),cac
  if(ROLE_SCOPED_READS.has(action)&&(scope!==roleRequestScope()||(['feeAdmin','feeMine'].includes(action)&&typeof feeReadScope==='function'&&feeScope!==feeReadScope())))throw roleScopeError();
  if(!r.ok)throw Error(r.error||'操作失敗');if((action==='feeAdmin'||action==='feeMine')&&typeof feeCacheSave==='function')feeCacheSave(action,r.data,cacheKey);return r.data}
 // One in-flight mutation per identical payload and current role; never suppress a later deliberate action.
-const IN_FLIGHT_MUTATIONS=new Set(['registerMany','register','withdrawTrainingRsvp','attendanceSave','feeReceiptConfirm','feeReceiptVoid','feePay','feeAdd','feeEdit','feePlans','feeRates','gameSave','gameRegister','gameMatchReply','gameReview','gameAssign','gameMatches','gameResult','gameCancel','bindApply','bindApprove','bindReturn','unbind','saveSession','batchSessions','deleteSession','announcement','hideAnnouncement','showAnnouncement','saveSessionNote','sessionCoachSet','familyQuickSave','bind','familySet','familyReview','familyRemove','familyInvite','reviewTrial','savePlayer','addCoach','addStaff','removeStaff','roleAssign','roleSave','roleCopyAdmin','roleReset','syncMenu','feeSync','feeRemind','sendNotice']);
+const IN_FLIGHT_MUTATIONS=new Set(['registerMany','register','withdrawTrainingRsvp','attendanceSave','feeReceiptConfirm','feeReceiptVoid','feePay','feeAdd','feeEdit','feePlans','feeRates','gameSave','gameRegister','gameMatchReply','gameReview','gameAssign','gameMatches','gameResult','gameCancel','bindApply','bindApprove','bindReturn','unbind','saveSession','batchSessions','deleteSession','announcement','hideAnnouncement','showAnnouncement','saveSessionNote','sessionCoachSet','familyQuickSave','bind','familySet','familyReview','familyRemove','familyInvite','reviewTrial','savePlayer','addCoach','addStaff','removeStaff','roleAssign','roleSave','roleCopyAdmin','roleReset','syncMenu','feeSync','feeRemind','sendNotice','feeCycleFirstConfirm','feeCycleSchedule']);
 const inFlightMutations=new Map();
 function mutationKeyValue(v){
  if(Array.isArray(v))return v.map(mutationKeyValue);
