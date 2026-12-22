@@ -283,8 +283,14 @@ function regKidSwitch(saving,kids=data.bound){
 // ---- 送出（等後端逐筆確認才算存好）----
 function regApplyResults(part,res,onOk,onUnknown,onFailed){
  if(!Array.isArray(res))throw Error('伺服器回應看不懂');
- part.forEach((it,i)=>{
-  const r=res[i];
+ const pair=x=>x&&typeof x.sessionId==='string'&&x.sessionId&&typeof x.playerId==='string'&&x.playerId?JSON.stringify([x.sessionId,x.playerId]):null;
+ const byPair=new Map(),duplicates=new Set();
+ for(const r of res){const key=pair(r);if(!key)continue;if(byPair.has(key))duplicates.add(key);else byPair.set(key,r)}
+ const requested=new Map();
+ for(const it of part){const k=pair(it);if(k)requested.set(k,(requested.get(k)||0)+1)}
+ part.forEach(it=>{
+  const key=pair(it),r=key?byPair.get(key):null;
+  if(!key||requested.get(key)!==1||duplicates.has(key)){onUnknown(it);return}
   if(r?.ok===true){regApply(it);onOk(it)}
   else if(r?.ok===false)onFailed(it,r.error);
   else onUnknown(it);
@@ -302,18 +308,21 @@ function regAttemptName(it){
 function regSaving(){return (registrationSave?.model===data&&registrationSave.state==='saving')||regCal.sending||Object.keys(regCal.q).length>0}
 async function regSend(items,extra={},label=''){
  if(regSaving()||!items.length)return;
- const model=data;
+ const model=data;const scope=roleRequestScope();
  const attempt={model,items,state:'saving',status:items[0].status,label,message:'處理中…'};
  registrationSave=attempt;render();
  const bad=[],unknown=[];let okN=0;
  for(let i=0;i<items.length;i+=20){
   const part=items.slice(i,i+20);
+  if(data!==model||scope!==roleRequestScope()){part.forEach(it=>unknown.push(regAttemptName(it)));continue}
   try{
    const res=await api('registerMany',{items:part,...extra},{keepalive:true});
+   if(data!==model||scope!==roleRequestScope()){part.forEach(it=>unknown.push(regAttemptName(it)));continue}
    regApplyResults(part,res,()=>okN++,it=>unknown.push(regAttemptName(it)),(it,error)=>bad.push(regAttemptName(it)+(error?'（'+error+'）':'')));
   }catch{part.forEach(it=>unknown.push(regAttemptName(it)))}
  }
- if(data===model)saveStateCache(model);
+ if(data!==model||scope!==roleRequestScope()){if(registrationSave===attempt)registrationSave=null;return}
+ saveStateCache(model);
  const partial=bad.length||unknown.length;
  attempt.state=partial?'failed':'saved';
  attempt.message=partial?regSaveMessage(okN,bad,unknown):'✓ 已儲存'+(items.length>1?' '+items.length+' 場':'')+(label?'（'+label+'）':'');
@@ -531,7 +540,7 @@ function regCalTap(s,st,delay=500){
 function regCalFlushNow(){clearTimeout(regCalTimer);regCalFlush()}
 async function regCalFlush(){
  if(regCal.sending||!Object.keys(regCal.q).length)return;
- const model=data;
+ const model=data;const scope=roleRequestScope();
  const items=Object.values(regCal.q).map(it=>{const rec=regRecord(it.sessionId,it.playerId);
   return {...it,note:it.status==='請假'?(regCal.noteSet?regCal.note.trim():(rec?.note||'')):(rec?.note||'')}});
  regCal.q={};items.forEach(it=>{regCal.busy[it.sessionId+'|'+it.playerId]=it.status});
@@ -540,14 +549,17 @@ async function regCalFlush(){
  const bad=[],unknown=[];let ok=0;
  for(let i=0;i<items.length;i+=20){
   const part=items.slice(i,i+20);
+  if(data!==model||scope!==roleRequestScope()){part.forEach(it=>unknown.push(regAttemptName(it)));continue}
   try{
    const res=await api('registerMany',{items:part,...regExtra()},{keepalive:true});
+   if(data!==model||scope!==roleRequestScope()){part.forEach(it=>unknown.push(regAttemptName(it)));continue}
    regApplyResults(part,res,()=>ok++,it=>unknown.push(regAttemptName(it)),(it,error)=>bad.push(regAttemptName(it)+(error?'（'+error+'）':'')));
   }catch{part.forEach(it=>unknown.push(regAttemptName(it)))}
  }
  items.forEach(it=>{delete regCal.busy[it.sessionId+'|'+it.playerId]});
  regCal.sending=false;
- if(data===model)saveStateCache(model);
+ if(data!==model||scope!==roleRequestScope()){regCal.msg=null;return}
+ saveStateCache(model);
  if(bad.length||unknown.length)regCal.msg={state:'failed',text:regSaveMessage(ok,bad,unknown)};
  else regCal.msg={state:'saved',text:'✓ 已儲存'+(ok>1?' '+ok+' 場':''),at:Date.now()};
  if(Object.keys(regCal.q).length){regCal.msg={state:'saving',text:'儲存中…'};regCalFlush();return}
