@@ -322,7 +322,7 @@ async function regSend(items,extra={},label=''){
   }catch{part.forEach(it=>unknown.push(regAttemptName(it)))}
  }
  if(data!==model||scope!==roleRequestScope()){if(registrationSave===attempt)registrationSave=null;return}
- saveStateCache(model);
+ // Confirmed in-memory registration state is already updated by regApplyResults; do not persist private state.
  const partial=bad.length||unknown.length;
  attempt.state=partial?'failed':'saved';
  attempt.message=partial?regSaveMessage(okN,bad,unknown):'✓ 已儲存'+(items.length>1?' '+items.length+' 場':'')+(label?'（'+label+'）':'');
@@ -559,7 +559,7 @@ async function regCalFlush(){
  items.forEach(it=>{delete regCal.busy[it.sessionId+'|'+it.playerId]});
  regCal.sending=false;
  if(data!==model||scope!==roleRequestScope()){regCal.msg=null;return}
- saveStateCache(model);
+ // Confirmed in-memory registration state is already updated by regApplyResults; do not persist private state.
  if(bad.length||unknown.length)regCal.msg={state:'failed',text:regSaveMessage(ok,bad,unknown)};
  else regCal.msg={state:'saved',text:'✓ 已儲存'+(ok>1?' '+ok+' 場':''),at:Date.now()};
  if(Object.keys(regCal.q).length){regCal.msg={state:'saving',text:'儲存中…'};regCalFlush();return}
