@@ -263,7 +263,7 @@ async function apiRequest(action,p={},opt={}){const scope=roleRequestScope(),cac
  if(ROLE_SCOPED_READS.has(action)&&(scope!==roleRequestScope()||(['feeAdmin','feeMine'].includes(action)&&typeof feeReadScope==='function'&&feeScope!==feeReadScope())))throw roleScopeError();
  if(!r.ok)throw Error(r.error||'操作失敗');if((action==='feeAdmin'||action==='feeMine')&&typeof feeCacheSave==='function')feeCacheSave(action,r.data,cacheKey);return r.data}
 // One in-flight mutation per identical payload and current role; never suppress a later deliberate action.
-const IN_FLIGHT_MUTATIONS=new Set(['registerMany','register','withdrawTrainingRsvp','attendanceSave','feeReceiptConfirm','feeReceiptVoid','feePay','feeAdd','feeEdit','feePlans','feeRates','gameSave','gameRegister','gameMatchReply','gameReview','gameAssign','gameMatches','gameResult','gameCancel','bindApply','bindApprove','bindReturn','unbind','saveSession','batchSessions','deleteSession','announcement','hideAnnouncement','showAnnouncement','saveSessionNote','sessionCoachSet','familyQuickSave','bind','familySet','familyReview','familyRemove','familyInvite','reviewTrial','savePlayer','addCoach','addStaff','removeStaff','roleAssign','roleSave','roleCopyAdmin','roleReset','syncMenu','feeSync','feeRemind','sendNotice','feeCycleFirstConfirm','feeCycleSchedule']);
+const IN_FLIGHT_MUTATIONS=new Set(['registerMany','register','withdrawTrainingRsvp','attendanceSave','feeReceiptConfirm','feeReceiptVoid','feePay','feeAdd','feeEdit','feePlans','feeRates','gameSave','gameRegister','gameMatchReply','gameReview','gameAssign','gameMatches','gameResult','gameCancel','bindApply','bindApprove','bindReturn','unbind','saveSession','batchSessions','deleteSession','announcement','hideAnnouncement','showAnnouncement','saveSessionNote','sessionCoachSet','familyQuickSave','bind','familySet','familyReview','familyRemove','familyInvite','reviewTrial','savePlayer','saveRosterPlayerV1','addCoach','addStaff','removeStaff','roleAssign','roleSave','roleCopyAdmin','roleReset','syncMenu','feeSync','feeRemind','sendNotice','feeCycleFirstConfirm','feeCycleSchedule']);
 const inFlightMutations=new Map();
 function mutationKeyValue(v){
  if(Array.isArray(v))return v.map(mutationKeyValue);
@@ -1628,7 +1628,26 @@ let annDraft=null,annLaunch=null;
 // 球員名冊：正式→合訓→試訓分段，段內照背號
 function playerRoster(){
  const a=admin;
- const edit=p=>form(p?'✏️ 修改球員：'+p.name:'➕ 新增球員',{name:field('姓名',p?.name),number:field('背號',p?.number),group:field('主組別',p?.group),subGroup:field('兼任組別',p?.subGroup),position:field('位置',p?.position||'球員'),category:dropdown('身分',['正式球員','合訓球員','一般球員','臨時試訓'],catName(p?.category)),active:dropdown('資格',['有效','停用'],p&&!p.active?'停用':'有效')},'savePlayer',()=>({id:p?.id||''}),p?'儲存修改':'新增球員');
+ const edit=p=>{
+  if(a.externalRosterWriteV1!==true)return form(p?'✏️ 修改球員：'+p.name:'➕ 新增球員',{name:field('姓名',p?.name),number:field('背號',p?.number),group:field('主組別',p?.group),subGroup:field('兼任組別',p?.subGroup),position:field('位置',p?.position||'球員'),category:dropdown('身分',['正式球員','合訓球員','一般球員','臨時試訓'],catName(p?.category)),active:dropdown('資格',['有效','停用'],p&&!p.active?'停用':'有效')},'savePlayer',()=>({id:p?.id||''}),p?'儲存修改':'新增球員');
+  const k=rosterKind(p),categoryValue=k==='joint'||k==='legacy'?'聯訓球員':k==='free'?'自由球員':p?.category||'正式球員';
+  const category=dropdown('身分',['正式球員','聯訓球員','自由球員','一般球員','臨時試訓'],categoryValue);
+  const team=field('隊名（聯訓必填，自由球員可留空）',p?.externalTeamName||'');
+  const payer=dropdown('訓練費付款方',[['個人','個人（管理員設定費率）'],['免收','免收'],['野馬教練','野馬教練結算']],p?.externalTrainingPayer||(p?.externalKind==='mustang'?'野馬教練':'個人'));
+  const select=category.node.querySelector('select'),teamInput=team.node.querySelector('input'),payerSelect=payer.node.querySelector('select');
+  const existingExternal=!!p?.externalKind;
+  if(existingExternal){select.disabled=true;teamInput.readOnly=true;payerSelect.disabled=true;}
+  const refreshExternal=()=>{const ext=['聯訓球員','自由球員'].includes(category.get());team.node.hidden=!ext;payer.node.hidden=!ext;if(!ext)return;
+   if(team.get().trim()==='野馬'){payerSelect.value='野馬教練';payerSelect.disabled=true;}
+   else{if(payerSelect.value==='野馬教練')payerSelect.value='個人';payerSelect.disabled=existingExternal;}
+  };
+  select.addEventListener('change',refreshExternal);teamInput.addEventListener('input',refreshExternal);refreshExternal();
+  const requestKey=crypto.randomUUID();
+  const panel=form(p?'✏️ 修改球員：'+p.name:'➕ 新增球員',{name:field('姓名',p?.name),number:field('背號（可留空）',p?.number),group:field('主組別',p?.group),subGroup:field('兼任組別',p?.subGroup),position:field('位置',p?.position||'球員'),category,externalTeamName:team,externalTrainingPayer:payer,active:dropdown('資格',['有效','停用'],p&&!p.active?'停用':'有效')},'saveRosterPlayerV1',()=>({id:p?.id||'',requestKey}),p?'儲存修改':'新增球員');
+  if(existingExternal)panel.append(txt('已存在的聯訓身分、隊名與付款方式不能直接改動，以免影響既有帳款。背號及組別可修改；費率請到收費管理。','muted'));
+  else panel.append(txt('野馬教練代付與一般聯訓費率分開；場地費、訓練費的金額由收費管理確認。','muted'));
+  return panel;
+ };
  const slotForm=formSlot('新增球員',()=>edit());
  const num=p=>{const n=parseInt(p.number,10);return Number.isFinite(n)?n:9999};
  const sorted=list=>[...list].sort((x,y)=>num(x)-num(y)||String(x.name).localeCompare(String(y.name),'zh-Hant'));
