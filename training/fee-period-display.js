@@ -3,8 +3,8 @@
 const feePeriodDayOk=(y,m,d)=>{if(y<2000||y>2199||m<1||m>12||d<1)return false;return d<=new Date(Date.UTC(y,m,0)).getUTCDate()};
 const feePeriodPad=n=>String(n).padStart(2,'0');
 function feeServicePeriod(raw){
- const s=String(raw??'').trim();
- const q=/^(20\d\d|21\d\d)\/Q([1-4])$/.exec(s);
+ const s=String(raw??'').trim().replace(/^'+/,'');
+ const q=/^(20\d\d|21\d\d)[/-]Q([1-4])$/.exec(s);
  if(q){
   const y=Number(q[1]),n=Number(q[2]),m=n*3-2;
   return {key:'Q|'+q[1]+'/Q'+n,sort:q[1]+'/'+feePeriodPad(m),group:(y-1911)+' 年第 '+n+' 季（'+m+'–'+(n*3)+' 月）',line:'',type:'quarter'};
@@ -15,7 +15,7 @@ function feeServicePeriod(raw){
  return {key:'M|'+month,sort:month,group,line:a[3]?group+' '+Number(a[3])+' 日':'',type:'month'};
 }
 function feeReceiptDay(raw){
- const s=String(raw??'').trim();
+ const s=String(raw??'').trim().replace(/^'+/,'');
  if(/^(20\d\d|21\d\d)-\d\d-\d\dT.+(?:Z|[+-]\d\d:\d\d)$/i.test(s)){
   const dt=new Date(s);
   if(!Number.isFinite(dt.getTime())||!feePeriodDayOk(+s.slice(0,4),+s.slice(5,7),+s.slice(8,10)))return '';

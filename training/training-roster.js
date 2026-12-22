@@ -5,8 +5,12 @@ const rosterFilters=[
  ['尚未登記','尚未登記','pending']
 ];
 let rosterFilter='';
-// 舊資料的「外隊合訓」一律顯示為「合訓球員」
+// 舊資料維持相容鍵；呈現名稱由 rosterDisplayCategory 決定。
 function catName(c){return c==='外隊合訓'?'合訓球員':c}
+function rosterDisplayCategory(p){
+ const k=rosterKind(p);
+ return ({regular:'正式球員',joint:'聯訓球員',legacy:'聯訓球員',free:'自由球員',general:'一般球員',trial:'試訓球員'})[k]||'其他球員';
+}
 function todayTaipei(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}).replaceAll('-','/')}
 // 第三十九批：場次結束了沒有（過了結束時間才算，例如 09:00-12:00 的早上場，12:00 後才進歷史）；沒寫結束時間就算到當天結束
 function sessionEndMs(s){
@@ -81,7 +85,7 @@ function roster(){
  // 第十四批：當天 2 場、3 場就平分撐滿一整列；只有 1 場不用選，整排拿掉
  const browse=!staff&&data.bound.length>0;
  if(browse)regEnsureAhead();
- const daySessions=browse?regSessionsForDay(day).filter(s=>!sessionEnded(s)||s.id===slot):sessionsForDay(day);
+ const daySessions=browse?regSessionsForDay(day).filter(s=>regVisibleOnSchedule(s)||(s.status!=='取消'&&s.id===slot)):sessionsForDay(day);
  if(daySessions.length===1&&slot!==daySessions[0].id)slot=daySessions[0].id;
  const slotRow=daySessions.length>1?grid(Math.min(daySessions.length,3),...daySessions.map(s=>{
   const c=(browse?regRosterOf(s.id):data.roster[s.id])?.counts;
@@ -99,7 +103,11 @@ function roster(){
   const heading=root.querySelector('h2');
   if(heading){const row=div('r38-head-left');heading.replaceWith(row);row.append(heading,today)}
  }
- const session=browse?regCurrent():current();
+ let session=browse?regCurrent():current();
+ if(browse&&session?.status==='取消'&&!regVisibleOnSchedule(session)){
+  session=daySessions[0]||null;
+  if(session)slot=session.id;
+ }
  const record=staff?data.roster[slot]:regRosterOf(slot);
  if(!session)return root;
  if(session.status==='取消'){root.append(stopSessionCard(session));return root}
@@ -155,8 +163,8 @@ function roster(){
   (p.category!=='臨時試訓'&&(p.status||'尚未登記')===selectedFilter));
  if(!list.length)root.append(el('p',{class:'muted',text:selectedFilter?'此場次沒有符合篩選的球員':'目前沒有可顯示的球員'}));
  const renderPlayers=(entries,headingTag)=>{
-  for(const category of ['正式球員','合訓球員','臨時試訓']){
-   const players=entries.filter(p=>catName(p.category)===category);
+  for(const category of ['正式球員','聯訓球員','自由球員','一般球員','試訓球員','其他球員']){
+   const players=entries.filter(p=>rosterDisplayCategory(p)===category);
    if(!players.length)continue;
    const group=el('details',{class:'roster-group',open:''},
     el('summary',{class:'roster-category'},category+' '+players.length+' 人'));
@@ -328,14 +336,15 @@ function staffAttendance(manage=false){
     lockControls(true);
     content.inert=true;
     try{
-     const receipt=await api('attendanceSave',{sessionId:session.id,mode,items,...(mode==='confirm'?{includeBillingHint:true}:{})});
+     const receipt=await api('attendanceSave',{sessionId:session.id,mode,items,includeSavedProgress:true,...(mode==='confirm'?{includeBillingHint:true}:{})});
+     const feeNotice=attendanceReceiptNotice_(mode,receipt);
      rosterCheckIn=null;
      const okText=mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認';
-     const feeNotice=mode==='confirm'&&receipt?.attendanceSaved===true?receipt.feeNotice:'';
+
      const success=okText+(feeNotice==='needs_review'?'；費用未完整同步，請核對帳務，不必重送點名。':
       feeNotice==='unverified'?'；費用同步未能確認，請先核對帳務，不必重送點名。':'');
      try{
-      const updated=await api('attendanceView',{sessionId:session.id,includeProgress:true});
+      const updated=confirmedAttendanceProgress_(receipt,session.id,mode,records,items)||await api('attendanceView',{sessionId:session.id,includeProgress:true});
       if(root.isConnected&&selected.get()===session.id){
        showSession(session,updated);
        if(feeNotice==='needs_review'||feeNotice==='unverified')content.prepend(el('p',{role:'status',text:success}));
@@ -379,4 +388,28 @@ function previewAttendance(action,p,demo,record){
  record.list.forEach(x=>{if(items.has(x.id))x.actual=items.get(x.id)});
  if(p.mode==='confirm')record.finalized=true;
  return true;
+}
+
+// A legacy true result confirms attendance only, never the fee calculation.
+function attendanceReceiptNotice_(mode,receipt){
+ if(receipt!==true&&receipt?.attendanceSaved!==true)throw Error('點名結果未能確認，請先重新載入名單再核對，不要重送。');
+ if(mode!=='confirm')return '';
+ return receipt?.attendanceSaved===true&&['none','needs_review','unverified'].includes(receipt.feeNotice)?receipt.feeNotice:'unverified';
+}
+
+// The same locked save may return the authoritative attendance view.
+// Never infer completion from the submitted selection alone; fall back to a read.
+function confirmedAttendanceProgress_(receipt,sid,mode,prior,items){
+ const view=receipt?.progress;
+ if(receipt?.attendanceSaved!==true||receipt.sessionId!==sid||!view||!Array.isArray(view.records)||
+  typeof view.finalized!=='boolean'||typeof view.started!=='boolean'||typeof view.canDraft!=='boolean'||typeof view.canConfirm!=='boolean'||
+  (mode==='confirm'&&!view.finalized))return null;
+ const ids=new Set(prior.map(p=>p.id)),actual=new Map();
+ if(view.records.length!==ids.size)return null;
+ for(const row of view.records){
+  if(!ids.has(row?.id)||actual.has(row.id)||!['','實到','遲到','請假','缺席'].includes(row.actual))return null;
+  actual.set(row.id,row.actual);
+ }
+ if(!items.every(p=>actual.get(p.id)===p.status))return null;
+ return view;
 }
