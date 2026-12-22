@@ -81,7 +81,7 @@ function roster(){
  // 第十四批：當天 2 場、3 場就平分撐滿一整列；只有 1 場不用選，整排拿掉
  const browse=!staff&&data.bound.length>0;
  if(browse)regEnsureAhead();
- const daySessions=browse?regSessionsForDay(day).filter(s=>!sessionEnded(s)||s.id===slot):sessionsForDay(day);
+ const daySessions=browse?regSessionsForDay(day).filter(s=>regVisibleOnSchedule(s)||(s.status!=='取消'&&s.id===slot)):sessionsForDay(day);
  if(daySessions.length===1&&slot!==daySessions[0].id)slot=daySessions[0].id;
  const slotRow=daySessions.length>1?grid(Math.min(daySessions.length,3),...daySessions.map(s=>{
   const c=(browse?regRosterOf(s.id):data.roster[s.id])?.counts;
@@ -99,7 +99,11 @@ function roster(){
   const heading=root.querySelector('h2');
   if(heading){const row=div('r38-head-left');heading.replaceWith(row);row.append(heading,today)}
  }
- const session=browse?regCurrent():current();
+ let session=browse?regCurrent():current();
+ if(browse&&session?.status==='取消'&&!regVisibleOnSchedule(session)){
+  session=daySessions[0]||null;
+  if(session)slot=session.id;
+ }
  const record=staff?data.roster[slot]:regRosterOf(slot);
  if(!session)return root;
  if(session.status==='取消'){root.append(stopSessionCard(session));return root}
