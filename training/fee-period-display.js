@@ -4,7 +4,7 @@ const feePeriodDayOk=(y,m,d)=>{if(y<2000||y>2199||m<1||m>12||d<1)return false;re
 const feePeriodPad=n=>String(n).padStart(2,'0');
 function feeServicePeriod(raw){
  const s=String(raw??'').trim().replace(/^'+/,'');
- const q=/^(20\d\d|21\d\d)\/Q([1-4])$/.exec(s);
+ const q=/^(20\d\d|21\d\d)[/-]Q([1-4])$/.exec(s);
  if(q){
   const y=Number(q[1]),n=Number(q[2]),m=n*3-2;
   return {key:'Q|'+q[1]+'/Q'+n,sort:q[1]+'/'+feePeriodPad(m),group:(y-1911)+' 年第 '+n+' 季（'+m+'–'+(n*3)+' 月）',line:'',type:'quarter'};
