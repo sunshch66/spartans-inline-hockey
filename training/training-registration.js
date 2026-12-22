@@ -77,18 +77,32 @@ function regRerender(){
 // 往後的日期：先載入今天起 62 天，滑到最右邊再往後載
 function regEnsureAhead(){
  const m=regStore();
- if(m.ahead||m.ended)return;
- const from=todayTaipei(),to=regAddDays(from,62);
- m.ahead=to;
- regLoad(from,to).then(()=>regRerender()).catch(()=>{if(m===regStore())m.ahead=''});
+ if(m.ahead||m.ended||m.paging||m.loadError)return;
+ return regLoadMore();
 }
 function regLoadMore(){
  const m=regStore();
- if(!m.ahead||m.ended||Object.keys(m.loading).length)return;
- const from=regAddDays(m.ahead,1);
- if(from>regAddDays(todayTaipei(),180)){m.ended=true;return}
- const to=regAddDays(from,62);
- regLoad(from,to).then(any=>{if(m!==regStore())return;m.ahead=to;if(!any)m.ended=true;else regRerender()}).catch(()=>{});
+ if(m.ended||m.paging||Object.keys(m.loading).length)return;
+ const limit=regAddDays(todayTaipei(),180);
+ m.paging=true;m.loadError=false;
+ return (async()=>{
+  try{
+   while(m===regStore()&&!m.ended){
+    const from=m.ahead?regAddDays(m.ahead,1):todayTaipei();
+    if(from>limit){m.ended=true;break}
+    const to=[regAddDays(from,62),limit].sort()[0];
+    const any=await regLoad(from,to);
+    if(m!==regStore())return;
+    m.ahead=to;m.ended=to>=limit;
+    if(any)break;
+    // A clear date range is not proof that all later sessions are missing.
+   }
+  }catch{if(m===regStore())m.loadError=true;}
+  finally{
+   m.paging=false;
+   if(m===regStore())regRerender();
+  }
+ })();
 }
 
 function registrationAttendance(session,child) {
@@ -369,7 +383,8 @@ function reg(){
  root.append(block);
  if(regCal.open){block.append(regCalendar(saving));return root}
  block.append(regDateStrip(saving,todayBtn));
- if(!sessions.length){block.append(txt(Object.keys(regStore().loading).length?'載入中…':'目前沒有場次'));return root}
+ if(!sessions.length){const m=regStore();block.append(m.loadError?btn('重新載入場次',()=>regLoadMore()):txt(m.paging||Object.keys(m.loading).length?'載入中…':'目前沒有場次'));return root}
+ if(regStore().loadError)block.append(btn('重新載入後續場次',()=>regLoadMore(),'link'));
  // 第三十六批：一次一張場次卡片（佔滿寬度），左右滑換場；✓ ✗ 放在卡片裡，只管這一場
  const td=todayTaipei();
  const all=regSessionsAll().filter(s=>s.date>=td&&regVisibleOnSchedule(s,td))
