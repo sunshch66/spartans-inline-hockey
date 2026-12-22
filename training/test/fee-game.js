@@ -72,8 +72,8 @@ function feeLoad(){
 // 第三十二批：比賽、費用資料記在手機（同一天、同一個身分），進頁面先顯示上次內容，背景再更新
 let feeFromCache=false;
 function feeCacheKey(a,key=stateCacheKey){return 'spartans-fee:'+a+':'+key}
-function feeCacheRead(a){try{if(!stateCacheKey)return null;const c=JSON.parse(localStorage.getItem(feeCacheKey(a))||'null');return c&&c.day===todayTaipei()&&Date.now()-c.t<12*3600000?c.data:null}catch{return null}}
-function feeCacheSave(a,d,key=stateCacheKey){try{if(key&&d&&typeof d==='object'&&!d.error)localStorage.setItem(feeCacheKey(a,key),JSON.stringify({t:Date.now(),day:todayTaipei(),data:d}))}catch{}}
+function feeCacheRead(a){try{if(!stateCacheKey||!verifiedAuthScope||(a==='feeAdmin'&&!hasPerm('收費管理')))return null;const c=JSON.parse(localStorage.getItem(feeCacheKey(a))||'null');return c&&c.authScope===verifiedAuthScope&&c.day===todayTaipei()&&Date.now()-c.t<12*3600000?c.data:null}catch{return null}}
+function feeCacheSave(a,d,key=stateCacheKey){try{if(key&&key===stateCacheKey&&verifiedAuthScope&&d&&typeof d==='object'&&!d.error&&(a!=='feeAdmin'||hasPerm('收費管理')))localStorage.setItem(feeCacheKey(a,key),JSON.stringify({authScope:verifiedAuthScope,t:Date.now(),day:todayTaipei(),data:d}))}catch{}}
 function feeMineHydrate(){if(!feeMemberData){const c=feeCacheRead('feeMine');if(c)feeMemberData=c}return feeMemberData}
 function feeEnter(){
  if(!feeData){const c=feeCacheRead('feeAdmin');if(c){feeData=c;feeFromCache=true}}

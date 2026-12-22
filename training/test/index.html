@@ -200,7 +200,7 @@ body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-templa
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=91-qa"></script><script src="family-quick.js?v=91-qa"></script><script src="session-coach.js?v=91-qa"></script><script src="training-registration.js?v=91-qa"></script><script src="training-roster.js?v=95-qa"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=91-qa"></script><script defer src="fee-receipt.js?v=91-qa"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=91-qa"></script><script src="role-perm.js?v=91-qa"></script><script>
+</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=91-qa"></script><script src="family-quick.js?v=91-qa"></script><script src="session-coach.js?v=91-qa"></script><script src="training-registration.js?v=91-qa"></script><script src="training-roster.js?v=95-qa"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=96-qa"></script><script defer src="fee-receipt.js?v=91-qa"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=91-qa"></script><script src="role-perm.js?v=91-qa"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=true;
@@ -231,7 +231,7 @@ function parentModeWrite(value){
  try{if(parentModeMemo===null)localStorage.removeItem(parentModeMemoKey);else localStorage.setItem(parentModeMemoKey,parentModeMemo)}catch{}
 }
 function parentView(){return !previewAs()&&parentModeRead()==='1'}
-function stateKeyFor(){return 'spartans-state:'+LIFF_ID+':'+(liff.getDecodedIDToken()?.sub||'')+(previewAs()?':'+previewAs():parentView()?':parent':'')}
+function stateKeyFor(){const uid=liff.getDecodedIDToken()?.sub;if(!uid)return '';return 'spartans-state:'+LIFF_ID+':'+uid+(previewAs()?':'+previewAs():parentView()?':parent':'')}
 function msg(t,err=false){$('status').textContent=t;$('status').className=err?'warn':'';lastMsg={t,err}}
 // 按下送資料的按鈕：按鈕變深色、轉圈、鎖住；結果用底部提示條顯示
 let lastMsg=null,pressedButton=null,pressedAt=0,apiCount=0,toastTimer=0;
@@ -347,12 +347,26 @@ function extraManager(d=data){return !!(d&&!d.admin&&myPerms(d).some(f=>!['點�
 // 先顯示手機上次存的資料，背景再更新（只存在這支手機）
 let stateCacheKey='';
 // 第十三批：手機存的資料只在同一天（台灣時間）有效，跨日就不用，避免顯示昨天的場次
-function readStateCache(){try{const c=JSON.parse(localStorage.getItem(stateCacheKey)||'null');return c&&c.day===todayTaipei()&&Date.now()-c.t<12*3600000?c.data:null}catch{return null}}
-function saveStateCache(d){try{if(stateCacheKey)localStorage.setItem(stateCacheKey,JSON.stringify({t:Date.now(),day:todayTaipei(),data:d}))}catch{}}
+function verifiedRoleSignature(d){
+ if(!d||typeof d!=='object')return '';
+ const flags=[!!d.admin,!!d.superAdmin,!!d.coach,!!d.parentView,!!d.canParentView,String(d.staff||'')];
+ const perms=[...new Set(myPerms(d))].sort();
+ const people=(d.bound||[]).map(p=>[String(p.id||''),String(p.relation||''),String(p.category||''),String(p.externalKind||''),String(p.externalTeamName||''),String(p.externalTrainingPayer||''),p.active!==false,!!p.canRegister]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+ return JSON.stringify([flags,perms,people]);
+}
+let verifiedAuthScope='';
+function forgetOldStateSnapshot(){try{if(stateCacheKey)localStorage.removeItem(stateCacheKey)}catch{}}
+function acceptVerifiedState(fresh){
+ const signature=verifiedRoleSignature(fresh),next=stateCacheKey&&signature?stateCacheKey+'|'+signature:'';
+ if(verifiedAuthScope&&verifiedAuthScope!==next){
+  roleRequestEpoch++;admin=null;adminLoading=null;feeData=null;feeMemberData=null;feeFromCache=false;feeStale=true;feeReadEpoch++;
+ }
+ verifiedAuthScope=next;forgetOldStateSnapshot();
+}
 let dataDay='';
 function setStale(on){window.spartansStale=on;let b=$('stale-banner');if(!b){b=el('div',{id:'stale-banner',class:'stale-banner',role:'status',text:'資料更新中…'});document.body.append(b)}b.hidden=!on}
 function prepareData(){adminHomeRequest=null;const td=todayTaipei();data.sessions=(data.sessions||[]).filter(s=>s.date>=td);$('role-preview').hidden=!data.admin||!IS_TEST;$('header-week').hidden=!canOpenWeek(data);if(manageMode()&&data.bound.length){data.ownKids=data.bound;data.bound=[]}syncHeaderRole();previewBanner();data.badges=data.badges||{};if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';}
-async function reloadState(){const fresh=await api('state');if(parentView()&&!fresh.parentView){try{parentModeWrite(null)}catch{}try{stateCacheKey=stateKeyFor()}catch{}}data=fresh;dataDay=todayTaipei();saveStateCache(fresh);prepareData();if(typeof regMore!=='undefined')regMore.key=''}
+async function reloadState(){const fresh=await api('state');if(parentView()&&!fresh.parentView){try{parentModeWrite(null)}catch{}try{stateCacheKey=stateKeyFor()}catch{}}acceptVerifiedState(fresh);data=fresh;dataDay=todayTaipei();prepareData();if(typeof regMore!=='undefined')regMore.key=''}
 // 第十三批：畫面開著跨過半夜，或隔天從背景切回來，就重新讀資料
 // 第二十一批：跨日更新失敗（例如沒網路）就記回舊日期，下一次切回畫面或每分鐘檢查時再試
 function checkDayChange(){if(!dataDay||busy||document.hidden||dataDay===todayTaipei()||(data&&typeof regSaving==='function'&&regSaving()))return;const was=dataDay;dataDay=todayTaipei();setStale(true);refresh().catch(e=>{if(dataDay===todayTaipei())dataDay=was;setStale(false);msg('跨日更新資料沒有成功，稍後會自動再試：'+e.message,true)})}
@@ -360,7 +374,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='95-qa';
+const TEST_BUILD='96-qa';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -2023,14 +2037,13 @@ async function init(){
    if(route==='training-history-preview'&&canSeeHistoryPreview())view=route;
   };
   try{stateCacheKey=stateKeyFor()}catch{stateCacheKey=''}
-  const cached=stateCacheKey?readStateCache():null;
-  if(cached){data=cached;prepareData();pickView();setStale(true);render()}
-  else msg('正在載入球隊資料…');
-  const loading=refresh();
+  // Never display cached private data until the server has validated the current role.
+  forgetOldStateSnapshot();
+  msg('正在驗證身分及載入球隊資料…');
+  const loading=reloadState();
   if(await newBuild){loading.catch(()=>{});return}
   await loading;
-  // 載入中如果已經點到別頁（例如管理中心），就留在那一頁，不要跳回原本的入口頁
-  if(cached&&userNavigated)return;
+  setStale(false);
   pickView();
   render();
   msg('');
