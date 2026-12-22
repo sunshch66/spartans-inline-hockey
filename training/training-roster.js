@@ -5,8 +5,12 @@ const rosterFilters=[
  ['尚未登記','尚未登記','pending']
 ];
 let rosterFilter='';
-// 舊資料的「外隊合訓」一律顯示為「合訓球員」
+// 舊資料維持相容鍵；呈現名稱由 rosterDisplayCategory 決定。
 function catName(c){return c==='外隊合訓'?'合訓球員':c}
+function rosterDisplayCategory(p){
+ const k=rosterKind(p);
+ return ({regular:'正式球員',joint:'聯訓球員',legacy:'聯訓球員',free:'自由球員',general:'一般球員',trial:'試訓球員'})[k]||'其他球員';
+}
 function todayTaipei(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}).replaceAll('-','/')}
 // 第三十九批：場次結束了沒有（過了結束時間才算，例如 09:00-12:00 的早上場，12:00 後才進歷史）；沒寫結束時間就算到當天結束
 function sessionEndMs(s){
@@ -159,8 +163,8 @@ function roster(){
   (p.category!=='臨時試訓'&&(p.status||'尚未登記')===selectedFilter));
  if(!list.length)root.append(el('p',{class:'muted',text:selectedFilter?'此場次沒有符合篩選的球員':'目前沒有可顯示的球員'}));
  const renderPlayers=(entries,headingTag)=>{
-  for(const category of ['正式球員','合訓球員','臨時試訓']){
-   const players=entries.filter(p=>catName(p.category)===category);
+  for(const category of ['正式球員','聯訓球員','自由球員','一般球員','試訓球員','其他球員']){
+   const players=entries.filter(p=>rosterDisplayCategory(p)===category);
    if(!players.length)continue;
    const group=el('details',{class:'roster-group',open:''},
     el('summary',{class:'roster-category'},category+' '+players.length+' 人'));
