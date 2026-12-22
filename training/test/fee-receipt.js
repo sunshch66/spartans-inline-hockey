@@ -105,11 +105,7 @@ function receiptAdminArea(){
  const list=div('',el('p',{class:'muted',text:'正在載入確認單…'}));
  const load=()=>receiptListRead(true).then(d=>{
   list.replaceChildren(...(d.receipts?.length?receiptMonths(d.receipts,r=>r.paidAt).map(([m,rs])=>fold((m==='日期未記錄'?m:feeServicePeriod(m).group+' 實收')+'｜確認單（'+rs.length+' 張）',...rs.map(r=>{
-   const action=r.status==='已收款'?btn('作廢確認單',()=>{
-    const reason=prompt('請填寫作廢原因。作廢後，這張單上的費用會回到未繳。');
-    if(!reason?.trim())return;
-    run(async()=>{const x=await api('feeReceiptVoid',{id:r.id,reason:reason.trim()});if(!receiptVoidAckMatches(x,r))throw Error('作廢結果未完全核對，請重新載入確認單，不要重送。');receiptListInvalidate();msg('已作廢，原單保留紀錄');await reloadAfterFeeWrite()});
-   }):null;
+   const action=r.status==='已收款'?btn('作廢確認單',()=>receiptVoidForm(r),'danger'):null;
    return div('fee-line',el('span',{text:feeReceiptDateLabel(r.paidAt)+'｜'+r.status+'｜'+feeMoney(r.total)}),div('fee-actions',receiptViewButton(r),action));
   }))):[el('p',{class:'muted',text:'目前沒有收款確認單。'})]));
  }).catch(()=>list.replaceChildren(el('p',{class:'muted',text:'無法載入收款確認單。'}),btn('重試',load)));
@@ -117,3 +113,25 @@ function receiptAdminArea(){
 }
 
 function receiptVoidAckMatches(result,prior){return result?.status==='已作廢'&&typeof prior?.id==='string'&&prior.id.startsWith('RC-')&&Array.isArray(prior.items)&&receiptAckMatches(result,{requestId:prior.id.slice(3),method:prior.method,total:prior.total,chargeIds:prior.items.map(x=>x.chargeId),amounts:prior.items.map(x=>({id:x.chargeId,amount:x.amount}))});}
+
+function receiptVoidForm(r){
+ if(!r||r.status!=='已收款'||parentView()||previewAs()||!hasPerm('收費管理'))return;
+ const scope=roleRequestScope(),reason=el('textarea',{'aria-label':'作廢原因',maxlength:'120',rows:'3',placeholder:'請填寫作廢原因'});
+ const status=el('p',{role:'status',class:'muted'});let pending=false,pop;
+ const submit=btn('確認作廢',async()=>{
+  const why=reason.value.trim();if(pending||!why||why.length>120)return;
+  if(scope!==roleRequestScope()||parentView()||previewAs()||!hasPerm('收費管理')){status.textContent='身分已切換，請重新開啟確認單。';return;}
+  pending=true;pop.dataset.pending='true';update();status.textContent='正在作廢…';
+  try{
+   const result=await api('feeReceiptVoid',{id:r.id,reason:why});
+   if(!receiptVoidAckMatches(result,r))throw Error('作廢結果尚未核對，請保留原因並重新確認。');
+   receiptListInvalidate();pop.close();msg('已作廢，原單保留紀錄');
+   try{await reloadAfterFeeWrite()}catch{msg('作廢完成，但費用頁尚未更新，請重新載入確認，不要重送。')}
+  }catch(e){status.textContent=e.message||'作廢結果尚未確認。'}
+  finally{pending=false;pop.dataset.pending='false';update()}
+ },'danger');
+ const update=()=>{reason.disabled=pending;submit.disabled=pending||!reason.value.trim()||reason.value.trim().length>120};
+ reason.addEventListener('input',update);update();
+ pop=receiptDialog('作廢確認單',div('receipt-form',el('p',{text:'作廢 '+feeMoney(r.total)+' 的確認單後，原費用回到未繳；確認單保留作廢紀錄。'}),el('label',{},'作廢原因',reason),submit,status));
+ pop.addEventListener('cancel',e=>{if(pending)e.preventDefault()});reason.focus?.();
+}
