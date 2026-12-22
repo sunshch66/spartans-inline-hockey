@@ -49,7 +49,7 @@ function weekBody(d){
  if(d.mine&&d.mine.length){
   out.push(el('h3',{text:d.mine.length>1?'我的球員':'我的資料'}));
   d.mine.forEach(p=>{
-   const fee=p.unpaid?'未繳 '+boardMoney(p.unpaid):p.tbd?'':'費用都繳清了';
+   const fee=p.unpaid?'未繳 '+boardMoney(p.unpaid):p.tbd?'':'目前沒有未繳費用';
    out.push(div('card',el('strong',{text:p.name}),
     d.general?null:el('p',{text:'本月出席 '+p.attend+' 次'+(p.total?'（已點名 '+p.total+' 場）':'')}),
     el('p',{text:[fee,p.tbd?'金額待定 '+p.tbd+' 筆':''].filter(Boolean).join('、')})));
