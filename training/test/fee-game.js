@@ -429,7 +429,7 @@ function feeMemberSections(only){
  feeMineHydrate();
  const fill=d=>{feeMemberData=d;box.replaceChildren(...(isFee?feeMineBody(d):gameMineBody(d)));document.dispatchEvent(new CustomEvent('fee-member-data'))};
  if(feeMemberData)fill(feeMemberData);
- api('feeMine').then(d=>{if(box.isConnected||!feeMemberData)fill(d);else feeMemberData=d}).catch(e=>{if(!feeMemberData)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()))});
+ api('feeMine').then(d=>{if(box.isConnected||!feeMemberData)fill(d);else feeMemberData=d}).catch(e=>{if(!feeMemberData)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()));else if(box.isConnected&&!box.querySelector('.b42-stale')){const h=box.querySelector('h2');const note=div('hint b42-stale',el('span',{text:'暫時無法更新，下面顯示的是上次的資料。'}),btn('重新載入',()=>render()));h?h.after(note):box.prepend(note)}});
  return [box];
 }
 function feeExternalTrainingCounts(d){
