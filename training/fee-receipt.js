@@ -26,14 +26,32 @@ function receiptDialog(title,body){
  document.body.append(pop);pop.showModal();return pop;
 }
 function receiptViewButton(r){return btn('查看收款確認單',()=>receiptDialog('收款確認單',receiptCard(r)))}
+const receiptListCache=new Map();
+const receiptPending=new Map();
+let receiptCacheEpoch=0;
+function receiptListRead(manager=false){
+ const scope=roleRequestScope(),generation=receiptCacheEpoch,key=scope+'|'+manager+'|'+generation;
+ const cached=receiptListCache.get(key);
+ if(cached&&Date.now()-cached.at<20000)return Promise.resolve(cached.data);
+ if(receiptPending.has(key))return receiptPending.get(key);
+ const pending=api('feeReceiptList',manager?{manager:true}:{}).then(data=>{
+  if(scope!==roleRequestScope())throw roleScopeError();
+  if(generation!==receiptCacheEpoch)return receiptListRead(manager);
+  for(const [k,value] of receiptListCache)if(Date.now()-value.at>=20000||!k.startsWith(scope+'|'))receiptListCache.delete(k);
+  receiptListCache.set(key,{at:Date.now(),data});return data;
+ }).finally(()=>receiptPending.delete(key));
+ receiptPending.set(key,pending);return pending;
+}
+function receiptListInvalidate(){receiptCacheEpoch++;receiptListCache.clear()}
 function receiptMemberArea(){
  const box=div('',el('p',{class:'muted',text:'正在載入確認單…'}));
- const load=()=>{api('feeReceiptList').then(d=>{
+ const load=()=>{receiptListRead().then(d=>{
   const all=Array.isArray(d.receipts)?d.receipts:[];
   box.replaceChildren(...(all.length?receiptMonths(all,r=>r.paidAt).map(([m,rs])=>fold((m==='日期未記錄'?m:feeServicePeriod(m).group+' 實收')+'｜收款確認單（'+rs.length+' 張）',
    ...rs.map(r=>div('fee-line',el('span',{text:feeReceiptDateLabel(r.paidAt)+'｜'+r.method+'｜'+(r.status==='已作廢'?'已作廢':feeMoney(r.total))}),receiptViewButton(r))))):[el('p',{class:'muted',text:'目前沒有收款確認單；舊繳費紀錄仍可查看。'})]));
  }).catch(()=>{box.replaceChildren(el('p',{class:'muted',text:'收款確認單暫時無法載入。'}),btn('重試',load))})};
- load();return fold('已繳紀錄｜收款確認單',box);
+ const slot=fold('已繳紀錄｜收款確認單',box);
+ slot.addEventListener('toggle',()=>{if(slot.open&&!slot.dataset.requested){slot.dataset.requested='true';load()}});return slot;
 }
 function receiptEligibleCharges(charges){return charges.filter(c=>c.status==='未繳'&&Number.isSafeInteger(c.amount)&&c.amount>0)}
 function receiptAckMatches(r,attempt){
@@ -45,7 +63,7 @@ function receiptAckMatches(r,attempt){
 function receiptConfirmForm(charges,seed=''){
  const eligible=receiptEligibleCharges(charges);
  if(!eligible.length){msg('目前沒有可確認的款項。');return}
- const selected=new Set(eligible.some(c=>c.id===seed)?[seed]:[]);
+ const receiptScope=roleRequestScope();const selected=new Set(eligible.some(c=>c.id===seed)?[seed]:[]);
  let retry=null,pending=false;
  const content=div('receipt-form');
  const sum=el('strong',{class:'receipt-total'});
@@ -55,6 +73,7 @@ function receiptConfirmForm(charges,seed=''){
  const total=()=>chosen().reduce((t,x)=>t+x.amount,0);
  const submit=btn('確認收款',async()=>{
   if(pending||!selected.size||selected.size>40)return;
+  if(receiptScope!==roleRequestScope()||parentView()||previewAs()||!hasPerm('收費管理')){status.textContent='身分已切換，請重新開啟收款。';return;}
   const signature=JSON.stringify([method.value,[...selected].sort(),total()]);
   if(retry&&retry.signature!==signature){status.textContent='上一筆結果未確認，請保留原勾選與付款方式重試。';return}
   if(!retry)retry={signature,requestId:crypto.randomUUID(),method:method.value,chargeIds:[...selected],total:total(),amounts:chosen().map(c=>({id:c.id,amount:c.amount}))};
@@ -62,7 +81,7 @@ function receiptConfirmForm(charges,seed=''){
   try{
    const r=await api('feeReceiptConfirm',{requestId:retry.requestId,method:retry.method,chargeIds:retry.chargeIds,total:retry.total});
    if(!receiptAckMatches(r,retry))throw Error('尚未收到完整確認單，請保留原勾選重試。');
-   retry=null;pop.close();
+   retry=null;receiptListInvalidate();pop.close();
    msg(r.status==='已作廢'?'這次送出的確認單已作廢，不會重新登記。':'已確認收款並產生確認單');
    try{await reloadAfterFeeWrite()}catch{msg('確認結果已收到，但資料重新載入失敗，請回到收費頁重新整理，不要重複收款。')}
   }catch(e){status.textContent=e.message||'未收到確認，請保留原勾選再重試。'}
@@ -80,19 +99,21 @@ function receiptConfirmForm(charges,seed=''){
  update();
  const pop=receiptDialog('確認收款',content);
  pop.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
- pop.addEventListener('close',()=>{if(retry){msg('上一筆收款結果仍未核對。請先重新整理費用與確認單，確認後才再收款。');feeReload().catch(()=>{msg('資料尚未更新，請先重新載入再核對是否已收款。')});}} ,{once:true});
+ pop.addEventListener('close',()=>{if(retry){receiptListInvalidate();msg('上一筆收款結果仍未核對。請先重新整理費用與確認單，確認後才再收款。');feeReload().catch(()=>{msg('資料尚未更新，請先重新載入再核對是否已收款。')});}} ,{once:true});
 }
 function receiptAdminArea(){
  const list=div('',el('p',{class:'muted',text:'正在載入確認單…'}));
- const load=()=>api('feeReceiptList',{manager:true}).then(d=>{
+ const load=()=>receiptListRead(true).then(d=>{
   list.replaceChildren(...(d.receipts?.length?receiptMonths(d.receipts,r=>r.paidAt).map(([m,rs])=>fold((m==='日期未記錄'?m:feeServicePeriod(m).group+' 實收')+'｜確認單（'+rs.length+' 張）',...rs.map(r=>{
    const action=r.status==='已收款'?btn('作廢確認單',()=>{
     const reason=prompt('請填寫作廢原因。作廢後，這張單上的費用會回到未繳。');
     if(!reason?.trim())return;
-    run(async()=>{await api('feeReceiptVoid',{id:r.id,reason:reason.trim()});msg('已作廢，原單保留紀錄');await reloadAfterFeeWrite()});
+    run(async()=>{const x=await api('feeReceiptVoid',{id:r.id,reason:reason.trim()});if(!receiptVoidAckMatches(x,r))throw Error('作廢結果未完全核對，請重新載入確認單，不要重送。');receiptListInvalidate();msg('已作廢，原單保留紀錄');await reloadAfterFeeWrite()});
    }):null;
    return div('fee-line',el('span',{text:feeReceiptDateLabel(r.paidAt)+'｜'+r.status+'｜'+feeMoney(r.total)}),div('fee-actions',receiptViewButton(r),action));
   }))):[el('p',{class:'muted',text:'目前沒有收款確認單。'})]));
  }).catch(()=>list.replaceChildren(el('p',{class:'muted',text:'無法載入收款確認單。'}),btn('重試',load)));
- const slot=fold('查收款確認單',list);slot.addEventListener('toggle',()=>{if(slot.open)load()},{once:true});return slot;
+ const slot=fold('查收款確認單',list);slot.addEventListener('toggle',()=>{if(slot.open&&!slot.dataset.requested){slot.dataset.requested='true';load()}});return slot;
 }
+
+function receiptVoidAckMatches(result,prior){return result?.status==='已作廢'&&typeof prior?.id==='string'&&prior.id.startsWith('RC-')&&Array.isArray(prior.items)&&receiptAckMatches(result,{requestId:prior.id.slice(3),method:prior.method,total:prior.total,chargeIds:prior.items.map(x=>x.chargeId),amounts:prior.items.map(x=>({id:x.chargeId,amount:x.amount}))});}
