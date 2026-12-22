@@ -91,20 +91,21 @@ function feeOverviewPage(){
  const all=feeData.charges,live=all.filter(c=>c.status!=='作廢');
  const {known:unpaid,pending,total}=feeOutstanding(all);
  const month=todayTaipei().slice(0,7);
- const paidMonth=live.filter(c=>c.status==='已繳'&&String(c.paidAt).startsWith(month));
-  const box=(v,l)=>div('card center stat-box',txt(v,'big fee-big'),el('div',{class:'stat-label',text:l}));
- const summary=sec('收費總覽',div('stat-row',box(feeMoney(total),'未繳金額'),box(String(unpaid.length),'未繳筆數'),box(feeMoney(feeSum(paidMonth)),'本月已收')),
+ const paidMonth=live.filter(c=>c.status==='已繳'&&feeReceiptMonth(c.paidAt)===month);
+ const hasReceiptItems=feeData.receiptV1&&receiptEligibleCharges(all).length>0;
+ const box=(v,l)=>div('card center stat-box',txt(v,'big fee-big'),el('div',{class:'stat-label',text:l}));
+ const summary=sec('收費總覽',div('stat-row',box(feeMoney(total),'未繳金額'),box(String(unpaid.length),'未繳筆數'),box(feeMoney(feeSum(paidMonth)),'本月實收')),
   pending?el('p',{class:'hint',text:pending+' 筆報名費金額還沒定：到「報名管理」把組別報名費填好，會自動補上；或在下方那筆填好收到的金額直接勾已付。'}):null,
   el('p',{class:'muted',text:'家長在 App「我的費用」就看得到每筆費用，不另外用 LINE 推播。'}),
-  btn('匯出 Excel',()=>feeExport(),'full'));
+  btn('匯出 Excel',()=>feeExport(),'full'),feeData.receiptV1?(hasReceiptItems?btn('確認收款（可選多筆）',()=>receiptConfirmForm(all),'good'):el('p',{class:'muted receipt-empty',role:'status',text:pending?'目前沒有可確認的款項，請先補上未定金額。':'目前沒有可確認的款項。'})):null,feeData.receiptV1?receiptAdminArea():null);
  const add=formSlot('新增其他費用（可勾多位球員）',feeAddForm);
  const filters=grid(3,...[['未繳','未繳'],['已繳','已繳'],['全部','全部（含作廢）']].map(([k,t])=>el('button',{type:'button',class:feeFilter===k?'selected':'','aria-pressed':String(feeFilter===k),text:t,click:()=>{feeFilter=k;render()}})));
- const who=el('select',{'aria-label':'選擇球員',change:e=>{feePlayer=e.target.value;render()}},el('option',{value:'',text:'全部球員'}),...feeSortedPlayers(true).filter(p=>all.some(c=>c.playerId===p.id)).map(p=>el('option',{value:p.id,text:feePlayerName(p.id)})));
+ const sortedPlayers=feeSortedPlayers(true),withCharges=new Set(all.map(c=>c.playerId)),order=new Map(sortedPlayers.map((p,i)=>[p.id,i+1]));
+ const who=el('select',{'aria-label':'選擇球員',change:e=>{feePlayer=e.target.value;render()}},el('option',{value:'',text:'全部球員'}),...sortedPlayers.filter(p=>withCharges.has(p.id)).map(p=>el('option',{value:p.id,text:feePlayerName(p.id)})));
  who.value=feePlayer;
  const shown=all.filter(c=>(feeFilter==='全部'||c.status===feeFilter)&&(!feePlayer||c.playerId===feePlayer));
  const byPlayer=new Map();shown.forEach(c=>{if(!byPlayer.has(c.playerId))byPlayer.set(c.playerId,[]);byPlayer.get(c.playerId).push(c)});
- const order=feeSortedPlayers(true).map(p=>p.id);
- const cards=[...byPlayer.entries()].sort((a,b)=>(order.indexOf(a[0])+1||999)-(order.indexOf(b[0])+1||999)).map(([pid,list])=>{
+ const cards=[...byPlayer.entries()].sort((a,b)=>(order.get(a[0])||999)-(order.get(b[0])||999)).map(([pid,list])=>{
   list.sort((x,y)=>String(y.period).localeCompare(String(x.period)));
   const open=list.some(c=>c.status==='未繳');
   return div('card fee-player',div('fee-player-head',el('strong',{text:feePlayerName(pid)}),open?feeDueTag(list):null),...list.map(feeChargeRow));
@@ -112,12 +113,12 @@ function feeOverviewPage(){
  return div('',summary,add.node,sec('費用明細',filters,el('label',{},'球員',who),...(cards.length?cards:[txt(feeFilter==='未繳'?'目前沒有未繳的費用':'沒有符合的費用','muted')])));
 }
 function feeChargeRow(c){
- const meta=[c.category,c.status==='已繳'?'已付 '+String(c.paidAt).slice(0,10)+(c.method?'（'+c.method+'）':''):'',c.reminded?'已提醒':'',c.note].filter(Boolean).join('｜');
+ const meta=[c.category,'費用歸屬：'+feeServiceLabel(c.period),c.status==='已繳'?'收款日：'+feeReceiptDateLabel(c.paidAt)+(c.method?'（'+c.method+'）':''):'',c.reminded?'已提醒':'',c.note].filter(Boolean).join('｜');
  const pay=method=>run(async()=>{await api('feePay',{id:c.id,paid:true,method});msg(c.player+' '+c.item+' 已勾已付');await reloadAfterFeeWrite()});
  const fillAmount=()=>{const amt=feeInput('這筆金額還沒定，填好金額可以直接勾已付','','number',{inputmode:'numeric',min:'0',step:'1',placeholder:'例如 1500'});
   const paidWith=method=>run(async()=>{if(amt.get()==='')throw Error('請先填收到的金額');await api('feePay',{id:c.id,paid:true,method,amount:amt.get()});msg(c.player+' '+c.item+' 已勾已付');await reloadAfterFeeWrite()});
   return div('fee-fill',amt.node,div('fee-actions',btn('存金額',()=>run(async()=>{if(amt.get()==='')throw Error('請先填金額');await api('feeEdit',{id:c.id,amount:amt.get(),note:String(c.note||'').replace(/金額待定；?/,'')});msg('已填好金額');await reloadAfterFeeWrite()})),btn('已付（現金）',()=>paidWith('現金'),'good'),btn('已付（轉帳）',()=>paidWith('轉帳'),'good')))};
- const actions=c.status==='未繳'&&c.amount===null?fillAmount()
+ const actions=feeData?.receiptV1&&c.status==='未繳' ? (Number.isSafeInteger(c.amount)&&c.amount>0 ? div('fee-actions',btn('確認收款',()=>receiptConfirmForm(feeData.charges,c.id),'good')) : null) : c.status==='未繳'&&c.amount===null?fillAmount()
   :c.status==='未繳'?div('fee-actions',btn('已付（現金）',()=>pay('現金'),'good'),btn('已付（轉帳）',()=>pay('轉帳'),'good'))
   :c.status==='已繳'?div('fee-actions',btn('改回未繳',()=>run(async()=>{if(!confirm('把「'+c.item+'」改回未繳？'))return;await api('feePay',{id:c.id,paid:false});msg('已改回未繳');await reloadAfterFeeWrite()})))
   :div('fee-actions',btn('恢復這筆費用',()=>run(async()=>{await api('feeEdit',{id:c.id,void:false});msg('已恢復');await reloadAfterFeeWrite()})));
@@ -854,7 +855,7 @@ function feeHistoryPlanPanel(){
  };
  who.addEventListener('change',load);
  queueMicrotask(()=>{if(body.isConnected)load()});
- return sec('繳費方式',el('p',{class:'hint',text:'只確認這個費別的本期繳法，不會立即開帳，也不會更改其他費別。'}),el('label',{},'球員',who),status,body);
+ return sec('繳費方式',el('p',{class:'hint',text:'只確認這個費別的本期繳法，不會立即開帳，也不會更改其他費別。'}),el('label',{},'球員',who),status,body,typeof qaPerfPanel==='function'?qaPerfPanel():null);
 }
 
 
