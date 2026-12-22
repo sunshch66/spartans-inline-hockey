@@ -145,13 +145,17 @@ function feeAddForm(){
  return sec('新增其他費用',el('p',{class:'muted',text:'勾好球員後，每人各記一筆同樣的費用。'}),pick.node,...Object.values(f).map(x=>x.node),btn('確認新增',()=>run(async()=>{const ids=pick.get();if(!ids.length)throw Error('請至少勾一位球員');const out=await api('feeAdd',{playerIds:ids,...Object.fromEntries(Object.entries(f).map(([k,v])=>[k,v.get()]))});msg('已新增 '+(out?.created??ids.length)+' 筆費用');await reloadAfterFeeWrite()}),'primary full'));
 }
 // 勾選多位球員：上方分類篩選＋全選，清單可捲動
+function feePlayerCategoryFilters(list){
+ const seen=new Set(list.map(rosterDisplayCategory));
+ return [['全部',()=>true],...['正式球員','聯訓球員','自由球員','一般球員','試訓球員','其他球員'].filter(c=>seen.has(c)).map(c=>[c,p=>rosterDisplayCategory(p)===c])];
+}
 function playerPicker(list,{filters=null,label='球員'}={}){
- const boxes=list.map(p=>{const b=el('input',{type:'checkbox',value:p.id});return {p,b,row:el('label',{class:'pick-row'},b,el('span',{class:'pick-name',text:feePlayerName(p.id)}),el('small',{class:'muted',text:catName(p.category)}))}});
+ const boxes=list.map(p=>{const b=el('input',{type:'checkbox',value:p.id});return {p,b,row:el('label',{class:'pick-row'},b,el('span',{class:'pick-name',text:feePlayerName(p.id)}),el('small',{class:'muted',text:rosterDisplayCategory(p)}))}});
  const count=el('span',{class:'pick-count'});
  const upd=()=>{count.textContent='已勾 '+boxes.filter(x=>x.b.checked).length+' 位'};
  boxes.forEach(x=>x.b.addEventListener('change',upd));
  let shown=boxes;
- const fs=filters||[['全部',()=>true],...['正式球員','合訓球員','一般球員'].filter(c=>list.some(p=>catName(p.category)===c)).map(c=>[c,p=>catName(p.category)===c])];
+ const fs=filters||feePlayerCategoryFilters(list);
  const tabs=div('pick-filters',...fs.map(([t,fn],n)=>el('button',{type:'button',class:n?'':'selected',text:t,click:e=>{tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b===e.currentTarget));shown=boxes.filter(x=>fn(x.p));boxes.forEach(x=>x.row.hidden=!shown.includes(x))}})));
  const all=btn('全選這些',()=>{const on=!shown.every(x=>x.b.checked);shown.forEach(x=>x.b.checked=on);upd()});
  upd();
@@ -206,7 +210,7 @@ function feeBatchPlan(plans){
  const bt=el('select',{'aria-label':'訓練費繳法'},...FEE_TRAIN.map(x=>el('option',{value:x,text:x})));
  const cur=id=>plans.get(id)||{venue:'次繳',train:'次繳',venueAmount:null,trainAmount:null};
  const ps=feeSortedPlayers();
- const pick=playerPicker(ps,{label:'套用到哪些球員',filters:[['全部',()=>true],...['正式球員','合訓球員','一般球員'].filter(c=>ps.some(p=>catName(p.category)===c)).map(c=>[c,p=>catName(p.category)===c])]});
+ const pick=playerPicker(ps,{label:'套用到哪些球員',filters:feePlayerCategoryFilters(ps)});
  const line=(box,label,sel)=>el('label',{class:'batch-line'},box,el('span',{text:label}),sel);
  return el('details',{class:'fold batch-plan'},el('summary',{text:'批次設定繳費方式'}),
   el('p',{class:'muted',text:'1. 勾要改的項目並選繳法（可以兩項一起，也可以只改一項）　2. 勾球員　3. 按套用。沒勾的項目，球員原本的設定不會動。'}),
