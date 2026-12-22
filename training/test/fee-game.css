@@ -158,3 +158,22 @@ main .grid>button{height:100%}
 .cup-score button{margin:0;min-height:38px;padding:4px 12px}
 .cup-result{margin:2px 0 0;font-weight:600}
 
+
+.receipt-dialog{width:min(94vw,560px);max-height:88vh;overflow:auto;box-sizing:border-box;border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--ink);background:var(--bg)}
+.receipt-dialog::backdrop{background:#14281f70}
+.receipt-form{display:grid;gap:10px}
+.receipt-choices{max-height:44vh;overflow:auto}
+.receipt-option{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;min-height:44px}
+.receipt-option input{width:20px;height:20px}
+
+.receipt-dialog h2{color:var(--ink);margin:0 0 10px}
+.receipt-dialog .muted{color:var(--muted);margin:0}
+.receipt-form select{margin:2px 0 0;color:var(--ink);background:var(--bg)}
+.receipt-form button{margin:0}
+.receipt-total{display:block;color:var(--ink);font-size:1.06rem}
+.receipt-dialog [role=status]:empty{display:none}
+.receipt-close{margin-top:12px;min-height:44px}
+.receipt-empty{margin:8px 0 0}
+
+.fee-period-group h4{margin:1rem 0 .35rem;font-size:.95rem;font-weight:700}
+.fee-period-group .fee-item small{display:block;white-space:normal}

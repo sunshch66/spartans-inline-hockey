@@ -3,23 +3,53 @@ function familyQuickCan(kind,item,d=data){
  if(d?.parentView!==true||previewAs()||!grants?.allowed?.includes(kind))return false;
  return !item||(typeof item.id==='string'&&grants.edits?.[kind]?.includes(item.id)===true);
 }
-let familyQuickTicket=0;
-async function familyQuickOpen(kind,item=null){
- if(!familyQuickCan(kind,item))return;
- const owner=data, page=view, ticket=++familyQuickTicket, id=item?.id||'';
- const title=(id?'修改':'新增')+({announcement:'公告',training:'訓練場次',tournament:'盃賽'}[kind]||'');
- const area=div('family-quick-body',txt('載入中…','muted'));
- const panel=el('section',{class:'card family-quick-panel','aria-label':title},el('h2',{text:title}),area);
- const prior=document.querySelector('.family-quick-panel');if(prior)prior.remove();
- const root=$('app');if(!root)return;
- const close=btn('關閉',()=>panel.remove(),'link');
- panel.append(close);root.prepend(panel);
- panel.scrollIntoView({block:'nearest'});
- const current=()=>panel.isConnected&&owner===data&&view===page&&ticket===familyQuickTicket&&familyQuickCan(kind,item);
+// All edit intents preserve the current page until the final form is ready.
+let editOpenPending=null, editOpenGeneration=0;
+function editOpenCancel(){
+ ++editOpenGeneration;
+ if(editOpenPending)editOpenPending.restore();
+ editOpenPending=null;
+}
+function editOpenFeedback(source){
+ if(!source?.setAttribute)return ()=>{};
+ const before=source.getAttribute('aria-busy');
+ source.setAttribute('aria-busy','true');
+ source.classList.add('is-edit-opening');
+ return ()=>{
+  source.classList.remove('is-edit-opening');
+  if(before===null)source.removeAttribute('aria-busy');else source.setAttribute('aria-busy',before);
+ };
+}
+async function editOpenWhenReady(key,allowed,load,mount,source=pressedButton){
+ if(!allowed()||editOpenPending?.key===key)return;
+ editOpenCancel();
+ const epoch=editOpenGeneration,owner=data,page=view,root=$('app');
+ if(!root)return;
+ const restore=editOpenFeedback(source);
+ editOpenPending={key,restore};
+ const current=()=>epoch===editOpenGeneration&&owner===data&&view===page&&root===$('app')&&allowed();
  try{
-  const result=await api('familyQuickForm',{kind,id});
-  if(!current())return;
+  const payload=await load();
+  if(current())mount(payload,{root,current});
+ }catch(e){if(current())toast(e.message||'暫時無法開啟，請再試一次','error')}
+ finally{if(epoch===editOpenGeneration){restore();editOpenPending=null}}
+}
+let familyQuickTicket=0;
+function familyQuickOpen(kind,item=null){
+ if(!familyQuickCan(kind,item))return;
+ const id=item?.id||'';
+ return editOpenWhenReady('family:'+kind+':'+id,()=>familyQuickCan(kind,item),
+  ()=>api('familyQuickForm',{kind,id}),(result,{root,current:scopeCurrent})=>{
   if(!result||result.id!==id)throw Error('無法確認這筆資料');
+  const title=(id?'修改':'新增')+({announcement:'公告',training:'訓練場次',tournament:'盃賽'}[kind]||'');
+  const area=div('family-quick-body');
+  const panel=el('section',{class:'card family-quick-panel','aria-label':title},el('h2',{text:title}),area);
+  let ticket=familyQuickTicket;
+  const backY=window.scrollY;
+  const close=btn('關閉',()=>{panel.remove();window.scrollTo({top:backY,behavior:'instant'})},'link');
+  panel.append(close);
+  const owner=data,page=view;
+  const current=()=>panel.isConnected&&owner===data&&view===page&&ticket===familyQuickTicket&&familyQuickCan(kind,item);
   const f={};
   let important=null,open=[];
   if(kind==='announcement'){
@@ -69,5 +99,10 @@ async function familyQuickOpen(kind,item=null){
    finally{saving=false;save.disabled=uncertain;close.disabled=false}
   },'primary full');
   area.replaceChildren(...Object.values(f).map(v=>v.node),...(important?[el('label',{class:'check-line'},important,' 重要公告')]:[]),...(open.length?[txt('新盃賽先不開放報名，不設定費用。','muted'),...open.map(x=>el('label',{class:'check-line'},x.box,x.type))]:[]),save,status);
- }catch(e){if(current())area.replaceChildren(txt(e.message||'無法載入','muted'))}
+  if(!scopeCurrent())return;
+  ticket=++familyQuickTicket;
+  const prior=root.querySelector('.family-quick-panel');
+  if(prior)prior.replaceWith(panel);else root.prepend(panel);
+  scrollToEditTop(panel);
+ });
 }
