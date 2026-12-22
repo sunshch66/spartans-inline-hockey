@@ -203,6 +203,16 @@ function feeProductionParityPanel(){
  };
  who.addEventListener('change',load);
  queueMicrotask(()=>{if(body.isConnected)load()});
- return sec('隔離比對｜首次確認與下期繳費',el('p',{class:'hint',text:'只確認這個費別的本期繳法，不會立即開帳，也不會更改其他費別。'}),el('label',{},'球員',who),status,body);
+ return sec('隔離比對｜首次確認與下期繳費',el('p',{class:'hint',text:'只確認這個費別的本期繳法，不會立即開帳，也不會更改其他費別。'}),el('label',{},'球員',who),status,body,qaPerfPanel());
 }
 
+
+// Only shown in the opt-in isolated manager parity view.
+function qaPerfPanel(){
+ if(typeof qaPerfEnabled==='undefined'||!qaPerfEnabled)return null;
+ const box=div('qa-perf-values'),title=el('p',{class:'muted',text:'本機測速，不保存球員或帳款資料，也不會傳輸測速紀錄。'});
+ const seconds=ms=>ms==null?'—':(ms/1000).toFixed(2)+' 秒';
+ const labels={state:'載入及切換身分',feeAdmin:'管理收費',feeMine:'個人費用',registerMany:'訓練登記',feeReceiptConfirm:'確認收款',feeReceiptVoid:'作廢確認單',regRange:'訓練日期',attendanceConfirm:'確認點名',feeCycleView:'費率讀取'};
+ const fill=()=>box.replaceChildren(el('p',{text:'首次畫面｜'+seconds(qaPerfFirst)}),...qaPerfStats(qaPerfSamples).map(r=>el('p',{text:(labels[r.action]||r.action)+'｜'+r.count+' 次，失敗 '+r.failed+' 次；成功中位 '+seconds(r.p50)+'／90% '+seconds(r.p90)})));
+ fill();return fold('測試效能紀錄',title,btn('更新測速結果',fill),btn('清除本機測速紀錄',()=>{qaPerfSamples.length=0;fill()}),box);
+}
