@@ -44,10 +44,14 @@ function regRosterOf(id){return data.roster[id]||regStore().roster[id]||null}
 function regRecord(sid,pid=player){return regRosterOf(sid)?.list.find(p=>p.id===pid)}
 const REG_ORDER={早上:0,下午:1,晚上:2};
 // 第三十九批：本頁卡片、小點只算還沒結束的場次（結束的移到歷史）
-function regLiveForDay(d){return regSessionsForDay(d).filter(s=>!sessionEnded(s))}
+function regVisibleOnSchedule(s,td=todayTaipei()){
+ const day=String(s?.date||'').replaceAll('-','/');
+ return s?.status==='取消'?/^\d{4}\/\d{2}\/\d{2}$/.test(day)&&day>=td:!sessionEnded(s);
+}
+function regLiveForDay(d){return regSessionsForDay(d).filter(s=>regVisibleOnSchedule(s))}
 function regSessionsForDay(d){return regSessionsAll().filter(s=>s.date===d).sort((a,b)=>(REG_ORDER[a.slot]??9)-(REG_ORDER[b.slot]??9))}
 // 第三十九批：過了結束時間的場次不再列（進歷史）
-function regDates(){const td=todayTaipei();return [...new Set(regSessionsAll().filter(s=>s.date>=td&&!sessionEnded(s)).map(s=>s.date))].sort()}
+function regDates(){const td=todayTaipei();return [...new Set(regSessionsAll().filter(s=>s.date>=td&&regVisibleOnSchedule(s,td)).map(s=>s.date))].sort()}
 function regCurrent(){return regSessionsAll().find(s=>s.id===slot)}
 function regAddDays(d,n){const t=new Date(d.replaceAll('/','-')+'T00:00:00Z').getTime()+n*86400000;const x=new Date(t);return x.getUTCFullYear()+'/'+String(x.getUTCMonth()+1).padStart(2,'0')+'/'+String(x.getUTCDate()).padStart(2,'0')}
 function regLoad(from,to){
@@ -73,18 +77,32 @@ function regRerender(){
 // 往後的日期：先載入今天起 62 天，滑到最右邊再往後載
 function regEnsureAhead(){
  const m=regStore();
- if(m.ahead||m.ended)return;
- const from=todayTaipei(),to=regAddDays(from,62);
- m.ahead=to;
- regLoad(from,to).then(()=>regRerender()).catch(()=>{if(m===regStore())m.ahead=''});
+ if(m.ahead||m.ended||m.paging||m.loadError)return;
+ return regLoadMore();
 }
 function regLoadMore(){
  const m=regStore();
- if(!m.ahead||m.ended||Object.keys(m.loading).length)return;
- const from=regAddDays(m.ahead,1);
- if(from>regAddDays(todayTaipei(),180)){m.ended=true;return}
- const to=regAddDays(from,62);
- regLoad(from,to).then(any=>{if(m!==regStore())return;m.ahead=to;if(!any)m.ended=true;else regRerender()}).catch(()=>{});
+ if(m.ended||m.paging||Object.keys(m.loading).length)return;
+ const limit=regAddDays(todayTaipei(),180);
+ m.paging=true;m.loadError=false;
+ return (async()=>{
+  try{
+   while(m===regStore()&&!m.ended){
+    const from=m.ahead?regAddDays(m.ahead,1):todayTaipei();
+    if(from>limit){m.ended=true;break}
+    const to=[regAddDays(from,62),limit].sort()[0];
+    const any=await regLoad(from,to);
+    if(m!==regStore())return;
+    m.ahead=to;m.ended=to>=limit;
+    if(any)break;
+    // A clear date range is not proof that all later sessions are missing.
+   }
+  }catch{if(m===regStore())m.loadError=true;}
+  finally{
+   m.paging=false;
+   if(m===regStore())regRerender();
+  }
+ })();
 }
 
 function registrationAttendance(session,child) {
@@ -365,10 +383,11 @@ function reg(){
  root.append(block);
  if(regCal.open){block.append(regCalendar(saving));return root}
  block.append(regDateStrip(saving,todayBtn));
- if(!sessions.length){block.append(txt(Object.keys(regStore().loading).length?'載入中…':'目前沒有場次'));return root}
+ if(!sessions.length){const m=regStore();block.append(m.loadError?btn('重新載入場次',()=>regLoadMore()):txt(m.paging||Object.keys(m.loading).length?'載入中…':'目前沒有場次'));return root}
+ if(regStore().loadError)block.append(btn('重新載入後續場次',()=>regLoadMore(),'link'));
  // 第三十六批：一次一張場次卡片（佔滿寬度），左右滑換場；✓ ✗ 放在卡片裡，只管這一場
  const td=todayTaipei();
- const all=regSessionsAll().filter(s=>s.date>=td&&!sessionEnded(s))
+ const all=regSessionsAll().filter(s=>s.date>=td&&regVisibleOnSchedule(s,td))
   .sort((a,b)=>a.date.localeCompare(b.date)||(REG_ORDER[a.slot]??9)-(REG_ORDER[b.slot]??9));
  block.append(regCarousel(all,familyMember),regDayDots());
  if(session&&session.status!=='取消'&&(data.capabilities?.assignedAttendanceV1?(data.myCheckInSessions||[]).includes(session.id):data.coach&&hasPerm('點名管理')))block.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'full roll-call-go'));
