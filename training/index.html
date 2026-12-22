@@ -215,8 +215,24 @@ const div=(c,...x)=>el('div',{class:c},...x),txt=(t,c='')=>el('span',{class:c,te
 const PREVIEW_KEY='spartans-preview-as';
 function previewAs(){try{return IS_TEST?sessionStorage.getItem(PREVIEW_KEY)||'':''}catch{return ''}}
 // 第二十二批：總管理員「家長視角」（正式版、測試版都有）：只改自己畫面看到的身分，不改試算表裡的身分
-const PARENT_VIEW_KEY='spartans-parent-view';
-function parentView(){try{return !previewAs()&&localStorage.getItem(PARENT_VIEW_KEY)==='1'}catch{return false}}
+// Remember the last choice by LINE app/account, but a running tab owns its current mode.
+const PARENT_VIEW_KEY='spartans-parent-view-v2';
+let parentModeMemoKey='',parentModeMemo=null;
+function parentModeRead(){
+ let key='';try{const sub=liff.getDecodedIDToken()?.sub;if(sub)key=PARENT_VIEW_KEY+':'+LIFF_ID+':'+sub}catch{}
+ if(!key){parentModeMemoKey='';parentModeMemo=null;return null}
+ if(parentModeMemoKey!==key){
+  parentModeMemoKey=key;parentModeMemo=null;
+  try{parentModeMemo=localStorage.getItem(key)==='1'?'1':null}catch{}
+ }
+ return parentModeMemo;
+}
+function parentModeWrite(value){
+ parentModeRead();if(!parentModeMemoKey)throw Error('請先登入，才能切換身分');
+ parentModeMemo=value==='1'?'1':null;
+ try{if(parentModeMemo===null)localStorage.removeItem(parentModeMemoKey);else localStorage.setItem(parentModeMemoKey,parentModeMemo)}catch{}
+}
+function parentView(){return !previewAs()&&parentModeRead()==='1'}
 function stateKeyFor(){return 'spartans-state:'+LIFF_ID+':'+(liff.getDecodedIDToken()?.sub||'')+(previewAs()?':'+previewAs():parentView()?':parent':'')}
 function msg(t,err=false){$('status').textContent=t;$('status').className=err?'warn':'';lastMsg={t,err}}
 // 按下送資料的按鈕：按鈕變深色、轉圈、鎖住；結果用底部提示條顯示
@@ -233,7 +249,7 @@ function markBusy(b){const kids=[...b.childNodes],was=b.disabled,w=b.style.minWi
 const API_TIMEOUT_MS=45000;
 let roleRequestEpoch=0;
 function roleRequestScope(){return roleRequestEpoch+'|'+stateCacheKey}
-const ROLE_SCOPED_READS=new Set(['feeAdmin','feeMine','feeReceiptList','admin','state','regRange','myHistory','sessionCoachGet','weekOverview','matchBoard','courseRoster','mustangSettlementPreview','withdrawTrainingRsvpCheck','familyLookup','quota','previewNotice','feeCycleView']);
+const ROLE_SCOPED_READS=new Set(['feeAdmin','feeMine','feeReceiptList','admin','state','regRange','myHistory','sessionCoachGet','weekOverview','matchBoard','courseRoster','mustangSettlementPreview','withdrawTrainingRsvpCheck','familyLookup','quota','previewNotice','feeCycleView','homeAdminSummary']);
 function roleScopeError(){const e=Error('身分已切換，請重新開啟此頁');e.name='RoleScopeChanged';return e}
 async function apiRequest(action,p={},opt={}){const scope=roleRequestScope(),cacheKey=stateCacheKey,feeScope=typeof feeReadScope==='function'?feeReadScope():scope;apiCount++;if(busy)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');
  const ctl=typeof AbortController==='function'?new AbortController():null,timer=ctl?setTimeout(()=>ctl.abort(),API_TIMEOUT_MS):0;let res;
@@ -314,7 +330,7 @@ function saveStateCache(d){try{if(stateCacheKey)localStorage.setItem(stateCacheK
 let dataDay='';
 function setStale(on){window.spartansStale=on;let b=$('stale-banner');if(!b){b=el('div',{id:'stale-banner',class:'stale-banner',role:'status',text:'資料更新中…'});document.body.append(b)}b.hidden=!on}
 function prepareData(){adminHomeRequest=null;const td=todayTaipei();data.sessions=(data.sessions||[]).filter(s=>s.date>=td);$('role-preview').hidden=!data.admin||!IS_TEST;$('header-week').hidden=!canOpenWeek(data);if(manageMode()&&data.bound.length){data.ownKids=data.bound;data.bound=[]}syncHeaderRole();previewBanner();data.badges=data.badges||{};if(!data.bound.some(p=>p.id===player))player=data.bound[0]?.id||'';const ds=dates();if(!ds.includes(day))day=ds[0]||'';if(!data.sessions.some(s=>s.id===slot&&s.date===day))slot=data.sessions.find(s=>s.date===day)?.id||'';choice='';note=currentRecord()?.note||'';}
-async function reloadState(){const fresh=await api('state');if(parentView()&&!fresh.parentView){try{localStorage.removeItem(PARENT_VIEW_KEY)}catch{}try{stateCacheKey=stateKeyFor()}catch{}}data=fresh;dataDay=todayTaipei();saveStateCache(fresh);prepareData();if(typeof regMore!=='undefined')regMore.key=''}
+async function reloadState(){const fresh=await api('state');if(parentView()&&!fresh.parentView){try{parentModeWrite(null)}catch{}try{stateCacheKey=stateKeyFor()}catch{}}data=fresh;dataDay=todayTaipei();saveStateCache(fresh);prepareData();if(typeof regMore!=='undefined')regMore.key=''}
 // 第十三批：畫面開著跨過半夜，或隔天從背景切回來，就重新讀資料
 // 第二十一批：跨日更新失敗（例如沒網路）就記回舊日期，下一次切回畫面或每分鐘檢查時再試
 function checkDayChange(){if(!dataDay||busy||document.hidden||dataDay===todayTaipei()||(data&&typeof regSaving==='function'&&regSaving()))return;const was=dataDay;dataDay=todayTaipei();setStale(true);refresh().catch(e=>{if(dataDay===todayTaipei())dataDay=was;setStale(false);msg('跨日更新資料沒有成功，稍後會自動再試：'+e.message,true)})}
@@ -322,20 +338,22 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='90';
+const TEST_BUILD='91';
+function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
  try{
   const r=await fetch((IS_TEST?'test/':'')+'version.json?t='+Date.now(),{cache:'no-store'});
   const v=String((await r.json()).build||'');
-  if(!v||v===TEST_BUILD)return false;
-  const k='spartans-build-reload-'+v;
+  if(!newerAppBuild(v,TEST_BUILD)||busy||(data&&typeof regSaving==='function'&&regSaving()))return false;
+  const k='spartans-build-reload:'+LIFF_ID+':'+v;
   if(sessionStorage.getItem(k))return false;
   sessionStorage.setItem(k,'1');
-  const u=new URL(location.pathname,location.origin);
-  const route=new URLSearchParams(location.search).get('view');
-  if(route)u.searchParams.set('view',route);
+  const u=new URL(location.pathname,location.origin),q=new URLSearchParams(location.search);
+  for(const name of IS_TEST?['view','public','perf','feeParity']:['view','public']){
+   const value=q.get(name);if(value!==null)u.searchParams.set(name,value);
+  }
   u.searchParams.set('b',v);
   location.replace(u.href);
   return true;
@@ -561,10 +579,13 @@ function openHomeAdmin(target) {
 let adminLoading=null;
 // 第十一批：從宮格或功能按鈕進來只顯示那一個功能；按底部「管理中心」才看總覽
 let adminHub=true;
+// Fee management depends on feeAdmin data, not the unrelated full management roster.
+function directFeeModule(){return !adminHub&&module==='收費管理'&&manageMode()&&realAdmin()&&hasPerm('收費管理')&&admin?.limited!==true}
 function openAdminCenter(target){
  if(target!==undefined&&target!==''){module=target;adminHub=false}else adminHub=true;
  feeStale=true;
  showMemberPage('admin');
+ if(directFeeModule())return Promise.resolve(null);
  if(adminLoading)return adminLoading;
  msg(admin?'管理資料更新中…':'');
  adminLoading=api('admin').then(info=>{admin=info;if(view==='admin'){msg('');render()}return info})
@@ -595,22 +616,31 @@ async function loadPublicHomeDetails() {
   events:events.value?.sessions
  };
 }
-let adminHomeRequest;
+let adminHomeRequest,adminHomeScope;
 function loadAdminHome() {
- if(!adminHomeRequest) {
-  adminHomeRequest=api('admin').then(info=>{
-   const pending={
+ const model=data,scope=roleRequestScope(),light=model?.capabilities?.homeAdminSummaryV1===true;
+ if(!adminHomeRequest||adminHomeScope!==scope) {
+  adminHomeScope=scope;
+  // Keep feeAdmin's existing billing synchronisation; the homepage fee box shares the in-flight read.
+  const source=light?(hasPerm('收費管理')?readFeeOnce('feeAdmin').then(d=>d.homeAdminSummary||api('homeAdminSummary')):api('homeAdminSummary')):api('admin');
+  const req=source.then(info=>{
+   if(data!==model||roleRequestScope()!==scope)throw roleScopeError();
+   const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
+   if(light&&(!info.pending||!Number.isSafeInteger(info.pending.trials)||!Number.isSafeInteger(info.pending.family)||!Number.isSafeInteger(info.course)))throw Error('摘要不完整');
+   const pending=light?{trials:count(info.pending.trials),family:count(info.pending.family)}:{
     trials:(info.trials||[]).filter(item=>item.r?.[9]==='待審核').length,
     family:(info.family||[]).filter(item=>item.status==='待審核').length+b40Pending(info)
    };
-   const b=data.badges=data.badges||{};
-   b.pending=pending.trials+pending.family;b.pendingModule=pending.family?'家庭綁定':'試訓審核';b.course=info.coursePending||0;
+   const course=count(light?info.course:info.coursePending);
+   const b=model.badges=model.badges||{};
+   b.pending=pending.trials+pending.family;b.pendingModule=pending.family?'家庭綁定':'試訓審核';b.course=course;
    setTileBadge('待審核',b.pending);setTileBadge('報名管理',b.course);
-   return {pending,course:info.coursePending||0};
+   return {pending,course};
   }).catch(error=>{
-   adminHomeRequest=null;
+   if(adminHomeRequest===req)adminHomeRequest=null;
    throw error;
   });
+  adminHomeRequest=req;
  }
  return adminHomeRequest;
 }
@@ -1225,6 +1255,12 @@ function realAdmin(d=data){return !!d&&(!!d.superAdmin||(Array.isArray(d.roles)?
 function moduleAllowed(t){return t==='角色與權限'?!!data.superAdmin:t==='系統管理'?realAdmin():['比賽報名','報名管理'].includes(t)?hasPerm('課程報名'):hasPerm(t)}
 function dashboard(){
  const root=div('');
+ if(directFeeModule()){
+  root.append(el('h2',{class:'module-title',text:module}));
+  if(moduleHelp[module])root.append(el('details',{class:'fold module-help-box'},el('summary',{text:'使用說明'}),el('p',{class:'module-help',text:moduleHelp[module]})));
+  root.append(feeAdminPanel());
+  return root;
+ }
  if(!admin){root.append(sec('管理中心',el('p',{class:'muted',role:'status',text:'正在載入管理資料…'})));return root}
  if(admin.limited)return limitedDashboard(root);
  const totals=new Map();
@@ -1946,9 +1982,9 @@ async function switchParentView(on){
  if(data&&typeof regSaving==='function'&&regSaving()){msg('訓練登記處理中，儲存完成後再切換身分。');return;}
  if(!data?.canParentView||previewAs()||on===!!data.parentView)return;
  await run(async()=>{
-  const oldKey=stateCacheKey,oldMode=localStorage.getItem(PARENT_VIEW_KEY);
+  const oldKey=stateCacheKey,oldMode=parentModeRead();
   roleRequestEpoch++;
-  const writeMode=set=>{if(set===null)localStorage.removeItem(PARENT_VIEW_KEY);else localStorage.setItem(PARENT_VIEW_KEY,set)};
+  const writeMode=parentModeWrite;
   writeMode(on?'1':null);
   msg('正在切換…');
   try{stateCacheKey=stateKeyFor();await reloadState()}
