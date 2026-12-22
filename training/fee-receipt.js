@@ -28,6 +28,12 @@ function receiptMemberArea(){
  load();return fold('已繳紀錄｜收款確認單',box);
 }
 function receiptEligibleCharges(charges){return charges.filter(c=>c.status==='未繳'&&Number.isSafeInteger(c.amount)&&c.amount>0)}
+function receiptAckMatches(r,attempt){
+ if(!r||r.id!=='RC-'+attempt.requestId||!['已收款','已作廢'].includes(r.status))return false;
+ if(r.method!==attempt.method||!Number.isSafeInteger(r.total)||r.total!==attempt.total||!Array.isArray(r.items)||r.items.length!==attempt.chargeIds.length)return false;
+ const ids=r.items.map(x=>x?.chargeId);
+ return ids.every(x=>typeof x==='string'&&x)&&new Set(ids).size===ids.length&&ids.every(x=>attempt.chargeIds.includes(x))&&r.items.every(x=>Number.isSafeInteger(x.amount)&&x.amount>0&&attempt.amounts.some(y=>y.id===x.chargeId&&y.amount===x.amount))&&r.items.reduce((n,x)=>n+x.amount,0)===attempt.total;
+}
 function receiptConfirmForm(charges,seed=''){
  const eligible=receiptEligibleCharges(charges);
  if(!eligible.length){msg('目前沒有可確認的款項。');return}
@@ -40,18 +46,22 @@ function receiptConfirmForm(charges,seed=''){
  const chosen=()=>eligible.filter(c=>selected.has(c.id));
  const total=()=>chosen().reduce((t,x)=>t+x.amount,0);
  const submit=btn('確認收款',async()=>{
-  if(pending||!selected.size)return;
+  if(pending||!selected.size||selected.size>40)return;
   const signature=JSON.stringify([method.value,[...selected].sort(),total()]);
-  if(!retry||retry.signature!==signature)retry={signature,requestId:crypto.randomUUID()};
+  if(retry&&retry.signature!==signature){status.textContent='上一筆結果未確認，請保留原勾選與付款方式重試。';return}
+  if(!retry)retry={signature,requestId:crypto.randomUUID(),method:method.value,chargeIds:[...selected],total:total(),amounts:chosen().map(c=>({id:c.id,amount:c.amount}))};
   pending=true;pop.dataset.pending='true';update();status.textContent='正在儲存…';
   try{
-   const r=await api('feeReceiptConfirm',{requestId:retry.requestId,method:method.value,chargeIds:[...selected],total:total()});
-   pop.close();msg(r.status==='已作廢'?'這次送出的確認單已作廢，不會重新登記。':'已確認收款並產生確認單');await reloadAfterFeeWrite();
+   const r=await api('feeReceiptConfirm',{requestId:retry.requestId,method:retry.method,chargeIds:retry.chargeIds,total:retry.total});
+   if(!receiptAckMatches(r,retry))throw Error('尚未收到完整確認單，請保留原勾選重試。');
+   retry=null;pop.close();
+   msg(r.status==='已作廢'?'這次送出的確認單已作廢，不會重新登記。':'已確認收款並產生確認單');
+   try{await reloadAfterFeeWrite()}catch{msg('確認結果已收到，但資料重新載入失敗，請回到收費頁重新整理，不要重複收款。')}
   }catch(e){status.textContent=e.message||'未收到確認，請保留原勾選再重試。'}
   finally{pending=false;pop.dataset.pending='false';update()}
  },'good');
  const inputs=[];
- function update(){sum.textContent='實收合計 '+feeMoney(total());submit.disabled=pending||!selected.size||selected.size>40;method.disabled=pending;inputs.forEach(x=>{x.disabled=pending})}
+ function update(){sum.textContent='實收合計 '+feeMoney(total());submit.disabled=pending||!selected.size||selected.size>40;method.disabled=pending||!!retry;inputs.forEach(x=>{x.disabled=pending||!!retry})}
  const list=eligible.map(c=>{
   const input=el('input',{type:'checkbox'});
   inputs.push(input);input.checked=selected.has(c.id);
@@ -62,6 +72,7 @@ function receiptConfirmForm(charges,seed=''){
  update();
  const pop=receiptDialog('確認收款',content);
  pop.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
+ pop.addEventListener('close',()=>{if(retry){msg('上一筆收款結果仍未核對。請先重新整理費用與確認單，確認後才再收款。');feeReload().catch(()=>{msg('資料尚未更新，請先重新載入再核對是否已收款。')});}} ,{once:true});
 }
 function receiptAdminArea(){
  const list=div('',el('p',{class:'muted',text:'正在載入確認單…'}));
