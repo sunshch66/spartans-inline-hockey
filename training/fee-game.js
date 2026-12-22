@@ -35,20 +35,24 @@ const feeStatusPill=s=>txt(s,'pill fee-pill '+({'已繳':'att','未繳':'leave',
 const feeChargePill=c=>feeStatusPill(feeTbd(c)?'金額待定':c.status);
 const feeToDateInput=d=>String(d||'').replaceAll('/','-');
 function feeInput(label,value='',type='text',attrs={}){const n=el('input',{type,...attrs});n.value=value??'';return {node:el('label',{},label,n),input:n,get:()=>n.value}}
-async function feeReload(){feeData=await api('feeAdmin');render()}
+let feeReadEpoch=0,feeLoadScope='';
+function feeReadScope(){return roleRequestScope()+'|'+feeReadEpoch}
+async function feeReload(){feeReadEpoch++;const scope=feeReadScope(),fresh=await api('feeAdmin');if(scope!==feeReadScope())return;feeData=fresh;render()}
 // 同一登入身分、同一讀取重疊時共用請求，不共用寫入或寫入後的強制更新。
 const feeReads=new Map();
 function readFeeOnce(action){
- const scope=typeof stateCacheKey==='string'?stateCacheKey:'';
- if(!scope)return api(action);
+ const scope=feeReadScope();
+ if(!stateCacheKey)return api(action);
  const key=action+'|'+scope;
  if(feeReads.has(key))return feeReads.get(key);
- const pending=api(action).finally(()=>feeReads.delete(key));
+ const pending=api(action).then(d=>{if(scope!==feeReadScope())throw roleScopeError();return d}).finally(()=>feeReads.delete(key));
  feeReads.set(key,pending);return pending;
 }
 async function reloadAfterFeeWrite(){
+ const scope=roleRequestScope();
  try{await feeReload()}
- catch{
+ catch(e){
+  if(scope!==roleRequestScope()||e.name==='RoleScopeChanged')return;
   feeStale=false;feeFromCache=false;
   feeData={error:'已儲存，但費用清單未更新。請重新載入，不必再次送出。'};
   msg(feeData.error);render();
@@ -57,16 +61,19 @@ async function reloadAfterFeeWrite(){
 // 進入收費／比賽頁：有上次資料先顯示，背景再更新；資料有變才重畫
 let feeStale=false;
 function feeLoad(){
- if(feeLoading)return;
- feeLoading=readFeeOnce('feeAdmin').then(d=>{const changed=JSON.stringify(d)!==JSON.stringify(feeData);feeData=d;return changed})
-  .catch(e=>{if(!feeData||feeData.error){feeData={error:e.message};return true}msg(e.message,true);return false})
-  .then(changed=>{feeLoading=null;const shown=feeShowedUpdating;feeShowedUpdating=false;if((changed||shown)&&((view==='admin'&&['收費管理','課程報名','報名管理'].includes(module))||view==='events'))render()});
+ const scope=feeReadScope();
+ if(feeLoading&&feeLoadScope===scope)return;
+ feeLoadScope=scope;
+ const request=readFeeOnce('feeAdmin').then(d=>{if(scope!==feeReadScope())return false;const changed=JSON.stringify(d)!==JSON.stringify(feeData);feeData=d;return changed})
+  .catch(e=>{if(scope!==feeReadScope()||e.name==='RoleScopeChanged')return false;if(!feeData||feeData.error){feeData={error:e.message};return true}msg(e.message,true);return false})
+  .then(changed=>{if(feeLoading!==request)return;feeLoading=null;const shown=feeShowedUpdating;feeShowedUpdating=false;if(scope===feeReadScope()&&(changed||shown)&&((view==='admin'&&['收費管理','課程報名','報名管理'].includes(module))||view==='events'))render()});
+ feeLoading=request;
 }
 // 第三十二批：比賽、費用資料記在手機（同一天、同一個身分），進頁面先顯示上次內容，背景再更新
 let feeFromCache=false;
-function feeCacheKey(a){return 'spartans-fee:'+a+':'+(typeof stateCacheKey==='string'?stateCacheKey:'')}
+function feeCacheKey(a,key=stateCacheKey){return 'spartans-fee:'+a+':'+key}
 function feeCacheRead(a){try{if(!stateCacheKey)return null;const c=JSON.parse(localStorage.getItem(feeCacheKey(a))||'null');return c&&c.day===todayTaipei()&&Date.now()-c.t<12*3600000?c.data:null}catch{return null}}
-function feeCacheSave(a,d){try{if(stateCacheKey&&d&&typeof d==='object'&&!d.error)localStorage.setItem(feeCacheKey(a),JSON.stringify({t:Date.now(),day:todayTaipei(),data:d}))}catch{}}
+function feeCacheSave(a,d,key=stateCacheKey){try{if(key&&d&&typeof d==='object'&&!d.error)localStorage.setItem(feeCacheKey(a,key),JSON.stringify({t:Date.now(),day:todayTaipei(),data:d}))}catch{}}
 function feeMineHydrate(){if(!feeMemberData){const c=feeCacheRead('feeMine');if(c)feeMemberData=c}return feeMemberData}
 function feeEnter(){
  if(!feeData){const c=feeCacheRead('feeAdmin');if(c){feeData=c;feeFromCache=true}}
@@ -100,12 +107,12 @@ function feeOverviewPage(){
   btn('匯出 Excel',()=>feeExport(),'full'),feeData.receiptV1?(hasReceiptItems?btn('確認收款（可選多筆）',()=>receiptConfirmForm(all),'good'):el('p',{class:'muted receipt-empty',role:'status',text:pending?'目前沒有可確認的款項，請先補上未定金額。':'目前沒有可確認的款項。'})):null,feeData.receiptV1?receiptAdminArea():null);
  const add=formSlot('新增其他費用（可勾多位球員）',feeAddForm);
  const filters=grid(3,...[['未繳','未繳'],['已繳','已繳'],['全部','全部（含作廢）']].map(([k,t])=>el('button',{type:'button',class:feeFilter===k?'selected':'','aria-pressed':String(feeFilter===k),text:t,click:()=>{feeFilter=k;render()}})));
- const who=el('select',{'aria-label':'選擇球員',change:e=>{feePlayer=e.target.value;render()}},el('option',{value:'',text:'全部球員'}),...feeSortedPlayers(true).filter(p=>all.some(c=>c.playerId===p.id)).map(p=>el('option',{value:p.id,text:feePlayerName(p.id)})));
+ const sortedPlayers=feeSortedPlayers(true),withCharges=new Set(all.map(c=>c.playerId)),order=new Map(sortedPlayers.map((p,i)=>[p.id,i+1]));
+ const who=el('select',{'aria-label':'選擇球員',change:e=>{feePlayer=e.target.value;render()}},el('option',{value:'',text:'全部球員'}),...sortedPlayers.filter(p=>withCharges.has(p.id)).map(p=>el('option',{value:p.id,text:feePlayerName(p.id)})));
  who.value=feePlayer;
  const shown=all.filter(c=>(feeFilter==='全部'||c.status===feeFilter)&&(!feePlayer||c.playerId===feePlayer));
  const byPlayer=new Map();shown.forEach(c=>{if(!byPlayer.has(c.playerId))byPlayer.set(c.playerId,[]);byPlayer.get(c.playerId).push(c)});
- const order=feeSortedPlayers(true).map(p=>p.id);
- const cards=[...byPlayer.entries()].sort((a,b)=>(order.indexOf(a[0])+1||999)-(order.indexOf(b[0])+1||999)).map(([pid,list])=>{
+ const cards=[...byPlayer.entries()].sort((a,b)=>(order.get(a[0])||999)-(order.get(b[0])||999)).map(([pid,list])=>{
   list.sort((x,y)=>String(y.period).localeCompare(String(x.period)));
   const open=list.some(c=>c.status==='未繳');
   return div('card fee-player',div('fee-player-head',el('strong',{text:feePlayerName(pid)}),open?feeDueTag(list):null),...list.map(feeChargeRow));
