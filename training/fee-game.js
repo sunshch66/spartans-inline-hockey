@@ -789,6 +789,7 @@ function feeHistoryPlanPanel(){
    say('');
    body.append(...['場地費','訓練費'].map(category=>{
     const {current,pending,revision}=result[category];
+    const quotedRates=result[category].rateOptions||feeData?.rates;
     if(result[category].excluded)return div('card',el('h3',{text:category}),txt('由野馬教練結算，不列個人訓練費。','muted'));
     const venue=category==='場地費';
     const card=div('card',el('h3',{text:category}),
@@ -799,9 +800,9 @@ function feeHistoryPlanPanel(){
      const scopeKey=JSON.stringify([roleScope,id,category]);
      const first=el('select',{'aria-label':category+'首次繳費方式'},...choices.map(v=>el('option',{value:v,text:v})));
      first.value=feeHistoryAttempts.get(scopeKey)?.method||'次繳';
-     const firstAmount=feeInput('自訂金額（留空使用標準）',feeHistoryAttempts.get(scopeKey)?.custom??'','number',{min:'0',step:'1',inputmode:'numeric'});
+     const firstAmount=feeInput('自訂金額（留空使用個別標準）',feeHistoryAttempts.get(scopeKey)?.custom??'','number',{min:'0',step:'1',inputmode:'numeric'});
      const firstQuote=el('p',{class:'muted'});
-     const firstQuoteRefresh=()=>{firstAmount.input.disabled=first.value==='不收';if(firstAmount.input.disabled)firstAmount.input.value='';const v=feeHistoryExpected(category,first.value,firstAmount.get(),feeData?.rates);firstQuote.textContent=v===null?'費率未設定':'本期金額｜'+feeMoney(v);};
+     const firstQuoteRefresh=()=>{firstAmount.input.disabled=first.value==='不收';if(firstAmount.input.disabled)firstAmount.input.value='';const v=feeHistoryExpected(category,first.value,firstAmount.get(),quotedRates);firstQuote.textContent=v===null?'費率未設定':'本期金額｜'+feeMoney(v);};
      first.addEventListener('change',firstQuoteRefresh);firstAmount.node.addEventListener('input',firstQuoteRefresh);firstQuoteRefresh();
      card.append(el('label',{},'本期首次確認',first),firstAmount.node,firstQuote,btn('確認'+category+'繳法',()=>run(async()=>{
       if(n!==seq||who.value!==id||!card.isConnected||roleScope!==roleRequestScope())return;
@@ -809,7 +810,7 @@ function feeHistoryPlanPanel(){
       if(!choices.includes(first.value))throw Error('不支援的繳法。');
       let attempt=feeHistoryAttempts.get(scopeKey);
       if(attempt&&attempt.method!==first.value)throw Error('上一筆結果還未確認，請先用原方案重試或重讀方案。');
-      const raw=firstAmount.get();if(raw!==''&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)>1000000))throw Error('請輸入有效金額');const custom=raw===''?null:Number(raw);const expected=feeHistoryExpected(category,first.value,raw,feeData?.rates);
+      const raw=firstAmount.get();if(raw!==''&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)>1000000))throw Error('請輸入有效金額');const custom=raw===''?null:Number(raw);const expected=feeHistoryExpected(category,first.value,raw,quotedRates);
       if(expected===null)throw Error('標準費率未設定，請先核對金額。');
       if(attempt&&(attempt.amount!==expected||attempt.custom!==custom))throw Error('費率已變，請先核對上一筆結果。');
       if(!attempt){attempt={method:first.value,amount:expected,custom,key:crypto.randomUUID()};feeHistoryAttempts.set(scopeKey,attempt);}
@@ -830,14 +831,14 @@ function feeHistoryPlanPanel(){
     const plans=venue?['次繳','季繳','不收']:['次繳','月繳','大學生月繳','不收'];
     const chosen=el('select',{'aria-label':category+'下期繳費方式'},...plans.map(v=>el('option',{value:v,text:v})));
     chosen.value=pending?.method||current.method;
-    const amount=feeInput('自訂金額（留空使用標準）',pending?.amount??'','number',{min:'0',step:'1',inputmode:'numeric'});
+    const amount=feeInput('自訂金額（留空使用個別標準）',pending?.amount??'','number',{min:'0',step:'1',inputmode:'numeric'});
     const selectedQuote=el('p',{class:'muted'});
-    const selectedQuoteRefresh=()=>{amount.input.disabled=chosen.value==='不收';if(amount.input.disabled)amount.input.value='';const v=feeHistoryExpected(category,chosen.value,amount.get(),feeData?.rates);selectedQuote.textContent=v===null?'金額待核對':'下期預計金額｜'+feeMoney(v);};
+    const selectedQuoteRefresh=()=>{amount.input.disabled=chosen.value==='不收';if(amount.input.disabled)amount.input.value='';const v=feeHistoryExpected(category,chosen.value,amount.get(),quotedRates);selectedQuote.textContent=v===null?'金額待核對':'下期預計金額｜'+feeMoney(v);};
     chosen.addEventListener('change',selectedQuoteRefresh);amount.node.addEventListener('input',selectedQuoteRefresh);selectedQuoteRefresh();
     const change=cancel=>run(async()=>{
       if(n!==seq||who.value!==id||!card.isConnected||roleScope!==roleRequestScope()||parentView()||previewAs()||!hasPerm('收費管理'))return;
       const raw=amount.get();if(!cancel&&raw!==''&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)>1000000))throw Error('請輸入有效金額');
-      const expected=cancel?null:feeHistoryExpected(category,chosen.value,raw,feeData?.rates);
+      const expected=cancel?null:feeHistoryExpected(category,chosen.value,raw,quotedRates);
       if(!cancel&&expected===null)throw Error('金額未核對，請確認標準或自訂費率。');
       const req={playerId:id,category,method:chosen.value,amount:raw===''?null:Number(raw),cancel,expectedRevision:revision};
       const out=await api('feeCycleSchedule',req);const fresh=await load();if(who.value!==id||!body.isConnected||roleScope!==roleRequestScope()||parentView()||previewAs()||!hasPerm('收費管理'))return;
