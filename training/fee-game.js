@@ -80,8 +80,8 @@ function feeEnter(){
  if(feeFromCache||feeStale||!feeData){feeFromCache=false;feeStale=false;if(feeData?.error)feeData=null;feeLoad()}}
 let feeShowedUpdating=false;
 function feeUpdating(){if(!feeLoading)return null;feeShowedUpdating=true;return el('p',{class:'muted board-refresh',role:'status',text:'更新中…'})}
-function feePlayerName(id){const p=feeData?.players.find(x=>x.id===id);return p?(p.number?'#'+p.number+' ':'')+p.name:id}
-function feeSortedPlayers(all=false){const order={'正式球員':0,'合訓球員':1,'一般球員':2,'臨時試訓':3};return (feeData.players||[]).filter(p=>all||p.active).slice().sort((a,b)=>(order[catName(a.category)]??3)-(order[catName(b.category)]??3)||(Number(a.number)||999)-(Number(b.number)||999)||a.name.localeCompare(b.name,'zh-Hant'))}
+function feePlayerName(id){const p=feeData?.players.find(x=>x.id===id);return p?(p.number?'#'+p.number+' ':'')+p.name+(p.externalTeamName?'（'+p.externalTeamName+'）':''):id}
+function feeSortedPlayers(all=false){const order={regular:0,joint:1,free:2,legacy:3,general:4,trial:5};return (feeData.players||[]).filter(p=>all||p.active).slice().sort((a,b)=>(order[rosterKind(a)]??6)-(order[rosterKind(b)]??6)||(Number(a.number)||999)-(Number(b.number)||999)||a.name.localeCompare(b.name,'zh-Hant'))}
 
 // ===== 管理員：收費管理 =====
 function feeAdminPanel(){
@@ -766,7 +766,7 @@ function feeHistoryAckMatches(kind,out,row,intent){
 }
 function feeHistoryPlanPanel(){
  if(!feeData?.feePlanHistoryV1||parentView()||previewAs()||!hasPerm('收費管理'))return null;
- const eligible=feeSortedPlayers().map(p=>[p.id,[p.number?'#'+p.number:'',p.name,p.group].filter(Boolean).join(' ')]);
+ const eligible=feeSortedPlayers().map(p=>[p.id,rosterRowCaption(p)]);
  const roleScope=roleRequestScope();
  if(!eligible.length)return sec('繳費方式',txt('目前沒有可設定的球員','muted'));
  const body=div('fee-cycle-body'),status=el('p',{class:'muted',role:'status',hidden:true});
