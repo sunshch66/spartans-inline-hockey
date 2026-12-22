@@ -189,7 +189,12 @@ body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-templa
 .history58-meta{margin:0 0 8px;color:var(--overview-muted,#aabbaf)}
 .history58-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
 .history58-actions button{min-height:44px}
-</style><link rel="stylesheet" href="home-overview.css?v=43"><link rel="stylesheet" href="fee-game.css?v=71-period"><link rel="stylesheet" href="reg31.css?v=87-roster-state"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="family-quick.js?v=20261221-67"></script><script src="session-coach.js?v=20261221-67"></script><script src="training-registration.js?v=87-roster-state"></script><script src="training-roster.js?v=20261221-73"></script><script src="fee-period-display.js?v=71-period"></script><script src="fee-game.js?v=84-settlement"></script><script defer src="fee-receipt.js?v=77-collector"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=83-scoped"></script><script src="role-perm.js?v=4"></script><script>
+</style><link rel="stylesheet" href="home-overview.css?v=43"><link rel="stylesheet" href="fee-game.css?v=71-period"><link rel="stylesheet" href="reg31.css?v=87-roster-state"><style>
+.add-body>.admin-form-tools{display:flex;justify-content:flex-end;margin-block:0 4px}
+.add-body>.admin-form-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
+.attendance-list-fold{margin-block:6px}
+.attendance-list-fold summary{cursor:pointer}
+</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=19"></script><script src="family-quick.js?v=20261221-67"></script><script src="session-coach.js?v=20261221-67"></script><script src="training-registration.js?v=87-roster-state"></script><script src="training-roster.js?v=88-admin-nav"></script><script src="fee-period-display.js?v=71-period"></script><script src="fee-game.js?v=84-settlement"></script><script defer src="fee-receipt.js?v=77-collector"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=83-scoped"></script><script src="role-perm.js?v=4"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -289,7 +294,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='87';
+const TEST_BUILD='88';
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
 async function checkNewBuild(){
@@ -462,8 +467,11 @@ function memberTabs(){
  T.register.active=view===registerRoute(kind)||['register','roster','attendance-admin','train-admin'].includes(view);
  T.announce.active=view==='announcements';
  T.events.active=view==='events';
- T.service.active=!T.register.active&&['public','handbook','bind','family','card','fees','courses','games','coach','trial','admin'].includes(view);
- return ['home','announce','register','events','service'].map(k=>T[k]);
+ const navAdmin=data.superAdmin===true||(Array.isArray(data.roles)&&data.roles.some(role=>role==='管理員'||role==='總管理員'));
+ const useHub=navAdmin&&manageMode()&&!parentView()&&!previewAs();
+ T.hub.active=useHub&&['admin','attendance-admin','train-admin'].includes(view);
+ T.service.active=!(useHub?T.hub.active:T.register.active)&&['public','handbook','bind','family','card','fees','courses','games','coach','trial','admin'].includes(view);
+ return ['home','announce',useHub?'hub':'register','events','service'].map(k=>T[k]);
 }
 // 底部「訓練登記」這一格要開哪一頁：有小孩就登記；一般球員看課程；沒有小孩的管理員看點名、教練工作人員看出席名單；訪客預約試訓
 function registerRoute(kind){
@@ -1101,21 +1109,30 @@ function formSlot(addLabel,buildNew,{headerOnly=false}={}){
  const toggle=el('button',{type:'button',class:'add-toggle full',text:'＋ '+addLabel,'aria-expanded':'false'});
  const body=div('add-body');
  let mode='',backY=null;
- const arrow=collapseArrow(()=>close());
+ const resume=btn('展開表單（保留未儲存內容）',()=>add(),'full',false);
+ resume.hidden=true;
+ const arrow=collapseArrow(()=>{
+  if(!body.isConnected||body.hidden)return;
+  body.hidden=true;resume.hidden=false;toggle.hidden=true;toggle.setAttribute('aria-expanded','false');scrollBack(backY);
+ });
+ arrow.setAttribute('aria-label','收合表單，保留未儲存內容');
+ arrow.title='收合表單';
  const set=(node,next)=>{
   mode=next;
-  body.replaceChildren(...(node?[arrow,node]:[]));
+  body.replaceChildren(...(node?[div('admin-form-tools',arrow),node]:[]));
+  resume.hidden=true;
   body.hidden=!node;
   toggle.hidden=headerOnly||!!node;
   toggle.setAttribute('aria-expanded',String(!!node));
  };
  const open=(node,next)=>{backY=window.scrollY;set(node,next);if(next==='edit')scrollToEditTop(body);else scrollToTopOf(body)};
  const close=()=>{const y=backY;backY=null;set(null,'');if(body.isConnected)scrollBack(y)};
- const add=()=>{if(body.hidden)open(buildNew(),'new');else scrollToTopOf(body)};
+ const add=()=>{if(body.hidden&&mode){body.hidden=false;resume.hidden=true;toggle.setAttribute('aria-expanded','true');scrollToTopOf(body)}
+  else if(body.hidden)open(buildNew(),'new');else scrollToTopOf(body)};
  toggle.addEventListener('click',add);
  set(null,'');
  return {
-  node:div('add-block',toggle,body),add,
+  node:div('add-block',toggle,resume,body),add,
   edit(node){open(node,'edit')},
   // 第二十二批：同一個表單位置換內容（例如先選類型再填），不改收合後要回去的位置
   swap(node){set(node,mode||'new');scrollToTopOf(body)},

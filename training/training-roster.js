@@ -193,6 +193,7 @@ const attendanceChoices=['實到','遲到','請假','缺席'];
 
 // 第三十九批：只有管理員能確認本場點名；教練存了就是「待管理員確認」。管理員 7 天內可以補確認，前幾天的場次另外載入
 let attendanceRecent=null;
+const attendanceFoldStates=new Map();
 function attendancePastSessions(){
  if(!data.admin)return [];
  if(attendanceRecent?.model!==data){
@@ -351,8 +352,14 @@ function staffAttendance(manage=false){
   }
   updateProgress();
   drawPlayers();
+  const foldKey=(typeof stateCacheKey==='string'?stateCacheKey:'')+'|'+(manage?'admin':'coach')+'|'+session.id;
+  const rosterBody=manage&&records.length?el('details',{class:'attendance-list-fold'},el('summary',{text:'球員點名名單（'+records.length+' 人）'}),list):list;
+  if(rosterBody!==list){
+   rosterBody.open=attendanceFoldStates.get(foldKey)!==false;
+   rosterBody.addEventListener('toggle',()=>{if(rosterBody.isConnected)attendanceFoldStates.set(foldKey,rosterBody.open)});
+  }
   content.replaceChildren(sec('出缺狀況',txt(session.date+' '+session.slot),progress,summary,
-   hasStarted&&records.length?div('checkin-tools',pendingToggle,fillAll):null,fillHelp,search,list,
+   hasStarted&&records.length?div('checkin-tools',pendingToggle,fillAll):null,fillHelp,search,rosterBody,
    canEdit&&(draftAllowed||finalized&&confirmAllowed)&&(!reviewOnly||finalized)?save:null,confirm));
  }
  selected.node.addEventListener('change',load);
