@@ -108,7 +108,7 @@ function feeOverviewPage(){
  const add=formSlot('新增其他費用（可勾多位球員）',feeAddForm);
  const filters=grid(3,...[['未繳','未繳'],['已繳','已繳'],['全部','全部（含作廢）']].map(([k,t])=>el('button',{type:'button',class:feeFilter===k?'selected':'','aria-pressed':String(feeFilter===k),text:t,click:()=>{feeFilter=k;render()}})));
  const sortedPlayers=feeSortedPlayers(true),withCharges=new Set(all.map(c=>c.playerId)),order=new Map(sortedPlayers.map((p,i)=>[p.id,i+1]));
- const who=el('select',{'aria-label':'選擇球員',change:e=>{feePlayer=e.target.value;render()}},el('option',{value:'',text:'全部球員'}),...sortedPlayers.filter(p=>withCharges.has(p.id)).map(p=>el('option',{value:p.id,text:feePlayerName(p.id)})));
+ const who=el('select',{'aria-label':'選擇球員',change:e=>{feePlayer=e.target.value;render()}},el('option',{value:'',text:'全部球員'}),...sortedPlayers.filter(p=>p.active||withCharges.has(p.id)).map(p=>el('option',{value:p.id,text:feePlayerName(p.id)})));
  who.value=feePlayer;
  const shown=all.filter(c=>(feeFilter==='全部'||c.status===feeFilter)&&(!feePlayer||c.playerId===feePlayer));
  const byPlayer=new Map();shown.forEach(c=>{if(!byPlayer.has(c.playerId))byPlayer.set(c.playerId,[]);byPlayer.get(c.playerId).push(c)});
@@ -117,7 +117,7 @@ function feeOverviewPage(){
   const open=list.some(c=>c.status==='未繳');
   return div('card fee-player',div('fee-player-head',el('strong',{text:feePlayerName(pid)}),open?feeDueTag(list):null,feeData.receiptV1?btn('收款',()=>prepayForm(pid)):null),...list.map(feeChargeRow));
  });
- return div('',summary,add.node,sec('費用明細',filters,el('label',{},'球員',who),...(cards.length?cards:[txt(feeFilter==='未繳'?'目前沒有未繳的費用':'沒有符合的費用','muted')])));
+ return div('',summary,add.node,sec('費用明細',filters,el('label',{},'球員',who),...(cards.length?cards:[txt(feePlayer&&!withCharges.has(feePlayer)?'這位球員目前沒有費用紀錄':feeFilter==='未繳'?'目前沒有未繳的費用':'沒有符合的費用','muted')])));
 }
 function feeChargeRow(c){
  const meta=[c.category,'費用歸屬：'+feeServiceLabel(c.period),c.status==='已繳'?'收款日：'+feeReceiptDateLabel(c.paidAt)+(c.method?'（'+c.method+'）':''):'',c.reminded?'已提醒':'',c.note].filter(Boolean).join('｜');
