@@ -40,12 +40,15 @@ function feeReadScope(){return roleRequestScope()+'|'+feeReadEpoch}
 async function feeReload(){feeReadEpoch++;const scope=feeReadScope(),fresh=await api('feeAdmin');if(scope!==feeReadScope())return;feeData=fresh;render()}
 // 同一登入身分、同一讀取重疊時共用請求，不共用寫入或寫入後的強制更新。
 const feeReads=new Map();
+// 第四十八批：「我的費用」1 分鐘內讀過就直接用剛讀到的（回首頁不再每次重讀）；寫入後的更新照舊直接讀
+let feeMineAt=0,feeMineAtScope='';
 function readFeeOnce(action){
  const scope=feeReadScope();
  if(!stateCacheKey)return api(action);
+ if(action==='feeMine'&&feeMemberData&&feeMineAtScope===scope&&Date.now()-feeMineAt<60000)return Promise.resolve(feeMemberData);
  const key=action+'|'+scope;
  if(feeReads.has(key))return feeReads.get(key);
- const pending=api(action).then(d=>{if(scope!==feeReadScope())throw roleScopeError();return d}).finally(()=>feeReads.delete(key));
+ const pending=api(action).then(d=>{if(scope!==feeReadScope())throw roleScopeError();if(action==='feeMine'){feeMineAt=Date.now();feeMineAtScope=scope}return d}).finally(()=>feeReads.delete(key));
  feeReads.set(key,pending);return pending;
 }
 async function reloadAfterFeeWrite(){
@@ -448,7 +451,7 @@ function feeMineBody(d){
  const out=[el('h2',{text:'我的費用'})];
  const coachCounts=feeExternalTrainingCounts(d);
  if(d.receiptV1)out.push(receiptAckPrompt(),receiptMemberArea());
- if(!d.charges.length&&!coachCounts.size){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
+ if(!d.charges.length&&!coachCounts.size){out.push(emptyState('🧾','目前沒有費用紀錄'));if(todayTaipei()<'2027/01/01')out.push(txt('2027/1/1 起開始記帳。','muted'));return out}
  d.players.forEach(p=>{
   const list=d.charges.filter(c=>c.playerId===p.id);const count=coachCounts.get(p.id);if(!list.length&&count===undefined)return;
   const coachNotice=count===undefined?null:el('p',{class:'hint',text:'訓練費由野馬教練結算。'+(count?'待結算 '+count+' 次。':'目前沒有待結算堂次。')});
