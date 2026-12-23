@@ -71,8 +71,8 @@ function roleCard(r){
   r.updated?el('small',{class:'muted',text:'最後修改：'+String(r.updated).slice(0,16)+(r.by?'　'+r.by:'')}):null,
   save,
   div('role-actions',
-   r.role==='管理員'?null:btn('比照管理員',()=>run(async()=>{if(!confirm('「'+r.role+'」改成和管理員相同的功能？'))return;roleInfo=await api('roleCopyAdmin',{role:r.role});msg('「'+r.role+'」已比照管理員');render()})),
-   btn('恢復原設定',()=>run(async()=>{if(!confirm('「'+r.role+'」恢復成原設定？'))return;roleInfo=await api('roleReset',{role:r.role});msg('「'+r.role+'」已恢復原設定');render()}),'',!changed)));
+   r.role==='管理員'?null:btn('比照管理員',()=>run(async()=>{if(!await askConfirm('「'+r.role+'」改成和管理員相同的功能？'))return;roleInfo=await api('roleCopyAdmin',{role:r.role});msg('「'+r.role+'」已比照管理員');render()})),
+   btn('恢復原設定',()=>run(async()=>{if(!await askConfirm('「'+r.role+'」恢復成原設定？'))return;roleInfo=await api('roleReset',{role:r.role});msg('「'+r.role+'」已恢復原設定');render()}),'',!changed)));
 }
 function roleFuncSection(){
  const funcs=roleInfo.funcs||[];

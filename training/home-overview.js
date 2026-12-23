@@ -117,10 +117,10 @@ function homeImportantCard(announcements,openAnnouncement){
   el('p',{class:'news-body',text:x.body||''}),
   x.body&&x.body.length>80?btn('看全文',()=>openAnnouncement(x)):null);
 }
-// 近期賽事：訓練場次裡的比賽＋課程報名裡的比賽，依日期排
+// 近期賽事：只列報名管理裡的比賽（第四十四批：比賽跟訓練場次分開）
 function homeUpcomingEvents(sessions,courses){
  const t=new Date(Date.now()+8*3600000).toISOString().slice(0,10).replaceAll('-','/');
- const a=(sessions||[]).filter(s=>s.status!=='取消').map(s=>({title:s.title||s.type||'比賽',date:s.date,when:s.time||s.slot,location:s.location}));
+ const a=[];
  const b=(courses||[]).filter(c=>c.type==='比賽'&&(!c.date||c.date>=t)).map(c=>({title:c.name,date:c.date,when:c.signup?'報名中':'',location:c.location}));
  return [...a,...b].sort((x,y)=>String(x.date).localeCompare(String(y.date)));
 }
