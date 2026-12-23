@@ -183,3 +183,9 @@ main .grid>button{height:100%}
 .prepay-step button{min-width:44px;min-height:44px;font-size:1.2rem;margin:0}
 .prepay-count{min-width:4.5em;text-align:center;font-size:1.1rem}
 .receipt-ack-prompt:empty{display:none}
+/* 第四十九批：比賽隊伍 */
+.game-group-list .b49-team{margin:6px 0;display:flex;flex-direction:column;gap:2px}
+.b49-team-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.b49-team-head .course-type{margin:0}
+.b49-lead{margin-top:6px}
+.b49-lead-note{display:block;margin-top:10px}
