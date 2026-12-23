@@ -72,7 +72,7 @@ function weekBody(d){
  if(!d.matches.length)out.push(el('p',{class:'muted',text:'目前沒有已公布的'+(d.general?'課程或比賽':'比賽')+'。'}));
  d.matches.forEach(m=>{
   const due=m.open?'報名截止 '+(m.deadline?boardDate(m.deadline):'未定'):m.deadline?'已截止報名':'';
-  out.push(div('home-line',div('',el('strong',{text:m.name}),el('p',{text:[boardDate(m.date),m.location].filter(Boolean).join('　')}),due?el('p',{class:m.open?'':'muted',text:due}):null)));
+  out.push(div('home-line',div('',el('strong',{},txt(m.type&&m.type!=='比賽'?'課程':'比賽','course-type'),' '+m.name),el('p',{text:[boardDate(m.date),m.location].filter(Boolean).join('　')}),due?el('p',{class:m.open?'':'muted',text:due}):null)));
  });
  return out;
 }

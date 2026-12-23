@@ -88,7 +88,7 @@ function familyQuickOpen(kind,item=null){
    if(important)payload.important=important.checked;
    if(kind==='tournament'){payload.revision=result.revision||'';payload.open=open.filter(x=>x.box.checked).map(x=>x.type);}
    if(kind==='training'&&!f.time.valid()){status.textContent='結束時間要晚於開始時間。';return}
-   if(kind==='announcement'&&!window.confirm(id?'確定儲存公告修改？':'確定在官方網站發布這則公告？'))return;
+   if(kind==='announcement'&&!await askConfirm(id?'確定儲存公告修改？':'確定在官方網站發布這則公告？'))return;
    saving=true;save.disabled=true;close.disabled=true;status.textContent='儲存中…';
    try{
     const stored=await api('familyQuickSave',payload);

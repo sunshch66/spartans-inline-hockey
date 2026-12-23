@@ -440,7 +440,7 @@ function registrationWithdrawButton(s){
    const check=await api('withdrawTrainingRsvpCheck',target);
    if(!check?.eligible||typeof check.revision!=='string'||!check.revision)throw Error('無法撤回');
    if(data!==model||pid!==player||s.id!==regCurrent()?.id||view!=='register')return;
-   if(!window.confirm('將 '+child.name+' 在 '+s.date+' '+s.slot+' 的登記改回尚未登記？'))return;
+   if(!await askConfirm('將 '+child.name+' 在 '+s.date+' '+s.slot+' 的登記改回尚未登記？'))return;
    submitting=true;
    const result=await api('withdrawTrainingRsvp',{...target,confirm:true,expectedRevision:check.revision});
    if(result?.withdrawn!==true||result.status!=='尚未登記'||result.sessionId!==s.id||result.playerId!==pid)throw Error('未取得確認');
