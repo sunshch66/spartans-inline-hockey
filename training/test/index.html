@@ -421,7 +421,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='110';
+const TEST_BUILD='111';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -830,7 +830,7 @@ function applyManagementContentFolds(app){
 }
 
 function rc91QaPerfPanel(){if(!qaPerfEnabled)return;qaPerfFirstRender();let el=document.getElementById('rc91-perf');if(!el){el=document.createElement('details');el.id='rc91-perf';el.style.cssText='position:fixed;z-index:9999;right:3px;bottom:70px;background:white;color:#24432d;padding:6px;border:1px solid #aaa;max-width:85vw;font-size:11px';document.body.append(el)}const sync=()=>{const opened=el.open;el.replaceChildren();const sum=document.createElement('summary');sum.textContent='隔離效能：'+qaPerfSamples.length+' 筆';el.append(sum);const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;max-height:220px;overflow:auto';pre.textContent='首次畫面 '+qaPerfFirst+' ms\n'+JSON.stringify(qaPerfStats(qaPerfSamples),null,1);el.append(pre);el.open=opened;};sync();if(!el.dataset.timer){el.dataset.timer='1';setInterval(sync,1200);}}
-function render(){rc91QaPerfPanel();headerAddReady=null;updateHomeButton(view==='home');document.body.classList.toggle('home-page',view==='home');nav();const a=$('app');if(typeof captureRegistrationRosterOpen==='function')captureRegistrationRosterOpen(a);a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home'){a.append(homePage(true))}else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&generalOnlyBound()&&!data.coach&&!data.staff&&!data.admin)a.append(courseRosterPage());else if(view==='roster'&&(data.bound.length||data.coach||data.staff))a.append(roster());else if(view==='games'&&(data.admin||data.coach||data.staff))a.append(gamesBoardPage());else if(view==='week'&&(data.admin||data.coach||data.staff||data.bound.length))a.append(weekPage());else if(view==='training-history-preview')a.append(historyPreviewPage());else if(view==='train-admin'&&manageMode())a.append(trainAdminPage());else if(view==='attendance-admin'&&(data.admin||hasPerm('點名管理')&&isManager()))a.append(staffAttendance(true));else if(view==='coach'&&(data.capabilities?.assignedAttendanceV1?(data.myCheckInSessions||[]).length>0:data.coach))a.append(coach());else if(view==='admin'&&isManager())a.append(dashboard());else if(view==='family'||view==='bind')a.append(bindPage());else if(view==='card')a.append(cardPage());else if(view==='fees')a.append(feesPage());else if(view==='courses')a.append(coursesPage());else if(view==='trial')a.append(trialPage());else if(view==='handbook')a.append(handbookPage());else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage());syncHeaderQuickAdd();applyManagementContentFolds(a)}
+function render(){rc91QaPerfPanel();headerAddReady=null;updateHomeButton(view==='home');document.body.classList.toggle('home-page',view==='home');nav();const a=$('app');if(typeof captureRegistrationRosterOpen==='function')captureRegistrationRosterOpen(a);a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home'){a.append(homePage(true))}else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&generalOnlyBound()&&!data.coach&&!data.staff&&!data.admin)a.append(courseRosterPage());else if(view==='roster'&&(data.bound.length||data.coach||data.staff))a.append(roster());else if(view==='games'&&(data.admin||data.coach||data.staff))a.append(gamesBoardPage());else if(view==='week'&&(data.admin||data.coach||data.staff||data.bound.length))a.append(weekPage());else if(view==='training-history-preview')a.append(historyPreviewPage());else if(view==='train-admin'&&manageMode())a.append(trainAdminPage());else if(view==='attendance-admin'&&(data.admin||hasPerm('點名管理')&&isManager()))a.append(staffAttendance(true));else if(view==='coach'&&(data.capabilities?.assignedAttendanceV1?(data.myCheckInSessions||[]).length>0:data.coach))a.append(coach());else if(view==='admin'&&isManager())a.append(dashboard());else if(view==='family'||view==='bind')a.append(bindPage());else if(view==='card')a.append(cardPage());else if(view==='fees')a.append(feesPage());else if(view==='courses')a.append(coursesPage());else if(view==='trial')a.append(trialPage());else if(view==='handbook')a.append(handbookAllowed()?handbookPage():sec('球隊手冊',el('p',{class:'muted',text:'球隊手冊只開放斯巴達本隊的球員和家長。'})));else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage());syncHeaderQuickAdd();applyManagementContentFolds(a)}
 const stateDot={出席:'attendance-yes',請假:'attendance-leave',尚未登記:'attendance-pending'};
 function dotFor(status){return el('span',{class:'date-dot '+(stateDot[status||'尚未登記']||'attendance-na'),'aria-hidden':'true'})}
 function statePill(status,label=status||'尚未登記'){
@@ -1058,6 +1058,8 @@ function serviceRow(icon,label,note,run,href){
 // 球隊服務：只放要辦的事
 // 第二十五批：球員卡、公告、賽事行程已經在首頁和底部，這裡不再重複；各身分的管理功能放最上面
 // 第四十四批：綁定的球員都是臨時試訓
+// 第五十批：球隊手冊只給斯巴達本隊（綁了正式球員的本人或家長）；管理員、教練、領隊、球隊管理照常可看
+const handbookAllowed=()=>!!(data&&(data.admin||data.coach||data.staff||(data.bound||[]).some(p=>rosterKind(p)==='regular')));
 const trialOnlyBound=()=>!!(data&&data.bound&&data.bound.length&&data.bound.every(p=>catName(p.category)==='臨時試訓'));
 function servicePage(){
  const bound=data.bound.length>0,visitor=!bound&&!data.admin&&!data.coach&&!data.staff,trial=trialOnlyBound();
@@ -1077,7 +1079,7 @@ function servicePage(){
  if(visitor&&!data.finance)rows.push(serviceRow('🏒','預約試訓','填試訓申請、看申請進度',()=>showMemberPage('trial')));
  if(!bound&&!manageMode())rows.push(serviceRow('🔗','隊員綁定','球員本人或家長綁定後才能登記訓練',()=>showMemberPage('bind')));
  else if(bound&&!manageMode())rows.push(serviceRow('🔗','隊員綁定','再綁定一位球員、看申請進度',()=>showMemberPage('bind')));
- rows.push(serviceRow('📘','球隊手冊','隊規與收費規定',()=>showMemberPage('handbook')));
+ if(handbookAllowed())rows.push(serviceRow('📘','球隊手冊','隊規與收費規定',()=>showMemberPage('handbook')));
  rows.push(serviceRow('🌐','球隊官網','球隊介紹、賽事成果',null,TEAM_SITE));
  rows.push(serviceRow('💬','聯絡管理員','開啟球隊官方 LINE',null,OA_CHAT));
  return sec('球隊服務',div('service-rows',...rows));
