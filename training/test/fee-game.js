@@ -104,7 +104,7 @@ function feeOverviewPage(){
  const summary=sec('收費總覽',div('stat-row',box(feeMoney(total),'未繳金額'),box(String(unpaid.length),'未繳筆數'),box(feeMoney(feeSum(paidMonth)),'本月實收')),
   pending?el('p',{class:'hint',text:pending+' 筆報名費金額還沒定：到「報名管理」把組別報名費填好，會自動補上；或在下方那筆填好收到的金額直接勾已付。'}):null,
   el('p',{class:'muted',text:'家長在 App「我的費用」就看得到每筆費用，不另外用 LINE 推播。'}),
-  btn('匯出 Excel',()=>feeExport(),'full'),feeData.receiptV1?(hasReceiptItems?btn('確認收款（可選多筆）',()=>receiptConfirmForm(all),'good'):el('p',{class:'muted receipt-empty',role:'status',text:pending?'目前沒有可確認的款項，請先補上未定金額。':'目前沒有可確認的款項。'})):null,feeData.receiptV1?receiptAdminArea():null);
+  btn('匯出 Excel',()=>feeExport(),'full'),feeData.receiptV1?btn('收款（月繳、季繳可先收下一期）',()=>prepayForm(feePlayer),'good full'):null,feeData.receiptV1?(hasReceiptItems?btn('確認收款（可選多筆）',()=>receiptConfirmForm(all),'good'):el('p',{class:'muted receipt-empty',role:'status',text:pending?'目前沒有可確認的款項，請先補上未定金額。':'目前沒有可確認的款項。'})):null,feeData.receiptV1?receiptAdminArea():null);
  const add=formSlot('新增其他費用（可勾多位球員）',feeAddForm);
  const filters=grid(3,...[['未繳','未繳'],['已繳','已繳'],['全部','全部（含作廢）']].map(([k,t])=>el('button',{type:'button',class:feeFilter===k?'selected':'','aria-pressed':String(feeFilter===k),text:t,click:()=>{feeFilter=k;render()}})));
  const sortedPlayers=feeSortedPlayers(true),withCharges=new Set(all.map(c=>c.playerId)),order=new Map(sortedPlayers.map((p,i)=>[p.id,i+1]));
@@ -115,7 +115,7 @@ function feeOverviewPage(){
  const cards=[...byPlayer.entries()].sort((a,b)=>(order.get(a[0])||999)-(order.get(b[0])||999)).map(([pid,list])=>{
   list.sort((x,y)=>String(y.period).localeCompare(String(x.period)));
   const open=list.some(c=>c.status==='未繳');
-  return div('card fee-player',div('fee-player-head',el('strong',{text:feePlayerName(pid)}),open?feeDueTag(list):null),...list.map(feeChargeRow));
+  return div('card fee-player',div('fee-player-head',el('strong',{text:feePlayerName(pid)}),open?feeDueTag(list):null,feeData.receiptV1?btn('收款',()=>prepayForm(pid)):null),...list.map(feeChargeRow));
  });
  return div('',summary,add.node,sec('費用明細',filters,el('label',{},'球員',who),...(cards.length?cards:[txt(feeFilter==='未繳'?'目前沒有未繳的費用':'沒有符合的費用','muted')])));
 }
@@ -447,7 +447,7 @@ function feeExternalTrainingCounts(d){
 function feeMineBody(d){
  const out=[el('h2',{text:'我的費用'})];
  const coachCounts=feeExternalTrainingCounts(d);
- if(d.receiptV1)out.push(receiptMemberArea());
+ if(d.receiptV1)out.push(receiptAckPrompt(),receiptMemberArea());
  if(!d.charges.length&&!coachCounts.size){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
  d.players.forEach(p=>{
   const list=d.charges.filter(c=>c.playerId===p.id);const count=coachCounts.get(p.id);if(!list.length&&count===undefined)return;

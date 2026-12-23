@@ -177,3 +177,9 @@ main .grid>button{height:100%}
 
 .fee-period-group h4{margin:1rem 0 .35rem;font-size:.95rem;font-weight:700}
 .fee-period-group .fee-item small{display:block;white-space:normal}
+/* 第四十五批：收款（預收） */
+.prepay-cat{display:grid;gap:6px;margin:0}
+.prepay-step{display:flex;align-items:center;gap:12px}
+.prepay-step button{min-width:44px;min-height:44px;font-size:1.2rem;margin:0}
+.prepay-count{min-width:4.5em;text-align:center;font-size:1.1rem}
+.receipt-ack-prompt:empty{display:none}
