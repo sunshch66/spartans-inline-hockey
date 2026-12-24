@@ -462,7 +462,9 @@ function regSlideCard(s,showNames,isCur,staff=null){
   el('strong',{class:'r36-slot'+regSlotTone(s.slot),text:s.slot||'訓練'}),
   itemControl)];
  if(s.status==='取消'){parts.push(stopSessionCard(s));return div('r36-card is-stopped'+(isCur?' is-current':''),...parts)}
- if(s.time)parts.push(registrationIconLine('🕒',s.time,'training-time'));
+ // 第五十八批：上課教練顯示在時間那一行右邊，沒填不顯示
+ const coachTag=typeof sessionCoachLabel58==='function'?sessionCoachLabel58(s):'';
+ if(s.time||coachTag)parts.push(div('r58-time-row',s.time?registrationIconLine('🕒',s.time,'training-time'):el('span'),coachTag?el('span',{class:'r58-coach',text:coachTag}):null));
  if(s.location)parts.push(registrationIconLine('📍',s.location,'training-location'));
  if(note)parts.push(el('div',{class:'training-note training-icon-line r36-note'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),el('span',{text:note})));
  const kids=staff?staff.kids:showNames?data.bound:data.bound.filter(k=>k.id===player);
