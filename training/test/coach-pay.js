@@ -82,25 +82,60 @@ function cpSettings(d){
   div('cp-set-add',newName,add),
   btn('儲存設定',save,'primary full'));
 }
-// 第五十八批：上課教練（管理員填，一堂一位；4＋1：常用 4 個＋自訂）
-const SESSION_COACH_DEFAULTS=['郭政佑','吳柏瑋'];
+// 第五十八批：上課教練（管理員填，一堂一位）
+// 跟原本「教練（單場代理）」合成這一欄：選單＝教練＋單場代理＋寫過的名字＋自訂；
+// 選到的人如果是可以點名的帳號，同時設成這堂的點名代理；鐘點費照這欄算
+const SC_PROXY_TAG='（單場代理）';
 function sessionCoachChoices58(){
  return (typeof data!=='undefined'&&data&&data.sessionCoachChoices)||(typeof admin!=='undefined'&&admin&&admin.sessionCoachChoices)||null;
 }
 function sessionCoachCan58(){return !!sessionCoachChoices58()}
 function sessionCoachField58(value){
- const c=sessionCoachChoices58()||{fixed:SESSION_COACH_DEFAULTS,used:[]};
- const f=choiceWithOther('上課教練',topChoices([...new Set([...SESSION_COACH_DEFAULTS,...(c.fixed||[])])],c.used||[]),value||'',12);
- const sel=f.node.querySelector('select');
- sel.prepend(el('option',{value:'',text:'不填'}));
- if(!value)sel.value='';
- return f;
+ const c=sessionCoachChoices58()||{fixed:[],proxies:[],used:[]};
+ const fixed=[...new Set(c.fixed||[])],proxies=[...new Set(c.proxies||[])].filter(n=>!fixed.includes(n));
+ const known=new Set([...fixed,...proxies]);
+ // 自己寫過的名字（伺服器記的次數＋這支手機記的），常用的排前面，最多 3 個
+ const count=new Map();(c.used||[]).forEach(n=>{if(n&&!known.has(n))count.set(n,(count.get(n)||0)+1)});
+ Object.entries(choiceMemory('上課教練')).forEach(([n,k])=>{if(n&&!known.has(n)&&[...n].length<=12)count.set(n,(count.get(n)||0)+(Number(k)||0)+0.5)});
+ const custom=[...count].sort((x,y)=>y[1]-x[1]).map(x=>x[0]).slice(0,3);
+ const select=el('select',{},el('option',{value:'',text:'不填'}),
+  ...fixed.map(n=>el('option',{value:n,text:n})),
+  ...proxies.map(n=>el('option',{value:n,text:n+SC_PROXY_TAG})),
+  ...custom.map(n=>el('option',{value:n,text:n})),
+  el('option',{value:'__other',text:CHOICE_CUSTOM}));
+ const other=el('input',{type:'text',placeholder:'輸入教練姓名',maxlength:'12',hidden:''});
+ const all=new Set([...known,...custom]);
+ if(value&&!all.has(value)){select.value='__other';other.value=value;other.hidden=false}else select.value=value||'';
+ select.addEventListener('change',()=>{other.hidden=select.value!=='__other';if(!other.hidden)other.focus()});
+ let kept='';
+ return {node:el('label',{},'上課教練',select,other),get:()=>{
+  if(select.value!=='__other')return select.value;
+  const v=other.value.trim();if(v&&v!==kept){choiceRemember('上課教練',v);kept=v}return v}};
 }
-function sessionCoachLabel58(s){return s&&s.coach&&s.status!=='取消'?'教練：'+s.coach:''}
+function sessionCoachLabel58(s){
+ if(!s||s.status==='取消')return '';
+ const c=s.coaching||{},clean=v=>typeof v==='string'?v.trim().slice(0,12):'';
+ const n=clean(s.coach)||clean(c.actualName)||clean(c.plannedName);
+ return n?'教練：'+n:'';
+}
+// 選到的人如果在原本的點名代理名單裡，就同時設成這堂的點名代理；選別人或不填就取消原本的代理
+async function sessionCoachDotSync58(sessionId,coach){
+ if(!sessionId||typeof coachAdminAllowed!=='function'||!coachAdminAllowed())return;
+ const snap=await api('sessionCoachGet',{sessionId});
+ if(typeof validCoachSnapshot!=='function'||!validCoachSnapshot(snap,sessionId))throw Error('點名代理資料讀不到');
+ const clean=l=>String(l||'').replace(/\s*[（(]單場代理[）)]\s*$/,'').trim();
+ const hit=coach?snap.options.find(o=>clean(o.label)===coach):null;
+ const target=hit?hit.id:'';
+ if(target===snap.selectedId)return;
+ await api('sessionCoachSet',{sessionId,field:snap.editable,coachId:target,expectedRevision:snap.revision});
+}
 async function sessionCoachSave58(target,coach,before){
- if(!sessionCoachCan58()||coach===(before||''))return null;
+ if(coach===(before||''))return null;
  const date=String(target.date||'').replaceAll('-','/');
- return api('sessionCoachSave',target.id?{sessionId:target.id,coach}:{date,slot:target.slot,coach});
+ const r=await api('sessionCoachSave',target.id?{sessionId:target.id,coach}:{date,slot:target.slot,coach});
+ try{await sessionCoachDotSync58(r&&r.sessionId||target.id,coach)}
+ catch(e){msg('上課教練已存；點名代理沒設定成功，請到點名頁確認。',true)}
+ return r;
 }
 // 已上完的課也能補填／改上課教練：選日期，改那一天的場次
 function sessionCoachPastPanel58(){
