@@ -200,7 +200,7 @@ body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-templa
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=106"></script><script src="family-quick.js?v=106"></script><script src="session-coach.js?v=91-qa"></script><script src="training-registration.js?v=106"></script><script src="training-roster.js?v=100-qa"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=114"></script><script defer src="fee-receipt.js?v=107"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=106"></script><script src="role-perm.js?v=106"></script><script>
+</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=106"></script><script src="family-quick.js?v=115"></script><script src="session-coach.js?v=91-qa"></script><script src="training-registration.js?v=106"></script><script src="training-roster.js?v=100-qa"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=114"></script><script defer src="fee-receipt.js?v=107"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=106"></script><script src="role-perm.js?v=106"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=true;
@@ -421,7 +421,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='114';
+const TEST_BUILD='115';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -1430,19 +1430,32 @@ async function reloadAdmin(){admin=await api('admin');render()}
 // 第十四批：發公告、下架、重新上架後，連一般畫面的公告也重讀，球隊公告頁和首頁才看得到新公告
 // 第四十八批：後台資料和首頁資料同時讀，不再排隊
 async function reloadAdminAndState(){if(lastMsg&&!lastMsg.err&&lastMsg.t)toast('✓ '+lastMsg.t,'ok');quietReload++;try{const [latest]=await Promise.all([api('admin'),reloadState()]);admin=latest;render()}finally{quietReload--}}
-// 類型、訓練項目：固定選項＋最常用的自訂選項，總共最多六個，其他自己輸入
-function topChoices(fixed,values,max=6){
- const count=new Map();
- for(const v of values){if(v&&!fixed.includes(v))count.set(v,(count.get(v)||0)+1)}
- return [...fixed,...[...count].sort((a,b)=>b[1]-a[1]).map(([v])=>v)].slice(0,max);
+// 第五十四批：全站可以自己寫的選單一律「4＋1」：最常用的 4 個排前面（依實際用過的次數），最後一個「自訂（自己輸入）」；自己寫過的會記住
+function topChoices(fixed,values,max=4){
+ const count=new Map(fixed.map(v=>[v,0]));
+ for(const v of values){if(v)count.set(v,(count.get(v)||0)+1)}
+ const list=[...count].sort((a,b)=>b[1]-a[1]).map(([v])=>v).slice(0,Math.max(max,4));
+ list.counts=count;
+ return list;
 }
+const CHOICE_CUSTOM='自訂（自己輸入）';
+function choiceMemory(name){try{const m=JSON.parse(localStorage.getItem('spartans-choice:'+name)||'{}');return m&&typeof m==='object'?m:{}}catch{return {}}}
+function choiceRemember(name,v){if(!v)return;try{const m=choiceMemory(name);m[v]=(Number(m[v])||0)+1;localStorage.setItem('spartans-choice:'+name,JSON.stringify(m))}catch{}}
+// 提醒：沒寫提醒的場次也算一次「不用提醒」，常用的才會排前面
+function reminderChoices(sessions){return topChoices([DEFAULT_REMINDER,NO_REMINDER],sessions.map(s=>trainingContent(s).note.trim()).map(n=>n||NO_REMINDER).filter(n=>!n.includes('\n')&&n.length<=40),99)}
 function choiceWithOther(name,options,value,maxlength=12){
- const list=value&&!options.includes(value)?[...options,value]:options;
- const select=el('select',{},...list.map(x=>el('option',{value:x,text:x})),el('option',{value:'__other',text:'其他（自己輸入）'}));
+ const counts=new Map(options.counts||[]),mem=choiceMemory(name),order=[...options];
+ options.forEach(v=>{if(!counts.has(v))counts.set(v,0)});
+ // 自己寫過的：次數取資料和記憶較大的一個，同樣次數時排前面
+ Object.entries(mem).forEach(([v,n])=>{if(!v||[...v].length>maxlength)return;counts.set(v,Math.max(counts.get(v)||0,Number(n)||0)+0.5);order.push(v)});
+ const list=[...new Set(order)].sort((a,b)=>counts.get(b)-counts.get(a)||order.indexOf(a)-order.indexOf(b)).slice(0,4);
+ const select=el('select',{},...list.map(x=>el('option',{value:x,text:x})),el('option',{value:'__other',text:CHOICE_CUSTOM}));
  const other=el('input',{type:'text',placeholder:'輸入'+name,maxlength:String(maxlength),hidden:''});
- select.value=value||list[0];
+ // 不在常用 4 個裡的舊值：選「自訂」並把原本的字帶進去
+ if(value&&!list.includes(value)){select.value='__other';other.value=value;other.hidden=false}else select.value=value||list[0];
  select.addEventListener('change',()=>{other.hidden=select.value!=='__other';if(!other.hidden)other.focus()});
- return {node:el('label',{},name,select,other),get:()=>select.value==='__other'?other.value.trim():select.value};
+ let kept='';
+ return {node:el('label',{},name,select,other),get:()=>{if(select.value!=='__other')return select.value;const v=other.value.trim();if(v&&v!==kept){choiceRemember(name,v);kept=v}return v}};
 }
 // 場次時間：選時段自動帶預設時間，滾輪只能滑到該時段範圍內
 const SLOT_TIMES={早上:{from:'08:00',to:'12:00',start:'09:00',end:'12:00'},下午:{from:'13:00',to:'18:00',start:'14:00',end:'17:00'},晚上:{from:'18:00',to:'24:00',start:'19:00',end:'21:00'}};
@@ -1661,10 +1674,10 @@ function sessionManager(opts={}){
  const a=admin;
  const today=todayTaipei();
  // 第四十四批：比賽跟訓練場次分開，場次管理只放訓練；比賽在「賽事行程」或報名管理新增
- const typeOptions=topChoices(['球隊訓練','自主練習'],a.sessions.map(s=>s.type)).filter(t=>t!=='比賽');
+ const typeOptions=topChoices(['球隊訓練','自主練習'],a.sessions.map(s=>s.type).filter(t=>t!=='比賽'));
  const itemOptions=topChoices(['長桿訓練','短桿訓練'],a.sessions.map(s=>trainingContent(s).item));
- const placeOptions=topChoices([DEFAULT_PLACE],a.sessions.map(s=>(s.location||'').trim()),5);
- const reminderOptions=topChoices([DEFAULT_REMINDER],a.sessions.map(s=>trainingContent(s).note.trim()).filter(n=>n&&!n.includes('\n')&&n.length<=40),5);
+ const placeOptions=topChoices([DEFAULT_PLACE],a.sessions.map(s=>(s.location||'').trim()));
+ const reminderOptions=reminderChoices(a.sessions);
  const edit=(s,{stop=false,coachInitial}={})=>{
   const content=s?trainingContent(s):{item:'長桿訓練',note:DEFAULT_REMINDER};
   const slotChoice=dropdown('時段',['早上','下午','晚上'],s?.slot);
@@ -1677,7 +1690,7 @@ function sessionManager(opts={}){
    type:choiceWithOther('類型',typeOptions,s?.type||'球隊訓練'),
    location:choiceWithOther('地點',placeOptions,s?.location||DEFAULT_PLACE,30),
    item:choiceWithOther('訓練項目',itemOptions,content.item||(s?'':'長桿訓練')),
-   reminder:choiceWithOther('提醒',[...reminderOptions,NO_REMINDER],s?(content.note.trim()||NO_REMINDER):DEFAULT_REMINDER,60),
+   reminder:choiceWithOther('提醒',reminderOptions,s?(content.note.trim()||NO_REMINDER):DEFAULT_REMINDER,60),
    status:dropdown('狀態',['開放','取消'],s?.status==='取消'||stop?'取消':'開放'),
    reason:field('停練原因（必填，例如：比賽停練）',s?.reason)
   };
@@ -1731,7 +1744,7 @@ function sessionManager(opts={}){
   const type=choiceWithOther('類型',typeOptions,'球隊訓練');
   const location=choiceWithOther('地點',placeOptions,DEFAULT_PLACE,30);
   const item=choiceWithOther('訓練項目',itemOptions,'長桿訓練');
-  const reminder=choiceWithOther('提醒',[...reminderOptions,NO_REMINDER],DEFAULT_REMINDER,60);
+  const reminder=choiceWithOther('提醒',reminderOptions,DEFAULT_REMINDER,60);
   const payload=()=>{
    const days=dayBoxes.filter(x=>x.b.checked).map(x=>x.n),picked=slotBoxes.filter(x=>x.b.checked);
    if(!from.get()||!to.get())throw Error('請選開始和結束日期');
@@ -1938,7 +1951,7 @@ function announcementManager(){
  const full=!a.limited;
  const rows=a.announcements||[];
  const canEdit=r=>full||r[7]==='me';
- const categories=topChoices(ANN_CATEGORIES,rows.map(({r})=>r[6]).filter(Boolean),6);
+ const categories=topChoices(ANN_CATEGORIES,rows.map(({r})=>r[6]).filter(Boolean));
  const scopes=(full?['全體成員','本隊限定','公開']:['全體成員','本隊限定']).map(v=>[v,ANN_SCOPE_LABELS[v]]);
  const edit=r=>{
   const category=choiceWithOther('類別',categories,r?(r[6]||'其他'):'訓練異動',10);
@@ -2001,11 +2014,11 @@ function sessionNoteEditor(){
  const a=admin;
  const today=todayTaipei();
  const itemOptions=topChoices(['長桿訓練','短桿訓練'],a.sessions.map(s=>trainingContent(s).item));
- const reminderOptions=topChoices([DEFAULT_REMINDER],a.sessions.map(s=>trainingContent(s).note.trim()).filter(n=>n&&!n.includes('\n')&&n.length<=40),5);
+ const reminderOptions=reminderChoices(a.sessions);
  const edit=s=>{
   const content=trainingContent(s);
   const item=choiceWithOther('訓練項目',itemOptions,content.item||'長桿訓練');
-  const reminder=choiceWithOther('提醒',[...reminderOptions,NO_REMINDER],content.note.trim()||NO_REMINDER,60);
+  const reminder=choiceWithOther('提醒',reminderOptions,content.note.trim()||NO_REMINDER,60);
   return sec('✏️ 修改：'+s.date.slice(5)+' '+s.slot,el('p',{class:'muted',text:[s.type,s.time,s.location].filter(Boolean).join('｜')}),item.node,reminder.node,
    btn('儲存修改',()=>run(async()=>{
     const r=reminder.get()===NO_REMINDER?'':reminder.get().trim();

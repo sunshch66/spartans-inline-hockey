@@ -53,7 +53,7 @@ function familyQuickOpen(kind,item=null){
   const f={};
   let important=null,open=[];
   if(kind==='announcement'){
-   f.category=choiceWithOther('類別',ANN_CATEGORIES,result.category||'訓練異動',10);
+   f.category=choiceWithOther('類別',topChoices(ANN_CATEGORIES,(data?.announcements||[]).map(x=>x.category).filter(Boolean)),result.category||'訓練異動',10);
    f.title=field('標題',result.title||'');
    const body=el('textarea',{'aria-label':'內容'});body.value=result.body||'';
    f.body={node:el('label',{},'內容',body),get:()=>body.value};
@@ -65,10 +65,12 @@ function familyQuickOpen(kind,item=null){
   }else if(kind==='training'){
    f.date=field('日期',String(result.date||todayTaipei()).replaceAll('/','-'),'date');
    f.slot=dropdown('時段',['早上','下午','晚上'],result.slot||'早上');
-   f.type=dropdown('類型',['球隊訓練','訓練','自主練習'],result.type||'球隊訓練');
+   // 第五十四批：類型、地點也是「常用 4 個＋自訂」
+   const quickSessions=(data?.sessions||[]).filter(x=>x.type!=='比賽');
+   f.type=choiceWithOther('類型',topChoices(['球隊訓練','自主練習'],quickSessions.map(x=>x.type)),result.type||'球隊訓練');
    f.time=timeRangePicker(f.slot.get(),result.time);
    f.slot.node.querySelector('select').addEventListener('change',()=>f.time.reset(f.slot.get()));
-   f.location=field('地點',result.location||DEFAULT_PLACE);
+   f.location=choiceWithOther('地點',topChoices([DEFAULT_PLACE],quickSessions.map(x=>(x.location||'').trim())),result.location||DEFAULT_PLACE,30);
    const note=el('textarea',{'aria-label':'訓練項目與提醒'});note.value=result.note||'';
    f.note={node:el('label',{},'訓練項目與提醒',note),get:()=>note.value};
   }else if(kind==='tournament'){
