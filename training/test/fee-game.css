@@ -194,3 +194,13 @@ main .grid>button{height:100%}
 .b52-row-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .b52-row-title .fee-pill,.b52-row-title .course-type{font-size:12px;margin:0}
 .service-row.b52-row .service-row-text small.b52-todo{color:#f5c542;font-weight:700}
+/* 第五十三批：少框中框。修改比賽的每一天、每一隊用分隔線和「第幾天／第幾隊」分開；比賽列表每場之間留空 */
+.schedule-rows{counter-reset:b53day}
+.schedule-row.card{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;margin:0;padding:12px 0}
+.schedule-row.card::before{counter-increment:b53day;content:'第 ' counter(b53day) ' 天';display:block;margin-bottom:6px;font-weight:800;color:#f5c542}
+.game-groups{counter-reset:b53team}
+.game-group-row.b52-team-edit{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;margin:0;padding:12px 0}
+.game-group-row.b52-team-edit::before{counter-increment:b53team;content:'第 ' counter(b53team) ' 隊';display:block;margin-bottom:6px;font-weight:800;color:#f5c542}
+.schedule-row.card>button.danger,.game-group-row.b52-team-edit>button.danger{width:auto;min-width:0}
+.b52-tile+.b52-tile{margin-top:12px}
+.b52-assign{margin:6px 0}
