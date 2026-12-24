@@ -189,6 +189,9 @@ body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-templa
 .history58-meta{margin:0 0 8px;color:var(--overview-muted,#aabbaf)}
 .history58-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
 .history58-actions button{min-height:44px}
+.reg-remind{display:grid;gap:8px;margin:0 0 12px}
+.reg-remind-card{display:grid;gap:6px;border-color:#06c755}
+.line-share-btn{background:#06c755;color:#fff;border-color:#06c755;font-weight:800}
 </style><link rel="stylesheet" href="home-overview.css?v=91-qa"><link rel="stylesheet" href="fee-game.css?v=114"><link rel="stylesheet" href="reg31.css?v=91-qa"><style>
 .add-body>.admin-form-tools{display:flex;justify-content:flex-end;margin-block:0 4px}
 .add-body>.admin-form-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
@@ -421,7 +424,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='115';
+const TEST_BUILD='116';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -748,6 +751,60 @@ function homePage(member) {
   act:member?{go:showMemberPage,admin:openHomeAdmin,service:showMemberPage}:undefined
  });
 }
+// 第五十五批：未登記提醒。登記截止（訓練前一天 22:00）的前一天晚上 6 點起，管理員、領隊、球隊管理在首頁最上面看到一個 LINE 綠色按鈕，
+// 按下直接開 LINE 選群組，把還沒登記的本隊正式球員名單貼過去；教練、野馬、聯訓、外隊都不列；截止後就消失，沒人未登記也不出現
+const REG_REMIND_FROM_H=18;
+function regRemindCan(){return !!data&&(realAdmin()||['領隊','球隊管理'].includes(data.staff))}
+function regRemindDays(now=Date.now()){
+ if(!regRemindCan()||!Array.isArray(data.sessions))return [];
+ const days=[...new Set(data.sessions.filter(s=>s.status!=='取消').map(s=>s.date))].sort();
+ return days.map(d=>{
+  const start=new Date(d.replaceAll('/','-')+'T00:00:00+08:00').getTime();
+  const close=start-2*3600000,open=start-(48-REG_REMIND_FROM_H)*3600000;
+  if(now<open||now>=close)return null;
+  const ss=data.sessions.filter(s=>s.date===d&&s.status!=='取消').sort((a,b)=>['早上','下午','晚上'].indexOf(a.slot)-['早上','下午','晚上'].indexOf(b.slot));
+  const miss=new Map();
+  ss.forEach(s=>(regRosterOf(s.id)?.list||[]).forEach(p=>{
+   if(rosterKind(p)!=='regular'||/教練/.test(p.position||''))return;
+   if((p.status||'尚未登記')!=='尚未登記')return;
+   if(!miss.has(p.id))miss.set(p.id,{name:p.name,slots:[]});miss.get(p.id).slots.push(s.slot);
+  }));
+  if(!miss.size)return null;
+  return {date:d,sessions:ss,close,miss:[...miss.values()]};
+ }).filter(Boolean);
+}
+function regRemindText(x,now=Date.now()){
+ const slotName=v=>v==='早上'?'上午':v;
+ const wd='日一二三四五六'[new Date(x.date.replaceAll('/','-')+'T12:00:00+08:00').getUTCDay()];
+ const md=x.date.slice(5).replace(/^0/,'').replace('/0','/');
+ const today=new Date(now+8*3600000).toISOString().slice(0,10)===new Date(x.close+8*3600000).toISOString().slice(0,10);
+ const all=x.sessions.map(s=>slotName(s.slot));
+ return ['【斯巴達訓練登記提醒】',
+  md+'（'+wd+'）'+all.join('、')+'的訓練登記'+(today?'今天晚上 10 點':'明天晚上 10 點')+'截止，以下球員還沒登記：',
+  ...x.miss.map((m,i)=>(i+1)+'. '+m.name+(m.slots.length<x.sessions.length?'（'+m.slots.map(slotName).join('、')+'）':'')),
+  '請家長盡快在 App 登記或請假，謝謝！',
+  '👉 '+lineEntry].join('\n');
+}
+async function regRemindShare(text){
+ try{
+  if(window.liff?.isApiAvailable?.('shareTargetPicker')){const r=await liff.shareTargetPicker([{type:'text',text}]);if(r)msg('已分享到 LINE');return}
+ }catch(e){console.warn('shareTargetPicker',e)}
+ const url='https://line.me/R/share?text='+encodeURIComponent(text);
+ let inLine=false;try{inLine=!!window.liff?.isInClient?.()}catch{}
+ if(inLine){try{liff.openWindow({url,external:false});return}catch{}}
+ window.open(url,'_blank','noopener');
+}
+function regRemindCard(){
+ const days=regRemindDays();
+ if(!days.length)return null;
+ return div('reg-remind',...days.map(x=>{
+  const text=regRemindText(x);
+  const md=x.date.slice(5);
+  return div('card reg-remind-card',el('b',{text:md+' 訓練還有 '+x.miss.length+' 位本隊球員沒登記'}),
+   el('small',{class:'muted',text:'登記截止前提醒，按下去選 LINE 群組貼上名單。'}),
+   el('button',{type:'button',class:'line-share-btn full',text:'分享到 LINE 群組提醒',click:()=>regRemindShare(text)}));
+ }));
+}
 // 首頁宮格右上角數字：家長看未繳筆數；管理員看待審核件數
 function loadHomeBadges(){
  if(!data)return;
@@ -832,7 +889,7 @@ function applyManagementContentFolds(app){
 }
 
 function rc91QaPerfPanel(){if(!qaPerfEnabled)return;qaPerfFirstRender();let el=document.getElementById('rc91-perf');if(!el){el=document.createElement('details');el.id='rc91-perf';el.style.cssText='position:fixed;z-index:9999;right:3px;bottom:70px;background:white;color:#24432d;padding:6px;border:1px solid #aaa;max-width:85vw;font-size:11px';document.body.append(el)}const sync=()=>{const opened=el.open;el.replaceChildren();const sum=document.createElement('summary');sum.textContent='隔離效能：'+qaPerfSamples.length+' 筆';el.append(sum);const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;max-height:220px;overflow:auto';pre.textContent='首次畫面 '+qaPerfFirst+' ms\n'+JSON.stringify(qaPerfStats(qaPerfSamples),null,1);el.append(pre);el.open=opened;};sync();if(!el.dataset.timer){el.dataset.timer='1';setInterval(sync,1200);}}
-function render(){rc91QaPerfPanel();headerAddReady=null;updateHomeButton(view==='home');document.body.classList.toggle('home-page',view==='home');nav();const a=$('app');if(typeof captureRegistrationRosterOpen==='function')captureRegistrationRosterOpen(a);a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home'){a.append(homePage(true))}else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&generalOnlyBound()&&!data.coach&&!data.staff&&!data.admin)a.append(courseRosterPage());else if(view==='roster'&&(data.bound.length||data.coach||data.staff))a.append(roster());else if(view==='games'&&(data.admin||data.coach||data.staff))a.append(gamesBoardPage());else if(view==='week'&&(data.admin||data.coach||data.staff||data.bound.length))a.append(weekPage());else if(view==='training-history-preview')a.append(historyPreviewPage());else if(view==='train-admin'&&manageMode())a.append(trainAdminPage());else if(view==='attendance-admin'&&(data.admin||hasPerm('點名管理')&&isManager()))a.append(staffAttendance(true));else if(view==='coach'&&(data.capabilities?.assignedAttendanceV1?(data.myCheckInSessions||[]).length>0:data.coach))a.append(coach());else if(view==='admin'&&isManager())a.append(dashboard());else if(view==='family'||view==='bind')a.append(bindPage());else if(view==='card')a.append(cardPage());else if(view==='fees')a.append(feesPage());else if(view==='courses')a.append(coursesPage());else if(view==='trial')a.append(trialPage());else if(view==='handbook')a.append(handbookAllowed()?handbookPage():sec('球隊手冊',el('p',{class:'muted',text:'球隊手冊只開放斯巴達本隊的球員和家長。'})));else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage());syncHeaderQuickAdd();applyManagementContentFolds(a)}
+function render(){rc91QaPerfPanel();headerAddReady=null;updateHomeButton(view==='home');document.body.classList.toggle('home-page',view==='home');nav();const a=$('app');if(typeof captureRegistrationRosterOpen==='function')captureRegistrationRosterOpen(a);a.replaceChildren();document.body.classList.toggle('registration-page',view==='register'&&data.bound.length>0);if(view==='home'){const remind=regRemindCard();if(remind)a.append(remind);a.append(homePage(true))}else if(view==='register'&&data.bound.length)a.append(reg());else if(view==='roster'&&generalOnlyBound()&&!data.coach&&!data.staff&&!data.admin)a.append(courseRosterPage());else if(view==='roster'&&(data.bound.length||data.coach||data.staff))a.append(roster());else if(view==='games'&&(data.admin||data.coach||data.staff))a.append(gamesBoardPage());else if(view==='week'&&(data.admin||data.coach||data.staff||data.bound.length))a.append(weekPage());else if(view==='training-history-preview')a.append(historyPreviewPage());else if(view==='train-admin'&&manageMode())a.append(trainAdminPage());else if(view==='attendance-admin'&&(data.admin||hasPerm('點名管理')&&isManager()))a.append(staffAttendance(true));else if(view==='coach'&&(data.capabilities?.assignedAttendanceV1?(data.myCheckInSessions||[]).length>0:data.coach))a.append(coach());else if(view==='admin'&&isManager())a.append(dashboard());else if(view==='family'||view==='bind')a.append(bindPage());else if(view==='card')a.append(cardPage());else if(view==='fees')a.append(feesPage());else if(view==='courses')a.append(coursesPage());else if(view==='trial')a.append(trialPage());else if(view==='handbook')a.append(handbookAllowed()?handbookPage():sec('球隊手冊',el('p',{class:'muted',text:'球隊手冊只開放斯巴達本隊的球員和家長。'})));else if(view==='events')a.append(eventsPage());else if(view==='announcements')a.append(announcementsPage());else a.append(publicPage());syncHeaderQuickAdd();applyManagementContentFolds(a)}
 const stateDot={出席:'attendance-yes',請假:'attendance-leave',尚未登記:'attendance-pending'};
 function dotFor(status){return el('span',{class:'date-dot '+(stateDot[status||'尚未登記']||'attendance-na'),'aria-hidden':'true'})}
 function statePill(status,label=status||'尚未登記'){
