@@ -537,7 +537,7 @@ function gameAssignForms(g,regs,bare=false){
    const ch=[out.added.length?'加入 '+out.added.join('、'):'',out.removed.length?'取消 '+out.removed.join('、'):''].filter(Boolean).join('；');
    msg(gr.name+'：'+(ch||'名單沒有變')+(out.warning?'。'+out.warning:''));
    await gameReloadQuiet()}),'primary full');
-  if(bare)return div('card game-assign',div('assign-boxes',...boxes),save);
+  if(bare)return div('game-assign b52-assign',div('assign-boxes',...boxes),save);
   return div('card game-assign',div('fee-player-head',el('h4',{text:gr.team?gr.name:gr.name+'　'+feeMoney(gr.fee)}),n),gr.team?el('small',{class:'muted',text:b49MemberFee(gr)}):null,div('assign-boxes',...boxes),save);
  });
 }
@@ -875,7 +875,7 @@ function b49TeamRow(x,g,used){
  const total=b49Num({placeholder:'還不知道可空白','aria-label':'報名費總額'});total.value=t.total??'';
  const lead=b49Num({'aria-label':'帶隊費每人每天'});lead.value=t.lead??400;
  const rule=el('input',{placeholder:'資格說明（例如 2010 年後出生）','aria-label':'資格說明'});rule.value=x.rule||'';
- const row=div('card game-group-row',grid(2,el('label',{},'組別',division),el('label',{},'併隊對象',partner)),
+ const row=div('card game-group-row b52-team-edit',grid(2,el('label',{},'組別',division),el('label',{},'併隊對象',partner)),
   grid(2,el('label',{},'對方人數',pc),el('label',{},'隊名',name)),mode.node,
   grid(2,el('label',{},'這隊報名費總額',total),el('label',{},'帶隊費（每人每天）',lead)),rule,
   t.confirmedAt?el('small',{class:'muted',text:'名單已確定：每人 '+feeMoney(t.perHead)+'。改總額或對方人數要重按名單確定。'}):null,
@@ -982,8 +982,6 @@ function b52GameTile(g){
 }
 function b52View(){
  const g=feeData.games.find(x=>x.id===b52GameId);
- // 舊的比賽（還沒有隊伍設定）照原本的卡片
- if(!g.teams)return div('',b52Back('比賽列表',()=>b52Go()),gameSlot.node,gameCard(g));
  if(b52TeamId)return b52TeamPage(g,g.groups.find(x=>x.id===b52TeamId));
  const back=b52Back(g.name,()=>b52Go(g.id));
  if(b52Sub==='cup')return div('',back,sec('大會賽程：'+g.name,cupAdminBox(g)));
@@ -995,7 +993,7 @@ function b52GamePage(g){
  const regs=feeData.regs.filter(r=>r.gameId===g.id);
  const count=(id,s)=>regs.filter(r=>r.groupId===id&&r.status===s).length;
  const teams=b52Teams(g);
- const meta=[g.deadline?'報名截止 '+g.deadline:'','可報名：'+(g.openTo||courseDefaultOpen(g.type)).join('、')].filter(Boolean).join('｜');
+ const meta=[g.deadline?'報名截止 '+g.deadline:'','可報名：'+(g.openTo||courseDefaultOpen(g.type)).join('、'),g.teams?'':'報名方式：'+(g.mode||'家長自由報名')].filter(Boolean).join('｜');
  const teamRow=gr=>{
   const t=gr.team||{},ok=count(gr.id,'已核准'),wait=count(gr.id,'待審核');
   const fee=!gr.team?feeMoney(gr.fee):t.total===null||t.total===undefined?'報名費總額還沒填':t.confirmedAt?'報名費每人 '+feeMoney(t.perHead):'報名費 '+feeMoney(t.total)+' 待名單確定';
@@ -1019,7 +1017,8 @@ function b52GamePage(g){
 }
 // 第三層：一隊的名單、報名費、帶隊費
 function b52TeamPage(g,gr){
- const t=gr.team||{};
+ // 舊的比賽（沒有隊伍設定）：報名方式跟著整場比賽，報名費固定，沒有名單確定和帶隊費
+ const t=gr.team||{mode:g.mode==='管理員指定'?'管理員指定':'家長自選'};
  const regs=feeData.regs.filter(r=>r.gameId===g.id&&r.groupId===gr.id);
  const pending=regs.filter(r=>r.status==='待審核'),ok=regs.filter(r=>r.status==='已核准'),other=regs.filter(r=>!['待審核','已核准'].includes(r.status));
  const live=g.status!=='已取消';
@@ -1038,6 +1037,11 @@ function b52TeamPage(g,gr){
   if(live)roster.push(el('h3',{text:'代為報名'}),gameRegisterForm({...g,groups:[gr]},feeSortedPlayers().map(p=>({id:p.id,name:feePlayerName(p.id),category:p.category})),regs,async()=>{await gameReloadQuiet()},'管理員代報名會直接核准並記報名費。',{admin:true}));
  }
  roster.push(copy);
+ if(!gr.team)return div('',b52Back(g.name,()=>b52Go(g.id)),
+  sec(gr.name,div('fee-player-head',el('span',{class:'muted',text:g.name+'　'+b52Days(g)}),el('span',{class:'course-type',text:t.mode})),
+   gr.rule?el('p',{class:'muted',text:gr.rule}):null,...roster,
+   el('h3',{text:'報名費'}),el('p',{class:'muted',text:gr.fee===null||gr.fee===undefined||gr.fee===''?'報名費待定，請回上一頁按「修改比賽」填好。':'每人 '+feeMoney(gr.fee)+'，排進名單就記到那位球員。'}),
+   other.length?fold('不符資格／已取消（'+other.length+'）',...other.map(r=>regRow(r,r.status==='不符資格'&&live?[btn('改為核准',()=>review(r,'核准'))]:null))):null));
  // 報名費
  const hasTotal=t.total!==null&&t.total!==undefined;
  const changed=t.confirmedAt&&t.confirmedCount!==ok.length;
