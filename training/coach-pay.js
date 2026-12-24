@@ -1,6 +1,6 @@
 'use strict';
 // 第五十七批：教練鐘點費（球隊付給教練，跟球員收費分開）
-// 管理員確認點名後，點名的教練每堂一筆「待付」；管理員按「已付」→ 教練按「確認收到」才結清
+// 管理員確認點名後，每堂一筆「待付」給上課教練（場次沒填才算點名的教練）；管理員按「已付」→ 教練按「確認收到」才結清
 const CP_SLOTS=['早上','下午','晚上'];
 const cpMoney=n=>'$'+Number(n||0).toLocaleString('en-US');
 const cpDate=d=>{const s=String(d||'');const w='日一二三四五六'[new Date(s.replaceAll('/','-')+'T00:00:00Z').getUTCDay()];return s.slice(5)+(w?'（'+w+'）':'')};
@@ -38,9 +38,9 @@ function cpLines(L,admin){
 function cpAdminBody(d){
  const L=d.lines.filter(x=>x.status!=='作廢'||cpShowAll);
  const due=d.lines.filter(x=>x.status==='待付'),wait=d.lines.filter(x=>x.status==='待教練確認');
- const out=[el('p',{class:'muted',text:'球隊付給教練的鐘點費，跟球員收費分開。管理員確認點名後，有點名的教練每堂記一筆待付。'}),
+ const out=[el('p',{class:'muted',text:'球隊付給教練的鐘點費，跟球員收費分開。管理員確認點名後，每堂記一筆待付給場次填的上課教練；沒填才記給點名的教練。'}),
   div('member-stats',div('member-stat',el('b',{text:cpMoney(cpSum(due))}),el('small',{text:'待付（'+due.length+' 堂）'})),div('member-stat',el('b',{text:String(wait.length)}),el('small',{text:'待教練確認（堂）'})))];
- const by=new Map();L.forEach(x=>{if(!by.has(x.uid))by.set(x.uid,[]);by.get(x.uid).push(x)});
+ const by=new Map();L.forEach(x=>{const k=x.coach||x.uid;if(!by.has(k))by.set(k,[]);by.get(k).push(x)});
  if(!by.size)out.push(emptyState('👛','還沒有鐘點費紀錄。設定好教練、管理員確認點名後就會出現。'));
  by.forEach(list=>{
   const due1=list.filter(x=>x.status==='待付');
@@ -48,29 +48,125 @@ function cpAdminBody(d){
    due1.length>1?btn('全部 '+due1.length+' 堂標已付（'+cpMoney(cpSum(due1))+'）',()=>cpAct('coachPayPaid',due1.map(x=>x.id),list[0].coach+' 待付 '+due1.length+' 堂共 '+cpMoney(cpSum(due1))+' 標成已付？\n教練會看到確認單。','已標已付，等教練確認'),'full'):null,
    ...cpLines(list,true)));
  });
+ out.push(sessionCoachPastPanel58());
  out.push(cpSettings(d));
  return out;
 }
 function cpSettings(d){
  const from=el('input',{type:'date',value:String(d.from||'').replaceAll('/','-'),'aria-label':'起算日'});
- const rows=(d.settings||[]).map(s=>{
+ const list=div('cp-set-list');
+ const rows=[];
+ const addRow=s=>{
   const on=el('input',{type:'checkbox'});on.checked=!!s.active;
   const amt=el('input',{type:'number',inputmode:'numeric',min:'0',step:'50',value:s.amount??d.defaultAmount,'aria-label':s.name+' 每堂鐘點費'});
-  return {s,on,amt,node:div('cp-set-row',el('label',{class:'cp-set-name'},on,txt(s.name||'（沒有名字）')),el('label',{class:'cp-set-amt'},txt('每堂'),amt,txt('元')))};
+  const r={s,on,amt,node:div('cp-set-row',el('label',{class:'cp-set-name'},on,txt(s.name||'（沒有名字）'),s.bound?null:el('small',{class:'muted',text:'未綁 LINE'})),el('label',{class:'cp-set-amt'},txt('每堂'),amt,txt('元')))};
+  rows.push(r);list.append(r.node);return r;
+ };
+ (d.settings||[]).forEach(addRow);
+ const newName=el('input',{type:'text',maxlength:'12',placeholder:'教練姓名','aria-label':'新增教練姓名'});
+ const add=btn('新增',()=>{
+  const n=newName.value.trim();
+  if(!n){msg('請輸入教練姓名',true);return}
+  if(rows.some(r=>r.s.name===n)){msg(n+' 已經在名單裡了',true);return}
+  addRow({uid:'',name:n,amount:d.defaultAmount,active:true,bound:false});newName.value='';
  });
  const save=async()=>{
-  try{await api('coachPaySettings',{from:from.value.replaceAll('-','/'),items:rows.map(r=>({uid:r.s.uid,name:r.s.name,active:r.on.checked,amount:r.amt.value}))});toast('鐘點費設定已儲存');render()}
+  try{await api('coachPaySettings',{from:from.value.replaceAll('-','/'),items:rows.map(r=>({uid:r.s.uid||'',name:r.s.name,active:r.on.checked,amount:r.amt.value}))});toast('鐘點費設定已儲存');render()}
   catch(e){msg(e.message,true)}
  };
  return div('card cp-settings',el('h3',{text:'鐘點費設定'}),
-  el('p',{class:'muted',text:'勾選要付鐘點費的教練、填每堂金額。早上、下午各算一堂；起算日以前的場次不記。'}),
+  el('p',{class:'muted',text:'勾選要付鐘點費的教練、填每位的每堂金額。早上、下午各算一堂；起算日以前的場次不記。教練不用先綁 LINE 也能加；要在 App 看自己的鐘點費、按確認收到，才需要綁定。'}),
+  d.settingsSaved===false?el('p',{class:'warn',text:'設定還沒儲存，按「儲存設定」後才會開始記鐘點費。'}):null,
   el('label',{class:'cp-set-from'},txt('起算日'),from),
-  rows.length?div('cp-set-list',...rows.map(r=>r.node)):el('p',{class:'muted',text:'教練名單是空的，教練綁定後會出現在這裡。'}),
-  rows.length?btn('儲存設定',save,'primary full'):null);
+  list,
+  div('cp-set-add',newName,add),
+  btn('儲存設定',save,'primary full'));
+}
+// 第五十八批：上課教練（管理員填，一堂一位）
+// 跟原本「教練（單場代理）」合成這一欄：選單＝教練＋單場代理＋寫過的名字＋自訂；
+// 選到的人如果是可以點名的帳號，同時設成這堂的點名代理；鐘點費照這欄算
+const SC_PROXY_TAG='（單場代理）';
+function sessionCoachChoices58(){
+ return (typeof data!=='undefined'&&data&&data.sessionCoachChoices)||(typeof admin!=='undefined'&&admin&&admin.sessionCoachChoices)||null;
+}
+function sessionCoachCan58(){return !!sessionCoachChoices58()}
+function sessionCoachField58(value){
+ const c=sessionCoachChoices58()||{fixed:[],proxies:[],used:[]};
+ const fixed=[...new Set(c.fixed||[])],proxies=[...new Set(c.proxies||[])].filter(n=>!fixed.includes(n));
+ const known=new Set([...fixed,...proxies]);
+ // 自己寫過的名字（伺服器記的次數＋這支手機記的），常用的排前面，最多 3 個
+ const count=new Map();(c.used||[]).forEach(n=>{if(n&&!known.has(n))count.set(n,(count.get(n)||0)+1)});
+ Object.entries(choiceMemory('上課教練')).forEach(([n,k])=>{if(n&&!known.has(n)&&[...n].length<=12)count.set(n,(count.get(n)||0)+(Number(k)||0)+0.5)});
+ const custom=[...count].sort((x,y)=>y[1]-x[1]).map(x=>x[0]).slice(0,3);
+ const select=el('select',{},el('option',{value:'',text:'不填'}),
+  ...fixed.map(n=>el('option',{value:n,text:n})),
+  ...proxies.map(n=>el('option',{value:n,text:n+SC_PROXY_TAG})),
+  ...custom.map(n=>el('option',{value:n,text:n})),
+  el('option',{value:'__other',text:CHOICE_CUSTOM}));
+ const other=el('input',{type:'text',placeholder:'輸入教練姓名',maxlength:'12',hidden:''});
+ const all=new Set([...known,...custom]);
+ if(value&&!all.has(value)){select.value='__other';other.value=value;other.hidden=false}else select.value=value||'';
+ select.addEventListener('change',()=>{other.hidden=select.value!=='__other';if(!other.hidden)other.focus()});
+ let kept='';
+ return {node:el('label',{},'上課教練',select,other),get:()=>{
+  if(select.value!=='__other')return select.value;
+  const v=other.value.trim();if(v&&v!==kept){choiceRemember('上課教練',v);kept=v}return v}};
+}
+function sessionCoachLabel58(s){
+ if(!s||s.status==='取消')return '';
+ const c=s.coaching||{},clean=v=>typeof v==='string'?v.trim().slice(0,12):'';
+ const n=clean(s.coach)||clean(c.actualName)||clean(c.plannedName);
+ return n?'教練：'+n:'';
+}
+// 選到的人如果在原本的點名代理名單裡，就同時設成這堂的點名代理；選別人或不填就取消原本的代理
+async function sessionCoachDotSync58(sessionId,coach){
+ if(!sessionId||typeof coachAdminAllowed!=='function'||!coachAdminAllowed())return;
+ const snap=await api('sessionCoachGet',{sessionId});
+ if(typeof validCoachSnapshot!=='function'||!validCoachSnapshot(snap,sessionId))throw Error('點名代理資料讀不到');
+ const clean=l=>String(l||'').replace(/\s*[（(]單場代理[）)]\s*$/,'').trim();
+ const hit=coach?snap.options.find(o=>clean(o.label)===coach):null;
+ const target=hit?hit.id:'';
+ if(target===snap.selectedId)return;
+ await api('sessionCoachSet',{sessionId,field:snap.editable,coachId:target,expectedRevision:snap.revision});
+}
+async function sessionCoachSave58(target,coach,before){
+ if(coach===(before||''))return null;
+ const date=String(target.date||'').replaceAll('-','/');
+ const r=await api('sessionCoachSave',target.id?{sessionId:target.id,coach}:{date,slot:target.slot,coach});
+ try{await sessionCoachDotSync58(r&&r.sessionId||target.id,coach)}
+ catch(e){msg('上課教練已存；點名代理沒設定成功，請到點名頁確認。',true)}
+ return r;
+}
+// 已上完的課也能補填／改上課教練：選日期，改那一天的場次
+function sessionCoachPastPanel58(){
+ const date=el('input',{type:'date','aria-label':'訓練日期'});
+ const area=div('cp-past');
+ const look=async()=>{
+  if(!date.value){area.replaceChildren(txt('請先選日期。','muted'));return}
+  area.replaceChildren(txt('載入場次…','muted'));
+  try{
+   const r=await api('sessionCoachDay',{date:date.value.replaceAll('-','/')});
+   if(!area.isConnected)return;
+   const list=(r.sessions||[]).filter(s=>s.status!=='取消');
+   if(!list.length){area.replaceChildren(txt('這一天沒有訓練場次。','muted'));return}
+   area.replaceChildren(...list.map(s=>{
+    const f=sessionCoachField58(s.coach);
+    const save=btn('儲存',async()=>{
+     try{await sessionCoachSave58({id:s.id},f.get(),s.coach);s.coach=f.get();toast('已儲存上課教練');try{await reloadState()}catch{}look()}
+     catch(e){msg(e.message,true)}
+    },'primary');
+    return div('cp-past-row',el('b',{text:cpDate(s.date)+' '+s.slot+(s.time?' '+s.time:'')}),f.node,save);
+   }));
+  }catch(e){area.replaceChildren(el('p',{class:'warn',text:'載入失敗：'+e.message}))}
+ };
+ date.addEventListener('change',look);
+ return div('card cp-settings',el('h3',{text:'補填上課教練'}),
+  el('p',{class:'muted',text:'已上完的課也能補填或修改。點名已確認的堂數會照新的教練重算：還沒付的那筆會改給新教練，不會重複。'}),
+  el('label',{class:'cp-set-from'},txt('訓練日期'),date),area);
 }
 function cpCoachBody(d){
  const wait=d.lines.filter(x=>x.status==='待教練確認');
- const out=[el('p',{class:'muted',text:'你點名、管理員確認後，每堂會記一筆鐘點費。管理員付了之後，請在這裡按「確認收到」。'})];
+ const out=[el('p',{class:'muted',text:'管理員確認點名後，你上的每一堂會記一筆鐘點費。管理員付了之後，請在這裡按「確認收到」。'})];
  if(wait.length)out.push(div('card cp-receipt',el('h3',{text:'鐘點費確認單'}),
   el('p',{text:'管理員已付 '+wait.length+' 堂，共 '+cpMoney(cpSum(wait))+'。'}),
   btn('全部確認收到',()=>cpAct('coachPayConfirm',wait.map(x=>x.id),'確認收到 '+wait.length+' 堂共 '+cpMoney(cpSum(wait))+'？','已確認收到'),'primary full')));
