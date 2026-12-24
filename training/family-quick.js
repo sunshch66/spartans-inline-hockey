@@ -65,7 +65,7 @@ function familyQuickOpen(kind,item=null){
   }else if(kind==='training'){
    f.date=field('日期',String(result.date||todayTaipei()).replaceAll('/','-'),'date');
    f.slot=dropdown('時段',['早上','下午','晚上'],result.slot||'早上');
-   f.type=dropdown('類型',['球隊訓練','訓練','自主練習'],result.type||'球隊訓練');
+   f.type=choiceWithOther('類型',['球隊訓練','訓練','自主練習'],result.type||'球隊訓練');
    f.time=timeRangePicker(f.slot.get(),result.time);
    f.slot.node.querySelector('select').addEventListener('change',()=>f.time.reset(f.slot.get()));
    f.location=field('地點',result.location||DEFAULT_PLACE);
