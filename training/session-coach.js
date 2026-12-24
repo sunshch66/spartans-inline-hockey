@@ -5,7 +5,8 @@ function sessionCoachV1(d){
 }
 function sessionCoachText(session,ended=false){
  const c=session?.coaching;
- if(!c||session.status==='取消')return '';
+ // 第五十八批：有填上課教練時，卡片只在時間那一行顯示「教練：姓名」，不重複
+ if(!c||session.status==='取消'||typeof sessionCoachLabel58==='function')return '';
  const clean=s=>typeof s==='string'?s.trim().slice(0,48):'';
  const actual=ended?clean(c.actualName):'';
  if(actual)return '實際教練｜'+actual;
