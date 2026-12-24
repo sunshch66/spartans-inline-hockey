@@ -189,3 +189,8 @@ main .grid>button{height:100%}
 .b49-team-head .course-type{margin:0}
 .b49-lead{margin-top:6px}
 .b49-lead-note{display:block;margin-top:10px}
+/* 第五十二批：比賽一層一層點進去 */
+.b52-tile{margin-top:8px}
+.b52-row-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.b52-row-title .fee-pill,.b52-row-title .course-type{font-size:12px;margin:0}
+.service-row.b52-row .service-row-text small.b52-todo{color:#f5c542;font-weight:700}
