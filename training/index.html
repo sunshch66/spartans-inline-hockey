@@ -402,7 +402,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='98';
+const TEST_BUILD='99';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -763,15 +763,6 @@ function regRemindText(x,now=Date.now()){
   '請家長盡快在 App 登記或請假，謝謝！',
   '👉 '+lineEntry].join('\n');
 }
-async function regRemindShare(text){
- try{
-  if(window.liff?.isApiAvailable?.('shareTargetPicker')){const r=await liff.shareTargetPicker([{type:'text',text}]);if(r)msg('已分享到 LINE');return}
- }catch(e){console.warn('shareTargetPicker',e)}
- const url='https://line.me/R/share?text='+encodeURIComponent(text);
- let inLine=false;try{inLine=!!window.liff?.isInClient?.()}catch{}
- if(inLine){try{liff.openWindow({url,external:false});return}catch{}}
- window.open(url,'_blank','noopener');
-}
 function regRemindCard(){
  const days=regRemindDays();
  if(!days.length)return null;
@@ -779,8 +770,9 @@ function regRemindCard(){
   const text=regRemindText(x);
   const md=x.date.slice(5);
   return div('card reg-remind-card',el('b',{text:md+' 訓練還有 '+x.miss.length+' 位本隊球員沒登記'}),
-   el('small',{class:'muted',text:'登記截止前提醒，按下去選 LINE 群組貼上名單。'}),
-   el('button',{type:'button',class:'line-share-btn full',text:'分享到 LINE 群組提醒',click:()=>regRemindShare(text)}));
+   el('small',{class:'muted',text:'登記截止前提醒，按下去開 LINE 轉傳，可以選群組、好友或 Keep。'}),
+   // 第五十六批：改用平常的 LINE 轉傳（跟名冊的分享一樣），才看得到 Keep
+   lineShareLink(text,'分享到 LINE 群組提醒'));
  }));
 }
 // 首頁宮格右上角數字：家長看未繳筆數；管理員看待審核件數
