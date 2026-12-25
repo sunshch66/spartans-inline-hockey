@@ -261,3 +261,4 @@ body.home-page > main,body:not(.home-page) > main{padding-top:var(--space-md)}
 .r36-track{align-items:flex-start;transition:height .15s ease}
 .session-fee-line{margin:4px 0 0;font-size:14px;font-weight:500}
 .checkin-coach{opacity:.85}.coach-tag{display:inline-block;padding:1px 8px;margin-right:6px;border-radius:10px;background:var(--gold,#c9a227);color:#111;font-size:13px;font-weight:700}
+textarea.auto-grow{min-height:44px;resize:none;overflow-y:hidden;line-height:1.5}
