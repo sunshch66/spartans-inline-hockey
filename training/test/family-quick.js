@@ -67,7 +67,7 @@ function familyQuickOpen(kind,item=null){
    f.slot=dropdown('時段',['早上','下午','晚上'],result.slot||'早上');
    // 第五十四批：類型、地點也是「常用 4 個＋自訂」
    const quickSessions=(data?.sessions||[]).filter(x=>x.type!=='比賽');
-   f.type=choiceWithOther('類型',topChoices(['球隊訓練','自主練習'],quickSessions.map(x=>x.type)),result.type||'球隊訓練');
+   f.type=choiceWithOther('類型',topChoices(['球隊訓練','自主練習','練習賽'],quickSessions.map(x=>x.type)),result.type||'球隊訓練');if(typeof withFeeLine==='function')withFeeLine(f.type);
    f.time=timeRangePicker(f.slot.get(),result.time);
    f.slot.node.querySelector('select').addEventListener('change',()=>f.time.reset(f.slot.get()));
    f.location=choiceWithOther('地點',topChoices([DEFAULT_PLACE],quickSessions.map(x=>(x.location||'').trim())),result.location||DEFAULT_PLACE,30);
