@@ -43,7 +43,12 @@ function familyQuickOpen(kind,item=null){
   if(!result||result.id!==id)throw Error('無法確認這筆資料');
   const title=(id?'修改':'新增')+({announcement:'公告',training:'訓練場次',tournament:'盃賽'}[kind]||'');
   const area=div('family-quick-body');
-  const panel=el('section',{class:'card family-quick-panel','aria-label':title},el('h2',{text:title}),area);
+  // 長表單最上面的向上箭頭：收合表單、保留沒存的內容（跟其他表單一樣）
+  const resume=btn('展開表單（保留未儲存內容）',()=>{area.hidden=false;resume.hidden=true;tools.hidden=false;scrollToTopOf(panel)},'full',false);resume.hidden=true;
+  const up=collapseArrow(()=>{area.hidden=true;resume.hidden=false;tools.hidden=true;window.scrollTo({top:backY,behavior:'instant'})});
+  up.setAttribute('aria-label','收合表單，保留未儲存內容');up.title='收合表單';
+  const tools=div('form-collapse-tools',up);
+  const panel=el('section',{class:'card family-quick-panel','aria-label':title},tools,el('h2',{text:title}),resume,area);
   let ticket=familyQuickTicket;
   const backY=window.scrollY;
   const close=btn('關閉',()=>{panel.remove();window.scrollTo({top:backY,behavior:'instant'})},'link');
