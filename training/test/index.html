@@ -223,7 +223,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=106"></script><script src="family-quick.js?v=135"></script><script src="session-coach.js?v=120"></script><script src="training-registration.js?v=127"></script><script src="training-roster.js?v=135"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=138"></script><script src="fee-plan-all.js?v=138"></script><script src="coach-pay.js?v=136"></script><script defer src="fee-receipt.js?v=138"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=122"></script><script src="role-perm.js?v=106"></script><script>
+</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=106"></script><script src="family-quick.js?v=135"></script><script src="session-coach.js?v=120"></script><script src="training-registration.js?v=127"></script><script src="training-roster.js?v=141"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=138"></script><script src="fee-plan-all.js?v=138"></script><script src="coach-pay.js?v=136"></script><script defer src="fee-receipt.js?v=138"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=122"></script><script src="role-perm.js?v=106"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=true;
@@ -392,8 +392,10 @@ function rosterKind(p){
 function rosterRowCaption(p){
  const kind=rosterKind(p);
  const team=String(p.externalTeamName??(p.externalKind==='mustang'?'野馬':'')).trim();
- return (p.number?'#'+p.number+' ':'')+p.name+(kind==='joint'&&team?'（'+team+'）':'')+(p.group?'｜'+p.group:'');
+ return (p.number?'#'+p.number+' ':'')+p.name+(kind==='joint'&&team?'（'+team+'）':'')+(p.group?'｜'+groupLabel(p.group):'');
 }
+// 組別只在畫面後面加「組」（小中→小中組），表裡的資料不變；已經有「組」的不重複加
+function groupLabel(g){g=String(g??'').trim();return !g?'':g.endsWith('組')?g:g+'組'}
 function externalRosterBadge(p){
  const k=rosterKind(p);
  if(k==='free')return '自由球員';
@@ -454,7 +456,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='140';
+const TEST_BUILD='141';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -1220,7 +1222,7 @@ function cardGame(child,fee){
 // 第三十九批：球員卡名字下面只寫組別（主組別＋兼任組別），例如「公開組」「高中組」
 function playerGroups(child){
  const names=[child.group,...String(child.subGroup||'').split(/[,，、\s]+/)].map(x=>String(x||'').trim()).filter(Boolean)
-  .map(x=>x.endsWith('組')?x:x+'組').filter((x,i,a)=>a.indexOf(x)===i);
+  .map(groupLabel).filter((x,i,a)=>a.indexOf(x)===i);
  return names.length?el('span',{class:'player-groups'},...names.map(x=>el('small',{class:'player-group',text:x}))):null;
 }
 function playerCardSection(){
