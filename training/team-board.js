@@ -43,6 +43,7 @@ function weekBody(d){
    boardStat(boardMoney(t.unpaid),'未繳總額（'+t.unpaidCount+' 筆）'),
    boardStat(att.rate===null||att.rate===undefined?'—':att.rate+'%','本月出席率'),
    boardStat(String(att.sessions||0),'本月已點名場次')));
+  if(typeof statsTrialNote62==='function'){const n=statsTrialNote62();if(n)out.push(n)}
   if(t.tbd)out.push(el('p',{class:'muted',text:'另有 '+t.tbd+' 筆金額待定，沒有算在未繳總額裡。'}));
   out.push(btn('看收費管理',()=>openAdminCenter('收費管理'),'full'));
  }
