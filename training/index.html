@@ -211,7 +211,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .cp-home{display:grid;gap:6px;margin:0 0 12px}
 .reg-remind-card{display:grid;gap:6px;border-color:#06c755}
 .line-share-btn{background:#06c755;color:#fff;border-color:#06c755;font-weight:800}
-</style><link rel="stylesheet" href="home-overview.css?v=43"><link rel="stylesheet" href="fee-game.css?v=97"><link rel="stylesheet" href="reg31.css?v=107"><style>
+</style><link rel="stylesheet" href="home-overview.css?v=43"><link rel="stylesheet" href="fee-game.css?v=97"><link rel="stylesheet" href="reg31.css?v=109"><style>
 .add-body>.admin-form-tools{display:flex;justify-content:flex-end;margin-block:0 4px}
 .form-collapse-tools{display:flex;justify-content:flex-end;margin-block:0 4px}.form-collapse-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
 .add-body>.admin-form-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
@@ -223,7 +223,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=93"></script><script src="family-quick.js?v=108"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=107"></script><script src="training-roster.js?v=107"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=97"></script><script src="coach-pay.js?v=102"></script><script defer src="fee-receipt.js?v=93"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=103"></script><script src="role-perm.js?v=93"></script><script>
+</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=93"></script><script src="family-quick.js?v=109"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=107"></script><script src="training-roster.js?v=109"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=97"></script><script src="fee-plan-all.js?v=109"></script><script src="coach-pay.js?v=109"></script><script defer src="fee-receipt.js?v=93"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=103"></script><script src="role-perm.js?v=93"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -432,7 +432,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='108';
+const TEST_BUILD='109';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -1538,6 +1538,25 @@ function sessionFeeText(t,mode){
  if(mode==='只收場地費')return '本場收費（次繳）：只收場地費';
  return '本場收費（次繳）：場地費＋訓練費';
 }
+// 跟費用有關、管理員確認過就鎖：點名已確認的場次，類型、本場收費、上課教練要先按「解鎖修改」再問一次
+let feeLockCache=null;
+async function confirmedSessionIds(){
+ if(feeLockCache&&Date.now()-feeLockCache.t<60000)return feeLockCache.set;
+ let set=new Set();try{const r=await api('sessionLocks');if(Array.isArray(r?.confirmed))set=new Set(r.confirmed.map(String))}catch(e){}
+ feeLockCache={t:Date.now(),set};return set;
+}
+function feeLockGuard(sessionId,nodes){
+ const items=(nodes||[]).filter(Boolean);
+ if(!sessionId||!items.length)return null;
+ const note=div('fee-lock');note.hidden=true;
+ const lock=on=>items.forEach(n=>n.querySelectorAll('input,select,textarea,button').forEach(x=>{if(on){if(!x.disabled){x.dataset.feeLock='1';x.disabled=true}}else if(x.dataset.feeLock){delete x.dataset.feeLock;x.disabled=false}}));
+ note.append(txt('🔒 這場點名已確認，類型、本場收費、上課教練已鎖定。','muted'),btn('解鎖修改',()=>run(async()=>{
+  if(!(await askConfirm('這場點名已確認，修改會影響費用，確定要改嗎？',{ok:'要修改',cancel:'不改'})))return;
+  lock(false);note.hidden=true;
+ }),'secondary full'));
+ confirmedSessionIds().then(set=>{if(set.has(String(sessionId))){lock(true);note.hidden=false}});
+ return note;
+}
 function withFeeLine(c,mode0){
  const sel=c.node.querySelector('select'),inp=c.node.querySelector('input');
  const p=el('p',{class:'muted session-fee-line'});
@@ -1837,7 +1856,9 @@ function sessionManager(opts={}){
    await api('deleteSession',{id:s.id});
    await afterTrainingWrite('已刪除場次',remove.closest('section'),readTrainingAdmin,()=>slotForm.close());
   }),'full delete-session'):null;
-  return sec(title,s?.status==='取消'&&!restore?stopNoticeBox(s):null,restore?el('p',{class:'muted',text:'恢復後這一場重新開放登記，時間、地點照原本的。確認沒問題再按下面「確認恢復開放」。'}):null,...Object.values(f).map(x=>x.node),coachField?coachField.node:null,!stop&&!restore&&s&&!coachField?sessionCoachEditor(s,coachInitial):null,save,remove);
+  const coachEditor=!stop&&!restore&&s&&!coachField?sessionCoachEditor(s,coachInitial):null;
+  const feeLock=s&&!stop&&!restore?feeLockGuard(s.id,[f.type.node,coachField?.node,coachEditor]):null;
+  return sec(title,s?.status==='取消'&&!restore?stopNoticeBox(s):null,restore?el('p',{class:'muted',text:'恢復後這一場重新開放登記，時間、地點照原本的。確認沒問題再按下面「確認恢復開放」。'}):null,feeLock,...Object.values(f).map(x=>x.node),coachField?coachField.node:null,coachEditor,save,remove);
  };
  const headerOnly=quickAddSpec()?.label==='新增場次';
  const slotForm=formSlot('新增場次',()=>edit(),{headerOnly});

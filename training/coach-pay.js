@@ -172,7 +172,8 @@ function sessionCoachPastPanel58(){
      try{const v=f.get();await sessionCoachSave58({id:s.id},v,s.coach);s.coach=v;sessionCoachPatch58(s.id,v);toast('已儲存上課教練');try{await reloadState()}catch{}look()}
      catch(e){msg(e.message,true)}
     },'primary');
-    return div('cp-past-row',el('b',{text:cpDate(s.date)+' '+s.slot+(s.time?' '+s.time:'')}),f.node,save);
+    const lockNote=typeof feeLockGuard==='function'?feeLockGuard(s.id,[f.node,save]):null;
+    return div('cp-past-row',el('b',{text:cpDate(s.date)+' '+s.slot+(s.time?' '+s.time:'')}),lockNote,f.node,save);
    }));
   }catch(e){area.replaceChildren(el('p',{class:'warn',text:'載入失敗：'+e.message}))}
  };
