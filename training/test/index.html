@@ -454,7 +454,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='139';
+const TEST_BUILD='140';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -2080,27 +2080,55 @@ function familyAdminPage(){
 function b40AdminSection(a){
  const apps=a.bindApps||[];if(!apps.length)return null;
  const ps=a.players.filter(p=>p.active);
- const opts=[['','— 選球員 —'],...ps.map(p=>[p.id,rosterRowCaption(p)])];
- return sec('待綁定（'+apps.length+'）',el('p',{class:'module-help',text:'用綁定連結送來的申請。確認是哪位球員後按「綁定」；資料不對按「退回」，對方會看到「請重新填寫」。'}),
+ // 名字差一個字（打錯字、同音字）也提示：排在選單最上面
+ const near=(x,y)=>{x=String(x||'');y=String(y||'');if(!x||!y||x===y)return false;const A=[...x],B=[...y];
+  if(A.length===B.length)return A.filter((c,i)=>c!==B[i]).length===1;
+  if(Math.abs(A.length-B.length)!==1)return false;const [L,S]=A.length>B.length?[A,B]:[B,A];
+  for(let i=0;i<L.length;i++)if([...L.slice(0,i),...L.slice(i+1)].join('')===S.join(''))return true;return false};
+ const optsFor=n=>{const close=ps.filter(p=>near(p.name,n));return [['','— 選球員 —'],...close.map(p=>[p.id,'名字相近：'+rosterRowCaption(p)]),...ps.filter(p=>!close.includes(p)).map(p=>[p.id,rosterRowCaption(p)])]};
+ const KINDS=[['正式球員','正式球員'],['野馬','聯訓球員（野馬）'],['聯訓','聯訓球員（其他隊）'],['自由球員','自由球員'],['一般球員','一般球員']];
+ return sec('待綁定（'+apps.length+'）',el('p',{class:'module-help',text:'用綁定連結送來的申請。確認是哪位球員後按「綁定」；名冊裡沒有的人按「名冊沒有，新增為球員」，選身分後一起新增並綁定。資料不對按「退回」，對方會看到「請重新填寫」。'}),
   ...apps.map(x=>{
    const names=x.role==='家長'?(x.players||[]):x.role==='教練'?[]:[x.name];
    const ambiguous=names.some(n=>ps.filter(p=>p.name===n).length>1);
-   const picks=names.map(n=>dropdown((x.role==='家長'?'孩子：':'球員：')+n,opts,b40UniquePlayerId_(ps,n)));
-   let completed=false;
+   let completed=false,bindBtn=null;
+   const rows=names.map((n,i)=>{
+    const exact=b40UniquePlayerId_(ps,n),d=dropdown((x.role==='家長'?'孩子：':'球員：')+n,optsFor(n),exact);
+    const hasNear=!exact&&ps.some(p=>near(p.name,n));
+    const kind=dropdown('身分',KINDS,'野馬'),team=field('隊名（聯訓必填）',''),num=field('背號（可留空）',''),grp=field('組別（可留空）','');
+    const syncTeam=()=>{team.node.hidden=kind.get()!=='聯訓'};kind.node.querySelector('select').addEventListener('change',syncTeam);syncTeam();
+    const box=div('b40-new',el('p',{class:'muted',text:'新增「'+n+'」到球員名冊，再一起綁定。'}),kind.node,team.node,num.node,grp.node);box.hidden=true;
+    const r={n,d,box,on:false,get:()=>({kind:kind.get(),team:team.get(),number:num.get(),group:grp.get()})};
+    const toggle=btn('名冊沒有，新增為球員',()=>{r.on=!r.on;box.hidden=!r.on;d.node.querySelector('select').disabled=r.on;toggle.textContent=r.on?'改回從名冊選':'名冊沒有，新增為球員';if(bindBtn)bindBtn.textContent=rows.some(q=>q.on)?'新增為球員並綁定':'綁定'});
+    r.node=div('b40-pick',d.node,hasNear?el('p',{class:'hint',text:'名冊沒有完全一樣的名字，最上面是名字相近的球員，請核對。'}):null,exact?null:toggle,box);
+    return r;
+   });
+   const create=async(r,i)=>{
+    const v=r.get(),ext=v.kind==='野馬'||v.kind==='聯訓'||v.kind==='自由球員';
+    if(v.kind==='聯訓'&&!String(v.team).trim())throw Error('請填 '+r.n+' 的隊名');
+    const payload={name:r.n,number:String(v.number||'').trim(),group:String(v.group||'').trim(),subGroup:'',position:'球員',active:'有效',
+     category:v.kind==='野馬'||v.kind==='聯訓'?'聯訓球員':v.kind,externalTeamName:v.kind==='野馬'?'野馬':ext?String(v.team||'').trim():'',externalTrainingPayer:v.kind==='野馬'?'野馬教練':ext?'個人':'',
+     requestKey:('b40new-'+x.id+'-'+i).replace(/[^a-zA-Z0-9-]/g,'')};
+    const out=await api('saveRosterPlayerV1',payload);
+    if(!out?.id)throw Error(r.n+' 新增球員沒有成功，請重新載入核對。');
+    return out.id;
+   };
+   bindBtn=btn('綁定',()=>run(async()=>{
+    if(completed)throw Error('此申請已處理，請重新載入確認。');
+    const picked=rows.map(r=>r.on?null:r.d.get());
+    if(rows.some((r,i)=>!r.on&&!picked[i]))throw Error('請每一位都選好球員，名冊沒有的按「名冊沒有，新增為球員」');
+    const chosen=picked.filter(Boolean);if(new Set(chosen).size!==chosen.length)throw Error('不可重複選擇同一球員');
+    const ids=[];for(let i=0;i<rows.length;i++)ids.push(rows[i].on?await create(rows[i],i):picked[i]);
+    if(new Set(ids).size!==ids.length)throw Error('不可重複選擇同一球員');
+    const out=await api('bindApprove',{id:x.id,playerIds:ids});
+    if(out?.ok!==true||typeof out.result!=='string'||!out.result.trim())throw Error('尚未確認綁定結果，請重新載入核對，不要重送。');
+    completed=true;
+    try{await reloadAdmin();msg('已綁定：'+x.name+' → '+out.result)}catch{msg('已收到綁定確認，請重新整理核對名冊，不要重送。')}
+   }),'primary');
    return div('card family-card b40-app',el('strong',{text:b40AppLine(x)}),el('div',{class:'muted',text:'送出時間 '+(x.at||'').slice(5,16)}),
     x.role==='教練'||x.role===B43_COACH_SELF?el('p',{class:'module-help',text:x.role==='教練'?'按「綁定」會把他設成教練，不用選球員。':'按「綁定」會綁定球員本人，並設成教練。'}):null,
-    ...picks.map(d=>d.node),ambiguous?el('p',{class:'warn',text:'有同名球員，請核對背號、組別及本人關係後手動選擇。'}):null,
-    div('family-actions',
-     btn('綁定',()=>run(async()=>{
-      if(completed)throw Error('此申請已處理，請重新載入確認。');
-      const ids=picks.map(d=>d.get()).filter(Boolean);
-      if(ids.length<picks.length)throw Error('請每一位都選好球員');
-      if(new Set(ids).size!==ids.length)throw Error('不可重複選擇同一球員');
-      const out=await api('bindApprove',{id:x.id,playerIds:ids});
-      if(out?.ok!==true||typeof out.result!=='string'||!out.result.trim())throw Error('尚未確認綁定結果，請重新載入核對，不要重送。');
-      completed=true;
-      try{await reloadAdmin();msg('已綁定：'+x.name+' → '+out.result)}catch{msg('已收到綁定確認，請重新整理核對名冊，不要重送。')}
-     }),'primary'),
+    ...rows.map(r=>r.node),ambiguous?el('p',{class:'warn',text:'有同名球員，請核對背號、組別及本人關係後手動選擇。'}):null,
+    div('family-actions',bindBtn,
      btn('退回',()=>run(async()=>{
       if(completed)throw Error('此申請已處理，請重新載入確認。');
       const reason=prompt('退回原因（可不填）','');if(reason===null)return;
