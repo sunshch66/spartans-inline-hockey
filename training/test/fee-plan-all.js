@@ -2,10 +2,15 @@
 // 改過的那行變色，最下面「全部儲存」只存有改的人。野馬球員的訓練費由野馬教練結算，只顯示不能選。
 // 規則不變：只確認本期繳法或排定下期，不會立即開帳，也不改其他費別。
 let feePlanAllCache=null;
-function feePlanAllRead(ids,scope){
- const one=id=>api('feeCycleView',{playerId:id}).then(v=>v,e=>({error:e?.message||'讀取失敗'}));
- const slow=async()=>{const out={};let i=0;const work=async()=>{while(i<ids.length){const id=ids[i++];out[id]=await one(id)}};await Promise.all(Array.from({length:Math.min(6,ids.length)},work));return out};
- return api('feeCycleViewAll',{playerIds:ids}).then(r=>r&&r.rows&&typeof r.rows==='object'?r.rows:slow(),()=>slow());
+async function feePlanAllRead(ids,onRows,alive){
+ // 分批讀（每批 6 人），讀到一批就先畫出來；後端還沒有整批讀取時改成一個一個讀
+ let batch=true;
+ for(let i=0;i<ids.length&&alive();i+=6){
+  const part=ids.slice(i,i+6);let rows=null;
+  if(batch){try{const r=await api('feeCycleViewAll',{playerIds:part});if(r&&r.rows&&typeof r.rows==='object')rows=r.rows;else batch=false}catch(e){batch=false}}
+  if(!rows){rows={};for(const id of part){if(!alive())return;try{rows[id]=await api('feeCycleView',{playerId:id})}catch(e){rows[id]={error:e?.message||'讀取失敗'}}}}
+  if(alive())onRows(rows,Math.min(i+6,ids.length));
+ }
 }
 function feeHistoryPlanPanel(){
  if(!feeData?.feePlanHistoryV1||parentView()||previewAs()||!hasPerm('收費管理'))return null;
@@ -19,7 +24,7 @@ function feeHistoryPlanPanel(){
  const saveBtn=btn('全部儲存',()=>saveAll(),'primary',true);
  const count=el('p',{class:'muted fee-plan-count'});
  let rows=[];
- const refreshCount=()=>{const n=rows.filter(r=>r.changed()).length;feePlanDirty=n>0;saveBtn.disabled=!n;saveBtn.textContent=n?'全部儲存（'+n+' 人有改）':'全部儲存';count.textContent=n?'有改的 '+n+' 人會變色，按「全部儲存」才會存。':'沒有改動。'};
+ const refreshCount=()=>{const n=rows.filter(r=>r.changed()).length;feePlanDirty=n>0;saveBtn.disabled=!n||loading;saveBtn.textContent=n?'全部儲存（'+n+' 人有改）':'全部儲存';count.textContent=n?'有改的 '+n+' 人會變色，按「全部儲存」才會存。':'沒有改動。'};
  search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();rows.forEach(r=>{r.node.hidden=!!q&&!r.label.toLowerCase().includes(q)})});
  const money=v=>v==null?'':String(v);
  const makeCat=(p,category,view)=>{
@@ -63,25 +68,30 @@ function feeHistoryPlanPanel(){
   box.append(head,sel,amt,note);
   return {node:box,changed,check,job,set on(f){onChange=f}};
  };
- const draw=all=>{
-  rows=players.map(p0=>{
-   const p={id:p0.id,label:rosterRowCaption(p0)};
-   const res=all[p.id]||{error:'讀取失敗'};
-   const cats=['場地費','訓練費'].map(c=>makeCat(p,c,res.error?{error:res.error}:res[c]));
-   const node=div('card fee-plan-row',el('strong',{class:'fee-plan-name',text:p.label}),...cats.map(c=>c.node));
-   const r={id:p.id,label:p.label,node,cats,changed:()=>cats.some(c=>c.changed())};
-   cats.forEach(c=>{c.on=()=>{node.classList.toggle('changed',r.changed());refreshCount()}});
-   return r;
-  });
-  list.replaceChildren(...rows.map(r=>r.node));refreshCount();
+ const makeRow=(p0,res)=>{
+  const p={id:p0.id,label:rosterRowCaption(p0)};
+  res=res||{error:'讀取失敗'};
+  const cats=['場地費','訓練費'].map(c=>makeCat(p,c,res.error?{error:res.error}:res[c]));
+  const node=div('card fee-plan-row',el('strong',{class:'fee-plan-name',text:p.label}),...cats.map(c=>c.node));
+  const r={id:p.id,label:p.label,node,cats,changed:()=>cats.some(c=>c.changed())};
+  cats.forEach(c=>{c.on=()=>{node.classList.toggle('changed',r.changed());refreshCount()}});
+  const q=search.value.trim().toLowerCase();node.hidden=!!q&&!p.label.toLowerCase().includes(q);
+  return r;
  };
+ let loading=false,seq=0;
  const load=async()=>{
-  say('載入全部球員的繳費方式…');list.replaceChildren();saveBtn.disabled=true;
+  const n=++seq;loading=true;rows=[];list.replaceChildren();refreshCount();
+  const all={},alive=()=>n===seq&&list.isConnected&&roleScope===roleRequestScope();
+  say('載入全部球員的繳費方式… 0/'+players.length);
   try{
-   const all=await feePlanAllRead(players.map(p=>p.id),roleScope);
-   if(!list.isConnected||roleScope!==roleRequestScope())return null;
-   say('');draw(all);return all;
-  }catch(e){say((e?.message||'載入失敗')+'，請重試。',true);list.append(btn('重新載入',load));return null}
+   await feePlanAllRead(players.map(p=>p.id),(got,done)=>{
+    Object.assign(all,got);
+    players.filter(p=>p.id in got).forEach(p=>{const r=makeRow(p,got[p.id]);rows.push(r);list.append(r.node)});
+    say(done<players.length?'載入全部球員的繳費方式… '+done+'/'+players.length:'');
+   },alive);
+   if(!alive())return null;
+   loading=false;say('');refreshCount();return all;
+  }catch(e){if(alive()){loading=false;say((e?.message||'載入失敗')+'，請重試。',true);list.append(btn('重新載入',load))}return null}
  };
  const saveAll=()=>run(async()=>{
   if(!hasPerm('收費管理')||parentView()||previewAs())throw Error('請切回有收費權限的管理身分。');
