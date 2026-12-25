@@ -94,13 +94,17 @@ function familyQuickOpen(kind,item=null){
    if(kind==='announcement'&&!await askConfirm(id?'確定儲存公告修改？':'確定在官方網站發布這則公告？'))return;
    saving=true;save.disabled=true;close.disabled=true;status.textContent='儲存中…';
    try{
-    const stored=await api('familyQuickSave',payload);
-    if(stored?.saved!==true||stored.kind!==kind||stored.id!==id)throw Error('unknown');
+    // 只改上課教練／本場收費、場次本身沒改：不用再存場次（已開訓的場次也能補填教練）
+    const same=kind==='training'&&id&&['date','slot','type','time','location','note'].every(k=>String(payload[k]||'').replaceAll('-','/').trim()===String(result[k]||'').replaceAll('-','/').trim());
+    if(!same){
+     const stored=await api('familyQuickSave',payload);
+     if(stored?.saved!==true||stored.kind!==kind||stored.id!==id)throw Error('unknown');
+    }
     if(kind==='training'&&typeof saveSessionFeeMode==='function'){try{await saveSessionFeeMode(f.type,id?{sessionId:id}:{date:payload.date,slot:payload.slot},feeBefore)}catch(e){msg('本場收費沒存到：'+e.message,true)}}
     if(coachField){try{await sessionCoachSave58({id,date:payload.date,slot:payload.slot},coachField.get(),coachBefore)}catch(e){status.textContent='場次已儲存，上課教練沒存到：'+e.message;uncertain=true;msg('上課教練沒存到',true);try{await reloadState()}catch{}return}}
     status.textContent='已儲存。';uncertain=true;msg('已儲存');
     try{await reloadState()}catch{status.textContent='已儲存，請重新整理查看。'}
-   }catch{uncertain=true;status.textContent='未能確認是否儲存，請重新整理確認後再操作。'}
+   }catch(e){if(e?.server){status.textContent='沒有儲存：'+e.message;msg(e.message,true)}else{uncertain=true;status.textContent='未能確認是否儲存，請重新整理確認後再操作。'}}
    finally{saving=false;save.disabled=uncertain;close.disabled=false}
   },'primary full');
   area.replaceChildren(...Object.values(f).map(v=>v.node),...(coachField?[coachField.node]:[]),...(important?[el('label',{class:'check-line'},important,' 重要公告')]:[]),...(open.length?[txt('新盃賽先不開放報名，不設定費用。','muted'),...open.map(x=>el('label',{class:'check-line'},x.box,x.type))]:[]),save,status);
