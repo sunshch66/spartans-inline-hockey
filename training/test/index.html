@@ -223,7 +223,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=106"></script><script src="family-quick.js?v=135"></script><script src="session-coach.js?v=120"></script><script src="training-registration.js?v=127"></script><script src="training-roster.js?v=135"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=137"></script><script src="fee-plan-all.js?v=137"></script><script src="coach-pay.js?v=136"></script><script defer src="fee-receipt.js?v=107"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=122"></script><script src="role-perm.js?v=106"></script><script>
+</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=106"></script><script src="family-quick.js?v=135"></script><script src="session-coach.js?v=120"></script><script src="training-registration.js?v=127"></script><script src="training-roster.js?v=135"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=138"></script><script src="fee-plan-all.js?v=138"></script><script src="coach-pay.js?v=136"></script><script defer src="fee-receipt.js?v=138"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=122"></script><script src="role-perm.js?v=106"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=true;
@@ -454,7 +454,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='137';
+const TEST_BUILD='138';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -1416,7 +1416,7 @@ const moduleHelp={
  數據統計:'只算已確認點名的場次。出席率＝（實到＋遲到）÷ 應到場次。',
  球隊公告:'新增：按最上方「＋新增公告」。範圍：公開＝訪客也看得到；球員限定＝名冊球員及家長；本隊限定＝正式球員、家長、教練、領隊、球隊管理、管理員，非本隊球員及其家長看不到。點公告的「修改」可以改內容；下架的公告收在最下面，可以重新上架。',
  訊息通知:'發 LINE 通知，會用到官方帳號每月免費額度。對象選「全體成員」（本隊＋聯訓球員＋一般球員）或「本隊限定」（聯訓球員和一般球員不會收到）；訪客、試訓球員都不會收到。',
- 收費管理:'只記帳，不收線上付款。訓練費、比賽費、特訓報名費、其他費用都在同一份帳；場地費另有人收，App 不記。先到「收費標準」設金額和收費起算日。每位球員預設次繳，要改季繳、月繳或不收，到「繳費方式」個別改或用「批次設定繳費方式」一次改。季繳、月繳每期記一筆；次繳在管理員確認點名「實到／遲到」時記一筆，請假、缺席不收。收到錢後在「收費總覽」按「已付」，金額還沒定的那筆填好收到的金額就能直接勾已付。家長在 App「我的費用」看帳，不用 LINE 推播。「匯出 Excel」可下載全部紀錄。',
+ 收費管理:'只記帳，不收線上付款。訓練費、比賽費、特訓報名費、其他費用都在同一份帳。先到「收費標準」設金額和收費起算日。每位球員預設次繳，要改月繳或不收，到「繳費方式」改。月繳每月記一筆；次繳在管理員確認點名「實到／遲到」時記一筆，請假、缺席不收。收到錢後在「收費總覽」按「已付」，金額還沒定的那筆填好收到的金額就能直接勾已付。家長在 App「我的費用」看帳，不用 LINE 推播。「匯出 Excel」可下載全部紀錄。',
  報名管理:'課程、比賽、球隊活動都在這裡；固定的球隊訓練還是在「場次管理」。按「＋新增報名項目」先選類型。課程：填日期、地點、名額、截止，按「依身分分價」可以正式、聯訓、一般球員各定一個價錢。比賽：可以排好幾天的賽程（例如中正杯），報名一次、比賽費收一次。活動（聚餐等）：填時間地點和每人費用，家長回參加或不參加、幾個人，不用審核。家長在「報名專區」報名；課程和比賽要你按核准才算報名成功，核准後自動記報名費。',
  角色與權限:'指派角色：點清單裡的人，勾管理員、教練、財務，選職務（領隊、球隊管理），一個人可以有多個角色；不在清單上的人按「＋新增人員」填 LINE 代碼。角色功能：每個角色一張卡，打勾的功能才看得到、才能用；「比照管理員」一鍵開成和管理員一樣，「恢復原設定」回到原本的設定。每次修改都記在異動紀錄。',
  系統管理:'僅總管理員可變更職務與教練名單。新增教練：按「＋新增教練」，填對方的 LINE 代碼（U 開頭）和姓名。領隊、球隊管理：按「＋新增領隊／球隊管理」，選職稱。他們可以發公告（不能發公開）、看全隊名單、分享未登記名單；不能改場次、名冊、綁定，也不能發推播。'
@@ -1549,14 +1549,14 @@ function choiceMemory(name){try{const m=JSON.parse(localStorage.getItem('spartan
 function choiceRemember(name,v){if(!v)return;try{const m=choiceMemory(name);m[v]=(Number(m[v])||0)+1;localStorage.setItem('spartans-choice:'+name,JSON.stringify(m))}catch{}}
 // 提醒：沒寫提醒的場次也算一次「不用提醒」，常用的才會排前面
 function reminderChoices(sessions){return topChoices([DEFAULT_REMINDER,NO_REMINDER],sessions.map(s=>trainingContent(s).note.trim()).map(n=>n||NO_REMINDER).filter(n=>!n.includes('\n')&&n.length<=40),99)}
-// 本場收費：跟著類型即時顯示。場地費另有人收，App 只記訓練費（2026-12-25 起）。
-// 球隊訓練收訓練費；自主練習、練習賽不收（練習賽不記教練鐘點費）；自訂類型由管理員選：收訓練費（預設）／不收費（也不記教練鐘點費）
+// 本場收費：跟著類型即時顯示。App 只記訓練費（2026-12-25 起）。
+// 球隊訓練、練習賽收訓練費（練習賽不記教練鐘點費）；自主練習不收；自訂類型由管理員選：收訓練費（預設）／不收費（也不記教練鐘點費）
 const FEE_MODES=['場地費＋訓練費','只收場地費','不收費'];
 const FEE_MODE_LABEL={'場地費＋訓練費':'收訓練費','只收場地費':'不收費（舊設定，會記鐘點費）','不收費':'不收費'};
 const FIXED_FEE_TYPES=['球隊訓練','自主練習','練習賽'];
 function sessionFeeText(t,mode){
  t=String(t||'').trim();if(!t)return '';
- if(t==='練習賽')return '本場收費（次繳）：不收費，也不記教練鐘點費';
+ if(t==='練習賽')return '本場收費（次繳）：訓練費（不記教練鐘點費）';
  if(t==='自主練習')return '本場收費（次繳）：不收費';
  if(t==='球隊訓練')return '本場收費（次繳）：訓練費';
  if(mode==='不收費')return '本場收費（次繳）：不收費，也不記教練鐘點費';
