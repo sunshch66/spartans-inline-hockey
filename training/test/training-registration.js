@@ -495,9 +495,16 @@ function regCarousel(all,showNames,staff=null){
   if(!track.isConnected||!track.clientWidth)return;
   const i=Math.round(track.scrollLeft/track.clientWidth),s=all[i];
   if(!staff&&i>=all.length-2)regLoadMore();
+  fit(i);
   if(s&&s.id!==slot){slot=s.id;day=s.date;render()}
  },140)},{passive:true});
- requestAnimationFrame(()=>{if(track.isConnected&&track.clientWidth)track.scrollLeft=idx*track.clientWidth});
+ // 第六十六批：卡片區高度跟著「目前這張」走（沒有備註就短、有備註才拉長），下面的出席名單直接接上來；
+ // 滑動時取左右兩張較高的那張，避免被切掉，停下來再縮回新的那張
+ const slides=[...track.children];
+ const fit=(a,b=a)=>{const h=Math.max(slides[a]?.offsetHeight||0,slides[b]?.offsetHeight||0);if(h)track.style.height=h+'px'};
+ track.addEventListener('scroll',()=>{if(!track.clientWidth)return;const x=track.scrollLeft/track.clientWidth;fit(Math.floor(x),Math.ceil(x))},{passive:true});
+ if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>{if(!track.isConnected){ro.disconnect();return}if(!track.clientWidth)return;fit(Math.round(track.scrollLeft/track.clientWidth))});slides.forEach(s=>ro.observe(s))}
+ requestAnimationFrame(()=>{if(track.isConnected&&track.clientWidth)track.scrollLeft=idx*track.clientWidth;fit(idx)});
  return track;
 }
 // 卡片下方小點：這天第幾場
