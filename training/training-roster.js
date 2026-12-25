@@ -282,6 +282,7 @@ function staffAttendance(manage=false){
   const search=manage?el('input',{type:'search',placeholder:'搜尋球員姓名或背號','aria-label':'搜尋球員姓名或背號',
    input:()=>drawPlayers()}):null;
   records=[...records].sort((a,b)=>(plannedOrder[a.planned||'尚未登記']??3)-(plannedOrder[b.planned||'尚未登記']??3));
+  const sessionCoach=String(session.coach||'').trim().slice(0,12);
   const admin=!!data.admin;
   const confirmAllowed=canConfirm??admin;
   const draftAllowed=canDraft??true;
@@ -326,6 +327,9 @@ function staffAttendance(manage=false){
      hasStarted?grid(4,...buttons):null);
    }));
    if(records.length&&!matches.length)list.append(txt(onlyAbsent?'目前沒有缺席的人 ✓':'沒有符合的球員','muted'));
+   // 這堂的上課教練：排最下面、標「教練」，不用點名，不算缺席
+   if(sessionCoach&&!onlyAbsent&&(!query||sessionCoach.toLowerCase().includes(query)))list.append(div('card checkin-player checkin-coach',
+    el('strong',{text:sessionCoach}),el('span',{class:'checkin-planned'},el('span',{class:'coach-tag',text:'教練'}),'本堂上課教練，不用點名')));
   }
   function commit(mode){
    return run(async()=>{
