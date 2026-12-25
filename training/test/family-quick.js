@@ -112,7 +112,8 @@ function familyQuickOpen(kind,item=null){
    }catch(e){if(e?.server){status.textContent='沒有儲存：'+e.message;msg(e.message,true)}else{uncertain=true;status.textContent='未能確認是否儲存，請重新整理確認後再操作。'}}
    finally{saving=false;save.disabled=uncertain;close.disabled=false}
   },'primary full');
-  area.replaceChildren(...Object.values(f).map(v=>v.node),...(coachField?[coachField.node]:[]),...(important?[el('label',{class:'check-line'},important,' 重要公告')]:[]),...(open.length?[txt('新盃賽先不開放報名，不設定費用。','muted'),...open.map(x=>el('label',{class:'check-line'},x.box,x.type))]:[]),save,status);
+  const feeLock=kind==='training'&&id&&typeof feeLockGuard==='function'?feeLockGuard(id,[f.type?.node,coachField?.node]):null;
+  area.replaceChildren(...(feeLock?[feeLock]:[]),...Object.values(f).map(v=>v.node),...(coachField?[coachField.node]:[]),...(important?[el('label',{class:'check-line'},important,' 重要公告')]:[]),...(open.length?[txt('新盃賽先不開放報名，不設定費用。','muted'),...open.map(x=>el('label',{class:'check-line'},x.box,x.type))]:[]),save,status);
   if(!scopeCurrent())return;
   ticket=++familyQuickTicket;
   const prior=root.querySelector('.family-quick-panel');

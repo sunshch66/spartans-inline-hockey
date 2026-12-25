@@ -266,3 +266,5 @@ textarea.auto-grow{min-height:44px;resize:none;overflow-y:hidden;line-height:1.5
 
 /* 繳費方式全部展開 */
 .fee-plan-row{padding:10px 12px;margin-block:6px}.fee-plan-row.changed{background:var(--pale);border-color:var(--gold);box-shadow:inset 4px 0 0 var(--gold)}.fee-plan-name{display:block;margin-bottom:4px}.fee-plan-cat{display:grid;grid-template-columns:3.6em minmax(0,1fr) 6.5em;gap:6px;align-items:center;margin-block:4px}.fee-plan-cat select,.fee-plan-cat input{min-height:40px;margin:0;width:100%;min-width:0}.fee-plan-note,.fee-plan-fixed{grid-column:2/-1;font-size:.85em}.fee-plan-all-body>input[type=search]{margin-block:8px;width:100%}
+.checkin-unlock{margin-block:4px 8px}
+.fee-lock{border:1px solid var(--gold);border-radius:12px;padding:8px 10px;margin-block:6px 10px;background:var(--pale)}.fee-lock p{margin:0 0 6px}
