@@ -173,7 +173,7 @@ function roster(){
     const status=p.status||'尚未登記';
     const badge=statePill(status,p.late&&status==='請假'?'臨時請假':rosterFilters.find(([value])=>value===status)?.[1]||status);
     group.append(div('roster',txt(p.number||'—','number'),
-     div('',txt(p.name),el('div',{class:'muted',text:p.group})),
+     div('',txt(p.name),el('div',{class:'muted',text:typeof groupLabel==='function'?groupLabel(p.group):p.group})),
      div('roster-player-status',badge,staff&&actual?
       txt('點名 '+(actual.get(p.id)||'未點名'),'muted'):null)));
    }
