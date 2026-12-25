@@ -1,7 +1,8 @@
-// 繳費方式：跟點名一樣，全部球員一次展開。每人一行：場地費、訓練費的繳法和金額。
+// 繳費方式：跟點名一樣，全部球員一次展開。每人一行：訓練費的繳法和金額（場地費另有人收，App 不記）。
 // 存好的會鎖住，按「修改」才能改；改過的那行變色，最下面「全部儲存」只存有改的人。
 // 收費起算日以前：直接設繳法和金額，從起算日開始算，不會先開帳。之後照原本規則：只確認本期繳法或排定下期。
 // 野馬球員的訓練費由野馬教練結算，只顯示不能選。
+const FEE_PLAN_CATS=['訓練費'];
 async function feePlanAllRead(ids,onRows,alive){
  // 分批讀（每批 6 人），讀到一批就先畫出來；後端還沒有整批讀取時改成一個一個讀
  let batch=true;
@@ -86,7 +87,7 @@ function feeHistoryPlanPanel(){
  const makeRow=(p0,res)=>{
   const p={id:p0.id,label:rosterRowCaption(p0)};
   res=res||{error:'讀取失敗'};
-  const cats=['場地費','訓練費'].map(c=>makeCat(p,c,res.error?{error:res.error}:res[c]));
+  const cats=FEE_PLAN_CATS.map(c=>makeCat(p,c,res.error?{error:res.error}:res[c]));
   const node=div('card fee-plan-row',el('strong',{class:'fee-plan-name',text:p.label}),...cats.map(c=>c.node));
   const r={id:p.id,label:p.label,node,cats,changed:()=>cats.some(c=>c.changed())};
   cats.forEach(c=>{c.on=()=>{node.classList.toggle('changed',r.changed());refreshCount()}});
@@ -118,13 +119,13 @@ function feeHistoryPlanPanel(){
   const fails=[];let done=0;
   if(preset?.enabled){
    // 起算日以前：一次存，寫進繳費方式
-   const items=changedRows.map(r=>{const [v,t]=r.cats.map(c=>c.value?c.value():null);return {playerId:r.id,venue:v?.method||'',venueAmount:v?.amount??null,train:t?.method||'',trainAmount:t?.amount??null}});
+   const items=changedRows.map(r=>{const [t]=r.cats.map(c=>c.value?c.value():null);return {playerId:r.id,venue:'',venueAmount:null,train:t?.method||'',trainAmount:t?.amount??null}});
    say('儲存中…');
    const out=await api('feePlanPreset',{items});
    feePlanDirty=false;locked=true;
    const fresh=await load();
    if(fresh)changedRows.forEach(r=>{
-    r.cats.forEach((c,i)=>{if(!c.changed||!c.value)return;const want=c.value(),cat=['場地費','訓練費'][i],now=fresh[r.id]?.[cat]?.current;
+    r.cats.forEach((c,i)=>{if(!c.changed||!c.value)return;const want=c.value(),cat=FEE_PLAN_CATS[i],now=fresh[r.id]?.[cat]?.current;
      if(!want||!now)return;const m=want.method==='大學生月繳'?'月繳':want.method;
      if(now.method!==m&&now.method!==want.method)fails.push(r.label+' '+cat+'：已送出，但畫面還沒核對到，請看這一行是否正確')});
    });

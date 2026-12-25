@@ -454,7 +454,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='138';
+const TEST_BUILD='139';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -1550,13 +1550,13 @@ function choiceRemember(name,v){if(!v)return;try{const m=choiceMemory(name);m[v]
 // 提醒：沒寫提醒的場次也算一次「不用提醒」，常用的才會排前面
 function reminderChoices(sessions){return topChoices([DEFAULT_REMINDER,NO_REMINDER],sessions.map(s=>trainingContent(s).note.trim()).map(n=>n||NO_REMINDER).filter(n=>!n.includes('\n')&&n.length<=40),99)}
 // 本場收費：跟著類型即時顯示。App 只記訓練費（2026-12-25 起）。
-// 球隊訓練、練習賽收訓練費（練習賽不記教練鐘點費）；自主練習不收；自訂類型由管理員選：收訓練費（預設）／不收費（也不記教練鐘點費）
+// 球隊訓練、練習賽收訓練費，也記教練鐘點費；自主練習不收；自訂類型由管理員選：收訓練費（預設）／不收費（也不記教練鐘點費）
 const FEE_MODES=['場地費＋訓練費','只收場地費','不收費'];
 const FEE_MODE_LABEL={'場地費＋訓練費':'收訓練費','只收場地費':'不收費（舊設定，會記鐘點費）','不收費':'不收費'};
 const FIXED_FEE_TYPES=['球隊訓練','自主練習','練習賽'];
 function sessionFeeText(t,mode){
  t=String(t||'').trim();if(!t)return '';
- if(t==='練習賽')return '本場收費（次繳）：訓練費（不記教練鐘點費）';
+ if(t==='練習賽')return '本場收費（次繳）：訓練費';
  if(t==='自主練習')return '本場收費（次繳）：不收費';
  if(t==='球隊訓練')return '本場收費（次繳）：訓練費';
  if(mode==='不收費')return '本場收費（次繳）：不收費，也不記教練鐘點費';
