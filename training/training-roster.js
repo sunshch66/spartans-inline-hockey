@@ -268,7 +268,8 @@ function staffAttendance(manage=false){
    }finally{lockControls(false)}
   });
  }
-  function showSession(session,{records,finalized,started,startTime,review,canConfirm,canDraft,reviewOnly,waitingForCoach}){
+  function showSession(session,res,unlocked=false){
+  let {records,finalized,started,startTime,review,canConfirm,canDraft,reviewOnly,waitingForCoach}=res||{};
   records=records||[];
   const start=attendanceStart(session);
   const hasStarted=started??start.started;
@@ -288,9 +289,17 @@ function staffAttendance(manage=false){
   const draftAllowed=canDraft??true;
   const lastDay=admin?new Date(Date.parse(session.date.replaceAll('/','-')+'T12:00:00Z')+7*86400000).toISOString().slice(0,10).replaceAll('-','/'):session.date;
   const expired=todayTaipei()>lastDay;
-  const canEdit=hasStarted&&!expired&&(admin||!finalized)&&(draftAllowed||confirmAllowed);
+  const canEdit0=hasStarted&&!expired&&(admin||!finalized)&&(draftAllowed||confirmAllowed);
+  // 點名鎖定：存過的場次打開時先鎖住，按「修改點名」才能改，避免滑動時誤按影響費用
+  const saved=!!finalized||review==='草稿'||records.some(p=>p.actual);
+  const locked=canEdit0&&saved&&!unlocked;
+  const canEdit=canEdit0&&!locked;
+  const unlockBtn=locked?btn('修改點名',()=>run(async()=>{
+   if(finalized&&!(await askConfirm('這場已確認，修改會影響費用，確定要改嗎？',{ok:'要修改',cancel:'不改'})))return;
+   if(root.isConnected&&selected.get()===session.id)showSession(session,res,true);
+  }),'checkin-unlock full'):null;
   let onlyAbsent=false;
-  const pendingToggle=el('button',{type:'button',class:'checkin-filter','aria-pressed':'false',text:'○ 只看缺席',
+  const pendingToggle=el('button',{type:'button',class:'checkin-filter','aria-pressed':'false',text:'○ 只看缺席',disabled:locked,
    click:()=>{onlyAbsent=!onlyAbsent;pendingToggle.setAttribute('aria-pressed',String(onlyAbsent));
     pendingToggle.textContent=(onlyAbsent?'● ':'○ ')+'只看缺席';
     pendingToggle.classList.toggle('selected',onlyAbsent);drawPlayers()}});
@@ -300,12 +309,13 @@ function staffAttendance(manage=false){
   },'checkin-fill full'):null;
   const fillHelp=canEdit?el('p',{class:'module-help',text:'一鍵帶入：登記出席→實到、請假→請假、未登記→缺席。晚到的人用「只看缺席」找出來改成遲到。帶入後記得按儲存。'}):null;
   const save=btn(admin&&finalized?'儲存修正':'儲存已點名',()=>commit(finalized?'confirm':'draft'),'primary full',true);
-  const confirm=confirmAllowed&&canEdit&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
+  const confirm=confirmAllowed&&canEdit0&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
   const waiting=!finalized&&(review==='草稿'||records.some(p=>p.actual));
   function updateProgress(){
    const left=pending();
    progress.textContent=waitingForCoach&&hasStarted?'待指定教練點齊並儲存。你可以先查看名單。':!records.length?'本場沒有應點球員':expired&&hasStarted?(finalized?'本場點名已確認，已過可修改的期限':'已過可點名的期限，點名已鎖定'):!hasStarted
     ?(time?'本場 '+time+' 開始，目前可查看名單，開訓後可儲存點名。':'本場未設定有效開始時間，目前可查看名單。')
+    :locked?(finalized?'本場點名已確認，已鎖定；要改請按「修改點名」':'本場點名已存好，已鎖定；要改請按「修改點名」'+(confirm&&!left?'，或直接按「確認本場點名」':''))
     :finalized?'本場點名已確認':left?'還有 '+left+' 人待點名':admin?'本場已點齊，請按「確認本場點名」':waiting&&!changes.size?'已存好，待管理員確認':'本場已點齊，按「儲存已點名」後交給管理員確認';
    if(hasStarted&&records.length)summary.replaceChildren(rosterCheckInSummary(records.map(p=>({actual:statusOf(p)}))));
    save.disabled=!changes.size;
@@ -335,7 +345,7 @@ function staffAttendance(manage=false){
    return run(async()=>{
     const items=records.filter(p=>mode==='confirm'||changes.has(p.id))
      .map(p=>({id:p.id,status:statusOf(p),previous:p.actual||''}));
-    if(!canEdit||(!items.length&&mode!=='confirm'))return;
+    if(!(mode==='confirm'?canEdit0:canEdit)||(!items.length&&mode!=='confirm'))return;
     if(mode==='confirm'&&(pending()||!records.length))return;
     lockControls(true);
     content.inert=true;
@@ -343,6 +353,7 @@ function staffAttendance(manage=false){
      const receipt=await api('attendanceSave',{sessionId:session.id,mode,items,includeSavedProgress:true,...(mode==='confirm'?{includeBillingHint:true}:{})});
      const feeNotice=attendanceReceiptNotice_(mode,receipt);
      rosterCheckIn=null;
+     if(typeof feeLockCache!=='undefined')feeLockCache=null;
      const okText=mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認';
 
      const success=okText+(feeNotice==='needs_review'?'；費用未完整同步，請核對帳務，不必重送點名。':
@@ -372,7 +383,7 @@ function staffAttendance(manage=false){
    rosterBody.addEventListener('toggle',()=>{if(rosterBody.isConnected)attendanceFoldStates.set(foldKey,rosterBody.open)});
   }
   content.replaceChildren(sec('出缺狀況',txt(session.date+' '+session.slot),progress,summary,
-   hasStarted&&records.length?div('checkin-tools',pendingToggle,fillAll):null,fillHelp,search,rosterBody,
+   unlockBtn,hasStarted&&records.length?div('checkin-tools',pendingToggle,fillAll):null,fillHelp,search,rosterBody,
    canEdit&&(draftAllowed||finalized&&confirmAllowed)&&(!reviewOnly||finalized)?save:null,confirm));
  }
  selected.node.addEventListener('change',load);
