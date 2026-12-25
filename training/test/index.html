@@ -222,7 +222,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=106"></script><script src="family-quick.js?v=120"></script><script src="session-coach.js?v=120"></script><script src="training-registration.js?v=119"></script><script src="training-roster.js?v=100-qa"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=114"></script><script src="coach-pay.js?v=121"></script><script defer src="fee-receipt.js?v=107"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=106"></script><script src="role-perm.js?v=106"></script><script>
+</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回球隊首頁" title="回球隊首頁" disabled><img src="../spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=106"></script><script src="family-quick.js?v=120"></script><script src="session-coach.js?v=120"></script><script src="training-registration.js?v=119"></script><script src="training-roster.js?v=100-qa"></script><script src="fee-period-display.js?v=94-qa"></script><script src="fee-game.js?v=114"></script><script src="coach-pay.js?v=121"></script><script defer src="fee-receipt.js?v=107"></script><script src="team-handbook.js?v=91-qa"></script><script src="team-board.js?v=122"></script><script src="role-perm.js?v=106"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=true;
@@ -443,7 +443,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='121';
+const TEST_BUILD='122';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -1265,7 +1265,7 @@ function attendanceHistory(){
   class:key===serviceRange?'selected':'','aria-pressed':String(key===serviceRange),text:label,
   click:()=>{serviceRange=key;render()}})));
  // 第四十八批：說明點名結果和登記用詞的對照
- const history=sec('出席紀錄',tabs,txt('這裡是點名結果：實到、遲到算有來，請假、缺席算沒來。登記時按的「出席／請假」是事前預告。','muted'),historyBody);
+ const history=sec('出席紀錄',tabs,txt('這裡是點名結果：實到、遲到算有來，請假、缺席算沒來。登記時按的「出席／請假」是事前預告。','muted'),statsTrialNote62(),historyBody);
  let settled=false;
  const slow=setTimeout(()=>{if(!settled&&history.isConnected)historyBody.replaceChildren(
   el('p',{class:'muted',text:'出席紀錄載入較慢，請稍後再試。'}),btn('重新載入',()=>render()))},12000);
@@ -1510,6 +1510,9 @@ function topChoices(fixed,values,max=4){
  return list;
 }
 const CHOICE_CUSTOM='自訂（自己輸入）';
+// 第六十二批：出席統計從 2027/1/1 開始累積，這之前的點名是試用、不列入
+const STATS_FROM62='2027/01/01';
+function statsTrialNote62(){return todayTaipei()<STATS_FROM62?txt('出席統計從 2027/1/1 開始累積，這幾天的點名是試用，不列入。','muted'):null}
 function choiceMemory(name){try{const m=JSON.parse(localStorage.getItem('spartans-choice:'+name)||'{}');return m&&typeof m==='object'?m:{}}catch{return {}}}
 function choiceRemember(name,v){if(!v)return;try{const m=choiceMemory(name);m[v]=(Number(m[v])||0)+1;localStorage.setItem('spartans-choice:'+name,JSON.stringify(m))}catch{}}
 // 提醒：沒寫提醒的場次也算一次「不用提醒」，常用的才會排前面
@@ -2135,7 +2138,7 @@ if(module==='球員名冊')return playerRoster();
 if(module==='家庭綁定')return familyAdminPage();
 if(module==='代為登記')return div('',form('管理員代為登記',{sessionId:dropdown('場次',sessions),playerId:dropdown('球員',ps),status:dropdown('狀態',['出席','請假']),note:field('個人備註'),reason:field('代為登記原因（選填）')},'register',()=>({}),'確認代為登記'),el('p',{class:'module-help',text:'要點名請到管理中心的「點名管理」。'}));
 if(module==='試訓審核')return sec('試訓案件',...(a.trials.length?a.trials.slice().reverse().map(({r})=>div('card',el('h3',{text:r[2]+'｜'+r[9]}),el('p',{class:'muted',text:[r[3],r[8]?'希望 '+r[8]:''].filter(Boolean).join('｜')}),fold(['待審核','核准'].includes(r[9])?'詳細資料與審核':'詳細資料',el('p',{text:[r[3],r[4],r[5],r[6],r[7],r[8]].filter(Boolean).join('｜')}),['待審核','核准'].includes(r[9])?form('審核',{status:dropdown('結果',['核准','拒絕','結案','轉正式',['轉合訓球員','轉聯訓球員']]),sessionId:dropdown('核准場次',sessions)},'reviewTrial',()=>({id:r[0]})):null))):[txt('目前沒有試訓申請','muted')]));
-if(module==='數據統計')return sec('歷史出席率',...a.stats.map(s=>div('card',el('strong',{text:s.name+'｜'+s.month}),el('div',{text:'實際 '+((s.實到+s.遲到)/s.total*100).toFixed(1)+'%｜實到 '+s.實到+'、遲到 '+s.遲到+'、請假 '+s.請假+'、缺席 '+s.缺席}),el('div',{text:'扣除請假：'+(s.total>s.請假?((s.實到+s.遲到)/(s.total-s.請假)*100).toFixed(1)+'%':'—')}))),a.stats.length?null:txt('尚無完整點名資料'));
+if(module==='數據統計')return sec('歷史出席率',statsTrialNote62(),...a.stats.map(s=>div('card',el('strong',{text:s.name+'｜'+s.month}),el('div',{text:'實際 '+((s.實到+s.遲到)/s.total*100).toFixed(1)+'%｜實到 '+s.實到+'、遲到 '+s.遲到+'、請假 '+s.請假+'、缺席 '+s.缺席}),el('div',{text:'扣除請假：'+(s.total>s.請假?((s.實到+s.遲到)/(s.total-s.請假)*100).toFixed(1)+'%':'—')}))),a.stats.length?null:txt('尚無完整點名資料'));
 if(module==='球隊公告')return announcementManager();
 if(module==='收費管理')return feeAdminPanel();
 if(['報名管理','課程報名','比賽報名'].includes(module))return gameAdminPanel();
