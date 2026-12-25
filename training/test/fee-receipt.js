@@ -188,7 +188,7 @@ function receiptAckPrompt(){
  }).catch(()=>{});
  return box;
 }
-// ===== 第四十五批：收款（月繳、季繳可以先收下一期） =====
+// ===== 第四十五批：收款（月繳可以先收下一期） =====
 function prepayPeriodText(c,n){const ps=c.periods.slice(0,n);return !ps.length?'這次不收':ps.length===1?ps[0].label:ps[0].label+' ～ '+ps[ps.length-1].label}
 function prepayForm(seed=''){
  if(parentView()||previewAs()||!hasPerm('收費管理'))return;
@@ -220,7 +220,7 @@ function prepayForm(seed=''){
  function update(){sum.textContent='實收合計 '+feeMoney(total());submit.disabled=pending||!chosen().length;method.disabled=pending||!!retry;who.disabled=pending||!!retry;body.querySelectorAll('.prepay-step button').forEach(b=>{b.disabled=pending||!!retry||b.dataset.off==='true'})}
  const draw=()=>{
   if(!view){body.replaceChildren();update();return}
-  if(!view.categories.length){body.replaceChildren(el('p',{class:'hint',text:'這位球員沒有月繳或季繳可以先收。要先收下一期，請先到「繳費方式」改成月繳或季繳；次繳的費用要點名確認後才會出現。'}));update();return}
+  if(!view.categories.length){body.replaceChildren(el('p',{class:'hint',text:'這位球員沒有月繳可以先收。要先收下一期，請先到「繳費方式」改成月繳；次繳的費用要點名確認後才會出現。'}));update();return}
   body.replaceChildren(...view.categories.map(c=>{
    const n=counts[c.category],unit=c.category==='場地費'?'季':'個月';
    const minus=btn('－',()=>{counts[c.category]=Math.max(0,counts[c.category]-1);draw()}),plus=btn('＋',()=>{counts[c.category]=Math.min(c.periods.length,counts[c.category]+1);draw()});
@@ -245,7 +245,7 @@ function prepayForm(seed=''){
   }catch(e){if(n===seq)status.textContent=(e.message||'讀取失敗')+'，請重試。'}
  };
  who.addEventListener('change',load);
- pop=receiptDialog('收款',div('receipt-form',el('p',{class:'muted',text:'月繳、季繳可以先收下一期。按收款會開好那幾期的帳，並產生確認單給家長確認。'}),el('label',{},'球員',who),body,submit,status));
+ pop=receiptDialog('收款',div('receipt-form',el('p',{class:'muted',text:'月繳可以先收下一期。按收款會開好那幾期的帳，並產生確認單給家長確認。'}),el('label',{},'球員',who),body,submit,status));
  pop.addEventListener('cancel',e=>{if(pending)e.preventDefault()});
  pop.addEventListener('close',()=>{if(retry&&scope===roleRequestScope()){receiptListInvalidate();msg('上一筆收款結果還沒核對，請先重新整理費用與確認單，確認後再收款。');feeReload().catch(()=>{})}},{once:true});
  if(who.value)load();else update();

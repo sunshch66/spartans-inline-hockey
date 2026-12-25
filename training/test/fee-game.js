@@ -109,7 +109,7 @@ function feeOverviewPage(){
  const summary=sec('收費總覽',div('stat-row',box(feeMoney(total),'未繳金額'),box(String(unpaid.length),'未繳筆數'),box(feeMoney(feeSum(paidMonth)),'本月實收')),
   pending?el('p',{class:'hint',text:pending+' 筆報名費金額還沒定：到「報名管理」把組別報名費填好，會自動補上；或在下方那筆填好收到的金額直接勾已付。'}):null,
   el('p',{class:'muted',text:'家長在 App「我的費用」就看得到每筆費用，不另外用 LINE 推播。'}),
-  btn('匯出 Excel',()=>feeExport(),'full'),feeData.receiptV1?btn('收款（月繳、季繳可先收下一期）',()=>prepayForm(feePlayer),'good full'):null,feeData.receiptV1?(hasReceiptItems?btn('確認收款（可選多筆）',()=>receiptConfirmForm(all),'good'):el('p',{class:'muted receipt-empty',role:'status',text:pending?'目前沒有可確認的款項，請先補上未定金額。':'目前沒有可確認的款項。'})):null,feeData.receiptV1?receiptAdminArea():null);
+  btn('匯出 Excel',()=>feeExport(),'full'),feeData.receiptV1?btn('收款（月繳可先收下一期）',()=>prepayForm(feePlayer),'good full'):null,feeData.receiptV1?(hasReceiptItems?btn('確認收款（可選多筆）',()=>receiptConfirmForm(all),'good'):el('p',{class:'muted receipt-empty',role:'status',text:pending?'目前沒有可確認的款項，請先補上未定金額。':'目前沒有可確認的款項。'})):null,feeData.receiptV1?receiptAdminArea():null);
  const add=formSlot('新增其他費用（可勾多位球員）',feeAddForm);
  const filters=grid(3,...[['未繳','未繳'],['已繳','已繳'],['全部','全部（含作廢）']].map(([k,t])=>el('button',{type:'button',class:feeFilter===k?'selected':'','aria-pressed':String(feeFilter===k),text:t,click:()=>{feeFilter=k;render()}})));
  const sortedPlayers=feeSortedPlayers(true),withCharges=new Set(all.map(c=>c.playerId)),order=new Map(sortedPlayers.map((p,i)=>[p.id,i+1]));
@@ -185,7 +185,7 @@ function feePlansPage(){
  return sec('每位球員的繳費方式',txt('新期別繳法尚未啟用，目前僅供核對既有紀錄，避免直接開帳。','warn'),
   ...feeSortedPlayers().map(p=>{
    const q=plans.get(p.id)||{venue:'次繳',train:'次繳'};
-   return div('fee-plan-row',el('strong',{text:feePlayerName(p.id)}),txt(rosterDisplayCategory(p)+(q.since?'｜'+q.since+' 起':''),'muted'),txt(label('場地費',q.venue,q.venueAmount)),txt(label('訓練費',q.train,q.trainAmount)));
+   return div('fee-plan-row',el('strong',{text:feePlayerName(p.id)}),txt(rosterDisplayCategory(p)+(q.since?'｜'+q.since+' 起':''),'muted'),txt(label('訓練費',q.train,q.trainAmount)));
   }));
 }
 function feeRatesPage(){
@@ -195,7 +195,7 @@ function feeRatesPage(){
   '收費起算日':feeInput('收費起算日（這天以前的點名、月份都不收）',feeToDateInput(r['收費起算日']),'date')};
  const info=el('textarea',{'aria-label':'繳費方式說明',placeholder:'例如：現金交給管理員，或轉帳到 XX 銀行 XXX-XXX（請備註球員姓名）'});info.value=r['繳費說明']||'';
  const header=el('summary',{style:'display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;list-style:none'},el('h2',{style:'margin:0',text:'收費標準'}));
- const panel=el('details',{open:'',class:'fee-rates-fold'},header,el('p',{class:'module-help',text:'場地費另有人收，App 只記訓練費。大學生在「繳費方式」把訓練費選「大學生月繳」。改金額只影響之後新記的費用，已經記好的不會變；要改某一筆請到「收費總覽」點那筆修改。'}),...Object.values(f).map(x=>x.node),el('label',{},'繳費方式說明（家長的「我的費用」會顯示）',info),
+ const panel=el('details',{open:'',class:'fee-rates-fold'},header,el('p',{class:'module-help',text:'大學生在「繳費方式」把訓練費選「大學生月繳」。改金額只影響之後新記的費用，已經記好的不會變；要改某一筆請到「收費總覽」點那筆修改。'}),...Object.values(f).map(x=>x.node),el('label',{},'繳費方式說明（家長的「我的費用」會顯示）',info),
   btn('確認儲存',()=>run(async()=>{const rates=Object.fromEntries(Object.entries(f).map(([k,v])=>[k,v.get()]));rates['繳費說明']=info.value;rates['場地費季繳']=r['場地費季繳']??'';rates['場地費次繳']=r['場地費次繳']??'';await api('feeRates',{rates});msg('已儲存收費標準');await reloadAfterFeeWrite()}),'primary full'));
  // 存過收費標準就鎖住，按「修改」才能改
  if(typeof settingsLockBar==='function'&&String(r['收費起算日']||'').trim()){const bar=settingsLockBar(panel,'收費標準已存好，要改請按「修改」。');panel.insertBefore(bar,panel.children[2]||null);bar.lockNow()}
@@ -775,9 +775,9 @@ function feeHistoryPlanPanel(){
   try{
    const result=await api('feeCycleView',{playerId:id});
    if(n!==seq||who.value!==id||!body.isConnected||roleScope!==roleRequestScope())return false;
-   if(!result?.場地費?.current||!result?.訓練費?.current)throw Error('沒有收到完整方案。');
+   if(!result?.訓練費?.current)throw Error('沒有收到完整方案。');
    say('');
-   body.append(...['場地費','訓練費'].map(category=>{
+   body.append(...['訓練費'].map(category=>{
     const {current,pending,revision}=result[category];
     const quotedRates=result[category].rateOptions||feeData?.rates;
     if(result[category].excluded)return div('card',el('h3',{text:category}),txt(result[category].excludedReason==='waived'?'免收訓練費。':'由野馬教練結算，不列個人訓練費。','muted'));
