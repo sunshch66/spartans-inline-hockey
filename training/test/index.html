@@ -298,17 +298,27 @@ function apiUncertainMessage_(e,isMutation){
  if(e?.transportKind==='http')return '伺服器暫時有問題（代碼 '+e.httpCode+'）'+extra;
  return '伺服器回應不完整'+extra;
 }
+// 第六十三批：LINE 的身分憑證只有 1 小時有效。開 App 時後端驗過 LINE 後會發一張自己的使用憑證（7 天、使用中自動續期），
+// 之後都帶這張，App 開著超過 1 小時也不會中途失效。只放在記憶體，關掉 App 就沒了。
+let session63=null;
+function idTokenValid63(){try{const d=liff.getDecodedIDToken();return !!(d&&d.exp*1000>Date.now()+30000)}catch{return false}}
+function apiToken63(){if(session63&&session63.exp-60000>Date.now())return session63.t;return liff.getIDToken()}
+function takeSession63(data){if(data&&typeof data==='object'&&!Array.isArray(data)&&data.session&&typeof data.session.t==='string'){const s=data.session;delete data.session;if(!session63||s.exp>=session63.exp)session63=s}}
 async function apiRequest(action,p={},opt={}){
  const scope=roleRequestScope(),cacheKey=stateCacheKey,feeScope=typeof feeReadScope==='function'?feeReadScope():scope;
  const isMutation=IN_FLIGHT_MUTATIONS.has(action)&&!(action==='batchSessions'&&p.preview);
  const scopeChanged=()=>apiScopeMismatch_(scope,roleRequestScope(),feeScope,typeof feeReadScope==='function'?feeReadScope():roleRequestScope(),action);
  const scopeError=()=>{const e=roleScopeError();if(isMutation)e.message='身分已切換，原操作可能已儲存，請回原身分核對，不要重送。';return e;};
- apiCount++;if(busy&&!quietReload)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=liff.getIDToken();if(!token)throw Error('請設定 openid 權限並重新登入');
+ apiCount++;if(busy&&!quietReload)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=apiToken63();if(!token)throw Error('請設定 openid 權限並重新登入');
+ const send=tk=>apiTransport_(API,JSON.stringify({action,token:tk,...p,...(previewAs()?{previewAs:previewAs()}:parentView()?{asParent:true}:{})}),opt);
  let r;
- try{r=await apiTransport_(API,JSON.stringify({action,token,...p,...(previewAs()?{previewAs:previewAs()}:parentView()?{asParent:true}:{})}),opt)}
+ try{r=await send(token);
+  // 第六十三批：使用憑證失效（例如金鑰換過）而 LINE 憑證還有效，就用 LINE 憑證再送一次；驗證沒過的請求不會寫入任何資料
+  if(!r.ok&&r.error==='LINE 登入已失效'&&token!==liff.getIDToken()&&idTokenValid63()){session63=null;r=await send(liff.getIDToken())}}
  catch(e){if(scopeChanged())throw scopeError();throw Error(apiUncertainMessage_(e,isMutation))}
  if(scopeChanged())throw scopeError();
  if(!r.ok)throw Error(r.error||'操作失敗');
+ takeSession63(r.data);
  if((action==='feeAdmin'||action==='feeMine')&&typeof feeCacheSave==='function')feeCacheSave(action,r.data,cacheKey);return r.data;
 }
 const qaPerfEnabled=IS_TEST&&new URLSearchParams(location.search).get('perf')==='1';
@@ -443,7 +453,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='123';
+const TEST_BUILD='124';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
