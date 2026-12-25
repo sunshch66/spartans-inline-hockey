@@ -98,17 +98,28 @@ function sessionCoachField58(value){
  const count=new Map();(c.used||[]).forEach(n=>{if(n&&!known.has(n))count.set(n,(count.get(n)||0)+1)});
  Object.entries(choiceMemory('上課教練')).forEach(([n,k])=>{if(n&&!known.has(n)&&[...n].length<=12)count.set(n,(count.get(n)||0)+(Number(k)||0)+0.5)});
  const custom=[...count].sort((x,y)=>y[1]-x[1]).map(x=>x[0]).slice(0,3);
- const select=el('select',{},el('option',{value:'',text:'不填'}),
+ // 沒選時空白、灰字「選擇教練」；最下面「清除」只在已選教練時出現
+ const ph=el('option',{value:'',text:'選擇教練',disabled:true});
+ const clear=el('option',{value:'__clear',text:'清除'});
+ const select=el('select',{'aria-label':'上課教練'},ph,
   ...fixed.map(n=>el('option',{value:n,text:n})),
   ...proxies.map(n=>el('option',{value:n,text:n+SC_PROXY_TAG})),
   ...custom.map(n=>el('option',{value:n,text:n})),
   el('option',{value:'__other',text:CHOICE_CUSTOM}));
  const other=el('input',{type:'text',placeholder:'輸入教練姓名',maxlength:'12',hidden:''});
  const all=new Set([...known,...custom]);
+ const paint=()=>{
+  select.classList.toggle('sc-empty',select.value==='');
+  if(select.value===''){if(clear.parentNode)clear.remove()}else if(!clear.parentNode)select.append(clear);
+ };
  if(value&&!all.has(value)){select.value='__other';other.value=value;other.hidden=false}else select.value=value||'';
- select.addEventListener('change',()=>{other.hidden=select.value!=='__other';if(!other.hidden)other.focus()});
+ paint();
+ select.addEventListener('change',()=>{
+  if(select.value==='__clear'){select.value='';other.value=''}
+  other.hidden=select.value!=='__other';paint();if(!other.hidden)other.focus()});
  let kept='';
- return {node:el('label',{},'上課教練',select,other),get:()=>{
+ return {node:el('label',{},'上課教練（選填）',select,other),get:()=>{
+  if(select.value==='__clear')return '';
   if(select.value!=='__other')return select.value;
   const v=other.value.trim();if(v&&v!==kept){choiceRemember('上課教練',v);kept=v}return v}};
 }
@@ -137,6 +148,12 @@ async function sessionCoachSave58(target,coach,before){
  catch(e){msg('上課教練已存；點名代理沒設定成功，請到點名頁確認。',true)}
  return r;
 }
+// 兩處（修改場次、補填上課教練）讀寫同一欄；存完把手上已載入的場次一起改，切頁不會看到舊的
+function sessionCoachPatch58(id,coach){
+ const fix=list=>{(list||[]).forEach(x=>{if(x&&x.id===id)x.coach=coach})};
+ try{fix(data&&data.sessions)}catch{}
+ try{if(typeof admin!=='undefined'&&admin)fix(admin.sessions)}catch{}
+}
 // 已上完的課也能補填／改上課教練：選日期，改那一天的場次
 function sessionCoachPastPanel58(){
  const date=el('input',{type:'date','aria-label':'訓練日期'});
@@ -152,7 +169,7 @@ function sessionCoachPastPanel58(){
    area.replaceChildren(...list.map(s=>{
     const f=sessionCoachField58(s.coach);
     const save=btn('儲存',async()=>{
-     try{await sessionCoachSave58({id:s.id},f.get(),s.coach);s.coach=f.get();toast('已儲存上課教練');try{await reloadState()}catch{}look()}
+     try{const v=f.get();await sessionCoachSave58({id:s.id},v,s.coach);s.coach=v;sessionCoachPatch58(s.id,v);toast('已儲存上課教練');try{await reloadState()}catch{}look()}
      catch(e){msg(e.message,true)}
     },'primary');
     return div('cp-past-row',el('b',{text:cpDate(s.date)+' '+s.slot+(s.time?' '+s.time:'')}),f.node,save);
