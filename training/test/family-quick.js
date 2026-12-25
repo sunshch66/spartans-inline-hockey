@@ -51,7 +51,7 @@ function familyQuickOpen(kind,item=null){
   const owner=data,page=view;
   const current=()=>panel.isConnected&&owner===data&&view===page&&ticket===familyQuickTicket&&familyQuickCan(kind,item);
   const f={};
-  let important=null,open=[],coachField=null,coachBefore='';
+  let important=null,open=[],coachField=null,coachBefore='',feeBefore='';
   if(kind==='announcement'){
    f.category=choiceWithOther('類別',topChoices(ANN_CATEGORIES,(data?.announcements||[]).map(x=>x.category).filter(Boolean)),result.category||'訓練異動',10);
    f.title=field('標題',result.title||'');
@@ -67,7 +67,7 @@ function familyQuickOpen(kind,item=null){
    f.slot=dropdown('時段',['早上','下午','晚上'],result.slot||'早上');
    // 第五十四批：類型、地點也是「常用 4 個＋自訂」
    const quickSessions=(data?.sessions||[]).filter(x=>x.type!=='比賽');
-   f.type=choiceWithOther('類型',topChoices(['球隊訓練','自主練習','練習賽'],quickSessions.map(x=>x.type)),result.type||'球隊訓練');if(typeof withFeeLine==='function')withFeeLine(f.type);
+   f.type=choiceWithOther('類型',topChoices(['球隊訓練','自主練習','練習賽'],quickSessions.map(x=>x.type)),result.type||'球隊訓練');if(typeof withFeeLine==='function')withFeeLine(f.type,feeBefore=(data.sessions||[]).find(x=>x.id===id)?.feeMode||'');
    f.time=timeRangePicker(f.slot.get(),result.time);
    f.slot.node.querySelector('select').addEventListener('change',()=>f.time.reset(f.slot.get()));
    f.location=choiceWithOther('地點',topChoices([DEFAULT_PLACE],quickSessions.map(x=>(x.location||'').trim())),result.location||DEFAULT_PLACE,30);
@@ -96,6 +96,7 @@ function familyQuickOpen(kind,item=null){
    try{
     const stored=await api('familyQuickSave',payload);
     if(stored?.saved!==true||stored.kind!==kind||stored.id!==id)throw Error('unknown');
+    if(kind==='training'&&typeof saveSessionFeeMode==='function'){try{await saveSessionFeeMode(f.type,id?{sessionId:id}:{date:payload.date,slot:payload.slot},feeBefore)}catch(e){msg('本場收費沒存到：'+e.message,true)}}
     if(coachField){try{await sessionCoachSave58({id,date:payload.date,slot:payload.slot},coachField.get(),coachBefore)}catch(e){status.textContent='場次已儲存，上課教練沒存到：'+e.message;uncertain=true;msg('上課教練沒存到',true);try{await reloadState()}catch{}return}}
     status.textContent='已儲存。';uncertain=true;msg('已儲存');
     try{await reloadState()}catch{status.textContent='已儲存，請重新整理查看。'}
