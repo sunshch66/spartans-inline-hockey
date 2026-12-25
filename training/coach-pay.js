@@ -74,13 +74,16 @@ function cpSettings(d){
   try{await api('coachPaySettings',{from:from.value.replaceAll('-','/'),items:rows.map(r=>({uid:r.s.uid||'',name:r.s.name,active:r.on.checked,amount:r.amt.value}))});toast('鐘點費設定已儲存');render()}
   catch(e){msg(e.message,true)}
  };
- return div('card cp-settings',el('h3',{text:'鐘點費設定'}),
+ const card=div('card cp-settings',el('h3',{text:'鐘點費設定'}),
   el('p',{class:'muted',text:'勾選要付鐘點費的教練、填每位的每堂金額。早上、下午各算一堂；起算日以前的場次不記。教練不用先綁 LINE 也能加；要在 App 看自己的鐘點費、按確認收到，才需要綁定。'}),
   d.settingsSaved===false?el('p',{class:'warn',text:'設定還沒儲存，按「儲存設定」後才會開始記鐘點費。'}):null,
   el('label',{class:'cp-set-from'},txt('起算日'),from),
   list,
   div('cp-set-add',newName,add),
   btn('儲存設定',save,'primary full'));
+ // 存過鐘點費設定就鎖住，按「修改」才能改
+ if(typeof settingsLockBar==='function'&&d.settingsSaved!==false){const bar=settingsLockBar(card,'鐘點費設定已存好，要改請按「修改」。');card.insertBefore(bar,card.children[2]||null);bar.lockNow()}
+ return card;
 }
 // 第五十八批：上課教練（管理員填，一堂一位）
 // 跟原本「教練（單場代理）」合成這一欄：選單＝教練＋單場代理＋寫過的名字＋自訂；

@@ -197,6 +197,8 @@ function feeRatesPage(){
  const header=el('summary',{style:'display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;list-style:none'},el('h2',{style:'margin:0',text:'收費標準'}));
  const panel=el('details',{open:'',class:'fee-rates-fold'},header,el('p',{class:'module-help',text:'季繳按季（1–3 月、4–6 月、7–9 月、10–12 月）。大學生在「繳費方式」把訓練費選「大學生月繳」。改金額只影響之後新記的費用，已經記好的不會變；要改某一筆請到「收費總覽」點那筆修改。'}),...Object.values(f).map(x=>x.node),el('label',{},'繳費方式說明（家長的「我的費用」會顯示）',info),
   btn('確認儲存',()=>run(async()=>{const rates=Object.fromEntries(Object.entries(f).map(([k,v])=>[k,v.get()]));rates['繳費說明']=info.value;await api('feeRates',{rates});msg('已儲存收費標準');await reloadAfterFeeWrite()}),'primary full'));
+ // 存過收費標準就鎖住，按「修改」才能改
+ if(typeof settingsLockBar==='function'&&String(r['收費起算日']||'').trim()){const bar=settingsLockBar(panel,'收費標準已存好，要改請按「修改」。');panel.insertBefore(bar,panel.children[2]||null);bar.lockNow()}
  return el('section',{},panel);
 }
 
