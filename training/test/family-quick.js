@@ -71,7 +71,7 @@ function familyQuickOpen(kind,item=null){
    f.time=timeRangePicker(f.slot.get(),result.time);
    f.slot.node.querySelector('select').addEventListener('change',()=>f.time.reset(f.slot.get()));
    f.location=choiceWithOther('地點',topChoices([DEFAULT_PLACE],quickSessions.map(x=>(x.location||'').trim())),result.location||DEFAULT_PLACE,30);
-   const note=el('textarea',{'aria-label':'訓練項目與提醒'});note.value=result.note||'';
+   const note=el('textarea',{'aria-label':'訓練項目與提醒'});note.value=result.note||'';if(typeof autoGrow==='function')autoGrow(note);
    f.note={node:el('label',{},'訓練項目與提醒',note),get:()=>note.value};
    if(typeof sessionCoachField58==='function')coachField=sessionCoachField58(coachBefore=(data.sessions||[]).find(x=>x.id===id)?.coach||'');
   }else if(kind==='tournament'){
