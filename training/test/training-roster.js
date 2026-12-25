@@ -280,8 +280,8 @@ function staffAttendance(manage=false){
   const summary=div('');
   const progress=el('p',{role:'status'});
   const list=div('');
-  const search=manage?el('input',{type:'search',placeholder:'搜尋球員姓名或背號','aria-label':'搜尋球員姓名或背號',
-   input:()=>drawPlayers()}):null;
+  // 2026-12-25 Brian：拿掉「只看缺席」和搜尋；確認後縮成短名單，按「修改點名」才展開
+  const search=null;
   records=[...records].sort((a,b)=>(plannedOrder[a.planned||'尚未登記']??3)-(plannedOrder[b.planned||'尚未登記']??3));
   const sessionCoach=String(session.coach||'').trim().slice(0,12);
   const admin=!!data.admin;
@@ -298,16 +298,13 @@ function staffAttendance(manage=false){
    if(finalized&&!(await askConfirm('這場已確認，修改會影響費用，確定要改嗎？',{ok:'要修改',cancel:'不改'})))return;
    if(root.isConnected&&selected.get()===session.id)showSession(session,res,true);
   }),'checkin-unlock full'):null;
-  let onlyAbsent=false;
-  const pendingToggle=el('button',{type:'button',class:'checkin-filter','aria-pressed':'false',text:'○ 只看缺席',disabled:locked,
-   click:()=>{onlyAbsent=!onlyAbsent;pendingToggle.setAttribute('aria-pressed',String(onlyAbsent));
-    pendingToggle.textContent=(onlyAbsent?'● ':'○ ')+'只看缺席';
-    pendingToggle.classList.toggle('selected',onlyAbsent);drawPlayers()}});
+  const onlyAbsent=false;
+  const short=!!finalized&&!unlocked;
   const fillAll=canEdit?btn('一鍵帶入未點名',()=>{
    for(const p of records)if(!statusOf(p))changes.set(p.id,p.planned==='請假'?'請假':p.planned==='出席'?'實到':'缺席');
    drawPlayers();updateProgress();
   },'checkin-fill full'):null;
-  const fillHelp=canEdit?el('p',{class:'module-help',text:'一鍵帶入：登記出席→實到、請假→請假、未登記→缺席。晚到的人用「只看缺席」找出來改成遲到。帶入後記得按儲存。'}):null;
+  const fillHelp=canEdit?el('p',{class:'module-help',text:'一鍵帶入：登記出席→實到、請假→請假、未登記→缺席。晚到的人帶入後再改成遲到。帶入後記得按儲存。'}):null;
   const save=btn(admin&&finalized?'儲存修正':'儲存已點名',()=>commit(finalized?'confirm':'draft'),'primary full',true);
   const confirm=confirmAllowed&&canEdit0&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
   const waiting=!finalized&&(review==='草稿'||records.some(p=>p.actual));
@@ -377,13 +374,27 @@ function staffAttendance(manage=false){
   updateProgress();
   drawPlayers();
   const foldKey=(typeof stateCacheKey==='string'?stateCacheKey:'')+'|'+(manage?'admin':'coach')+'|'+session.id;
+  const shortList=()=>{
+   const groups=[['實到','is-yes'],['遲到','is-yes'],['請假','is-no'],['缺席','is-pending']];
+   const body=div('reg-roster-body r37-roster checkin-short');
+   for(const [st,cls] of groups){
+    const ps=records.filter(p=>statusOf(p)===st);
+    const title=[dotFor(st==='實到'||st==='遲到'?'出席':st==='請假'?'請假':'尚未登記'),st+' '+ps.length+' 人'];
+    if(!ps.length){body.append(div('r37-group '+cls,div('r37-empty-title',...title)));continue}
+    body.append(el('details',{class:'r37-group '+cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...ps.map(p=>el('span',{class:'r37-name'},
+     el('span',{class:'r37-name-pair'},p.number?el('b',{text:'#'+String(p.number).trim()}):null,el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))))));
+   }
+   if(sessionCoach)body.append(div('r37-group is-yes',div('r37-empty-title',el('span',{class:'coach-tag',text:'教練'}),sessionCoach)));
+   return body;
+  };
+  if(short&&records.length)list.replaceChildren(shortList());
   const rosterBody=manage&&records.length?el('details',{class:'attendance-list-fold'},el('summary',{text:'球員點名名單（'+records.length+' 人）'}),list):list;
   if(rosterBody!==list){
    rosterBody.open=attendanceFoldStates.get(foldKey)!==false;
    rosterBody.addEventListener('toggle',()=>{if(rosterBody.isConnected)attendanceFoldStates.set(foldKey,rosterBody.open)});
   }
   content.replaceChildren(sec('出缺狀況',txt(session.date+' '+session.slot),progress,summary,
-   unlockBtn,hasStarted&&records.length?div('checkin-tools',pendingToggle,fillAll):null,fillHelp,search,rosterBody,
+   unlockBtn,hasStarted&&records.length&&fillAll?div('checkin-tools',fillAll):null,fillHelp,rosterBody,
    canEdit&&(draftAllowed||finalized&&confirmAllowed)&&(!reviewOnly||finalized)?save:null,confirm));
  }
  selected.node.addEventListener('change',load);
