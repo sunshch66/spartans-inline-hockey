@@ -44,7 +44,7 @@ function nextTrainingCard(model,openTraining) {
  const panel=sec('下一次訓練',
   el('p',{},el('strong',{text:[next.date,next.slot,next.time].filter(Boolean).join('　')})),
   el('p',{text:next.location||'地點待公布'}));
- const deadline=new Date(Date.parse(next.date.replaceAll('/','-')+'T00:00:00+08:00')-7200000);
+ const deadline=new Date(Date.parse(next.date.replaceAll('/','-')+'T00:00:00+08:00')-60000); // 截止：訓練前一天 23:59
  if(Number.isFinite(deadline.getTime())) panel.append(el('p',{class:'muted',text:'登記截止 '+deadline.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+(next.closed?' · 已截止':'')}));
  if(model.admin||model.coach||model.staff){
   const counts=roster?.counts;
