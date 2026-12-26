@@ -1,0 +1,15 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');
+const root=path.join(__dirname,'../training');const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),css=fs.readFileSync(path.join(root,'home-overview.css'),'utf8');
+const header=html.slice(html.indexOf('<header class="team-header'),html.indexOf('</header>'));
+for(const id of ['team-home-logo','team-role','header-add','header-week','role-preview'])assert.equal((header.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+assert.match(css,/\.shared-team-header \.team-meta\{grid-row:2;grid-column:2/);
+assert.match(css,/\.shared-team-header #header-week\{grid-row:1 \/ 3;grid-column:3/);
+assert.match(css,/\.shared-team-header \.team-crest img\{width:40px;height:40px/);
+assert.match(html,/has-quick-add #header-week\{grid-column:4\}/);
+assert.match(html,/\$\('header-week'\)\.addEventListener\('click',\(\)=>\{if\(canOpenWeek\(\)\)showMemberPage\('week'\)\}\)/);
+let toggled=null;
+const c=vm.createContext({data:null,roleLabel:()=> '管理員',previewAs:()=>'',el:(tag,props)=>({tag,props}),switchParentView:x=>{toggled=x}});
+vm.runInContext(html.slice(html.indexOf('function headerRoleControl('),html.indexOf('function syncHeaderRole(')),c);
+assert.equal(c.headerRoleControl({parentView:true,canParentView:false}).tag,'small');
+const role=c.headerRoleControl({parentView:true,canParentView:true});assert.equal(role.props.text,'家長');role.props.click();assert.equal(toggled,false);
+console.log('PASS: one of each header control, role below team name, week right, quick add preserved, role permissions and click preserved');
