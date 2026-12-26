@@ -223,10 +223,11 @@ function registrationSlotCards(sessions,showNames,saving) {
  }));
 }
 
-// 第三十九批：還沒截止寫「12/19 22:00 截止」，過了截止時間寫「已截止」
+// 2026-12-26 Brian：登記截止改成訓練前一天 23:59（原本 22:00）
+// 第三十九批：還沒截止寫「12/19 23:59 截止」，過了截止時間寫「已截止」
 function registrationDeadline(sessions=regSessionsForDay(day)){
  if(!sessions.length)return '';
- const t=new Date(day.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000;
+ const t=new Date(day.replaceAll('/','-')+'T00:00:00+08:00').getTime()-60000;
  if(Date.now()>=t)return '已截止';
  return new Date(t).toLocaleString('zh-TW',{
   timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})+' 截止';
