@@ -86,7 +86,8 @@ function feeEnter(){
 let feeShowedUpdating=false;
 function feeUpdating(){if(!feeLoading)return null;feeShowedUpdating=true;return el('p',{class:'muted board-refresh',role:'status',text:'更新中…'})}
 function feePlayerName(id){const p=feeData?.players.find(x=>x.id===id);return p?(p.number?'#'+p.number+' ':'')+p.name+(p.externalTeamName?'（'+p.externalTeamName+'）':''):id}
-function feeSortedPlayers(all=false){const order={regular:0,joint:1,free:2,legacy:3,general:4,trial:5};return (feeData.players||[]).filter(p=>all||p.active).slice().sort((a,b)=>(order[rosterKind(a)]??6)-(order[rosterKind(b)]??6)||(Number(a.number)||999)-(Number(b.number)||999)||a.name.localeCompare(b.name,'zh-Hant'))}
+// 第七十四批：照全站球員排序（斯巴達 → 野馬 → 外隊 → 試訓）
+function feeSortedPlayers(all=false){return orderPlayers((feeData.players||[]).filter(p=>all||p.active))}
 
 // ===== 管理員：收費管理 =====
 function feeAdminPanel(){
@@ -382,7 +383,7 @@ function gameGroupRosters(g,regs){
 const LINE_ID_HINT='填上課學員本人的 LINE ID，學員沒有 LINE 就填家長的。查 ID：LINE → 主頁 → 設定 → 個人檔案 → ID；查不到就填手機號碼。';
 function gameRegisterForm(g,players,regs,after,help='',opt={}){
  if(!players.length)return txt('沒有可以報名的球員','muted');
- const who=el('select',{'aria-label':'報名球員'},...players.map(p=>el('option',{value:p.id,text:p.name})));
+ const who=el('select',{'aria-label':'報名球員'},...orderPlayers(players).map(p=>el('option',{value:p.id,text:p.name})));
  const boxes=div('game-checks');
  // 第十一批：已經報名的組別只在上面「我的報名」出現一次，這裡只列還能勾的組別
  const send=btn('送出報名',null,'primary full');
@@ -417,7 +418,7 @@ function gameRegisterForm(g,players,regs,after,help='',opt={}){
 // 第二十二批：球隊活動：參加或不參加、幾個人；可以改到截止前
 function activityForm(g,players,regs,after,help='',opt={}){
  if(!players.length)return txt('沒有可以報名的球員','muted');
- const who=el('select',{'aria-label':'用哪位球員報名'},...players.map(p=>el('option',{value:p.id,text:p.name})));
+ const who=el('select',{'aria-label':'用哪位球員報名'},...orderPlayers(players).map(p=>el('option',{value:p.id,text:p.name})));
  const mine=()=>regs.filter(r=>r.playerId===who.value&&['已核准','不參加'].includes(r.status)).sort((a,b)=>String(b.time).localeCompare(String(a.time)))[0];
  const yes=el('input',{type:'radio',name:'act-'+g.id+(opt.admin?'-a':''),value:'1'}),no=el('input',{type:'radio',name:'act-'+g.id+(opt.admin?'-a':''),value:'0'});
  const count=el('input',{type:'number',inputmode:'numeric',min:'1',max:'20',step:'1','aria-label':'參加人數'});
