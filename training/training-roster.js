@@ -168,7 +168,7 @@ function roster(){
   const title=[value?dotFor(value):null,label+' '+members.length+' 人',value==='請假'&&members.some(p=>p.late)?el('small',{class:'r39-late-note',text:'橘色＝臨時請假'}):null];
   shortBody.append(el('details',{class:cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...orderPlayers(members).map(p=>
    el('span',{class:'r37-name'+(p.category==='臨時試訓'?' is-trial':'')+(value==='請假'&&p.late?' is-late':''),...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
-    el('span',{class:'r37-name-pair'},p.number?el('b',{text:'#'+String(p.number).trim()}):null,el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))))));
+    el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))))));
  };
  if(!selectedFilter){
   for(const [value,label] of [rosterFilters[1],rosterFilters[2],rosterFilters[3]]){
@@ -376,7 +376,7 @@ function staffAttendance(manage=false){
     const title=[dotFor(st==='實到'||st==='遲到'?'出席':st==='請假'?'請假':'尚未登記'),st+' '+ps.length+' 人'];
     if(!ps.length){body.append(div('r37-group '+cls,div('r37-empty-title',...title)));continue}
     body.append(el('details',{class:'r37-group '+cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...orderPlayers(ps).map(p=>el('span',{class:'r37-name'},
-     el('span',{class:'r37-name-pair'},p.number?el('b',{text:'#'+String(p.number).trim()}):null,el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))))));
+     el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))))));
    }
    if(sessionCoach)body.append(div('r37-group is-yes',div('r37-empty-title',el('span',{class:'coach-tag',text:'教練'}),sessionCoach)));
    return body;

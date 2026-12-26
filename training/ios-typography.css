@@ -34,3 +34,11 @@ main :is(button.primary,button.secondary){font-size:var(--ios-action)}
 .r124-member-card .r36-count,.r124-member-card .r58-coach{font-size:var(--ios-secondary)}
 .r124-member-slide .r36-btn{font-size:var(--ios-rsvp);min-height:52px}
 @media(max-width:350px){.r126-member-head{gap:4px}.r126-member-head .r36-date{font-size:14px}.r126-member-head .r36-slot{font-size:13px;padding-inline:4px}.r126-member-head .r126-item{font-size:13px;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}.r126-member-head .r126-member-edit{flex-basis:28px;width:28px}}
+
+/* 固定背號欄及姓名起點：與 iOS 短名單一致。 */
+.r37-names{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.r37-name{display:flex;justify-content:flex-start;align-items:center;padding-inline:0;background:transparent;min-height:26px;border-radius:0;overflow:visible;font-size:14.5px}
+.r37-name-pair{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:baseline;justify-content:start;gap:2px;position:static;inline-size:100%;min-inline-size:0}
+.r37-name-pair .r127-number{font-size:12px;text-align:right;min-width:0;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.r37-name-pair .r37-player-text{text-align:left;overflow-wrap:anywhere;min-width:0;line-height:1.25}
+@media(max-width:345px){.r37-names{grid-template-columns:repeat(3,minmax(0,1fr))}.r37-name{font-size:12.5px}.r37-name-pair{grid-template-columns:24px minmax(0,1fr)}.r37-name-pair .r127-number{font-size:11px}}

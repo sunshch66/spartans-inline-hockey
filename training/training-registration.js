@@ -154,7 +154,7 @@ function registrationRosterPeek(session){
   if(!list.length){body.append(div(cls,div('r37-empty-title',...title)));continue}
   const names=el('div',{class:'r37-names'},...list.map(p=>el('span',{class:'r37-name'+(catName(p.category)==='臨時試訓'?' is-trial':'')+(value==='請假'&&p.late?' is-late':''),
    ...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
-   el('span',{class:'r37-name-pair'},p.number?el('b',{text:'#'+String(p.number).trim()}):null,el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))));
+   el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))));
   const d=el('details',{class:cls},el('summary',{},...title),names);
   body.append(registrationRosterDetail(d,ui,value,open));
  }
