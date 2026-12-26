@@ -94,3 +94,5 @@ body:not(.home-page) main :is(input:not([type="checkbox"],[type="radio"]),select
 /* 訓練場次：置中的單一新增入口，不再擠在 Logo 右側。 */
 body:not(.home-page) main :is(.training-add-block .add-toggle,.training-inline-add){display:block;width:100%;min-height:46px;padding:8px 14px;text-align:center;font-size:16px;font-weight:700;background:#f5c542;color:#102419;border:1px solid #f5c542;border-radius:10px}
 body:not(.home-page) main .training-add-block .add-toggle[hidden]{display:none}
+
+.fee-mine-heading{display:flex;align-items:baseline;justify-content:space-between;gap:4px}.fee-mine-heading .fee-start-date{font-size:13px;color:#c9d7ce;text-align:right}.receipt-member-area[hidden]{display:none!important}

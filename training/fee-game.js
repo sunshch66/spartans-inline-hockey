@@ -462,10 +462,10 @@ function feeExternalTrainingCounts(d){
  return counts;
 }
 function feeMineBody(d){
- const out=[el('h2',{text:'我的費用'})];
  const coachCounts=feeExternalTrainingCounts(d);
+ const out=[div('fee-mine-heading',el('h2',{text:'我的費用'}),!d.charges.length&&!coachCounts.size&&todayTaipei()<'2027/01/01'?el('span',{class:'fee-start-date',text:'2027/1/1 起開始記帳'}):null)];
  if(d.receiptV1)out.push(receiptAckPrompt(),receiptMemberArea());
- if(!d.charges.length&&!coachCounts.size){out.push(emptyState('🧾','目前沒有費用紀錄'));if(todayTaipei()<'2027/01/01')out.push(txt('2027/1/1 起開始記帳。','muted'));return out}
+ if(!d.charges.length&&!coachCounts.size){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
  d.players.forEach(p=>{
   const list=d.charges.filter(c=>c.playerId===p.id);const count=coachCounts.get(p.id);if(!list.length&&count===undefined)return;
   const coachNotice=count===undefined?null:el('p',{class:'hint',text:'訓練費由野馬教練結算。'+(count?'待結算 '+count+' 次。':'目前沒有待結算堂次。')});

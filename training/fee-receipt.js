@@ -69,14 +69,16 @@ function receiptFold_(key,label,children,onOpen){
 
 function receiptMemberArea(){
  const scope=roleRequestScope();
- const box=div('',el('p',{class:'muted',text:'正在載入確認單…'}));
+ const box=div('receipt-member-area');box.hidden=true;
  const load=()=>{receiptWithAcks().then(d=>{
   if(!box.isConnected||scope!==roleRequestScope())return;
   const all=Array.isArray(d.receipts)?d.receipts:[];
-  box.replaceChildren(...(all.length?receiptMonths(all,r=>r.paidAt).map(([m,rs])=>receiptFold_('member-month:'+m,(m==='日期未記錄'?m:feeServicePeriod(m).group+' 實收')+'｜收款確認單（'+rs.length+' 張）',
-   rs.map(r=>div('fee-line',el('span',{text:feeReceiptDateLabel(r.paidAt)+'｜'+r.method+'｜'+(r.status==='已作廢'?'已作廢':feeMoney(r.total))+(r.status==='已收款'&&r.ack?'｜已確認':'')}),div('fee-actions',receiptViewButton(r),receiptAckButton(r)))))):[el('p',{class:'muted',text:'目前沒有收款確認單；舊繳費紀錄仍可查看。'})]));
- }).catch(()=>{if(box.isConnected&&scope===roleRequestScope())box.replaceChildren(el('p',{class:'muted',text:'收款確認單暫時無法載入。'}),btn('重試',load))})};
- return receiptFold_('member-root','已繳紀錄｜收款確認單',[box],load);
+  box.hidden=!all.length;
+  const months=receiptMonths(all,r=>r.paidAt).map(([m,rs])=>receiptFold_('member-month:'+m,(m==='日期未記錄'?m:feeServicePeriod(m).group+' 實收')+'｜收款確認單（'+rs.length+' 張）',rs.map(r=>div('fee-line',el('span',{text:feeReceiptDateLabel(r.paidAt)+'｜'+r.method+'｜'+(r.status==='已作廢'?'已作廢':feeMoney(r.total))+(r.status==='已收款'&&r.ack?'｜已確認':'')}),div('fee-actions',receiptViewButton(r),receiptAckButton(r))))));
+  box.replaceChildren(...(all.length?[receiptFold_('member-root','已繳紀錄｜收款確認單',months)]:[]));
+ }).catch(()=>{if(box.isConnected&&scope===roleRequestScope()){box.hidden=false;box.replaceChildren(el('p',{class:'muted',text:'收款確認單暫時無法載入。'}),btn('重試',load))}})};
+ queueMicrotask(()=>{if(box.isConnected&&scope===roleRequestScope())load()});
+ return box;
 }
 function receiptEligibleCharges(charges){return charges.filter(c=>c.status==='未繳'&&Number.isSafeInteger(c.amount)&&c.amount>0)}
 function receiptAckMatches(r,attempt){
