@@ -211,6 +211,7 @@ function staffAttendance(manage=false){
  // 2026-12-26 Brian：拿掉「載入本場名單」，選了場次就自動帶出名單
  const loadButton={disabled:false};
  const selectInput=selected.node.querySelector('select');
+ if(typeof attendanceWant==='string'&&attendanceWant&&selected.get()===attendanceWant)attendanceWant='';
  const root=sec(title,el('p',{class:'module-help',text:manage?'選了場次就會帶出名單。訓練開始後才能點名；只有管理員能按「確認本場點名」，訓練後 7 天內都能確認或修正。確認後，「次繳」的球員會自動記一筆費用（實到、遲到才收），改成請假或缺席會自動作廢。':'選了場次就會帶出名單。訓練開始後才能點名，點完按「儲存已點名」。管理員確認後才算出席；繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node,content);
  root.classList.add('staff-attendance');
  // 前幾天的場次晚一點才載入：只補下拉選單，不重畫，正在點的名單和未存的勾選都保留
@@ -224,6 +225,11 @@ function staffAttendance(manage=false){
    if(i>=0){allSessions[i]=s;const o=[...selectInput.options].find(o=>o.value===s.id);if(o)o.textContent=label}
    else{allSessions.unshift(s);selectInput.insertBefore(new Option(label,s.id),selectInput.firstChild)}
   });
+  // 從歷史訓練按「開啟點名」：前幾天的場次晚一點才進選單，進來了就幫忙選好並帶出名單
+  if(typeof attendanceWant==='string'&&attendanceWant&&[...selectInput.options].some(o=>o.value===attendanceWant)){
+   const want=attendanceWant;attendanceWant='';
+   if(cur!==want){selectInput.value=want;selectInput.dispatchEvent(new Event('change'));return}
+  }
   selectInput.value=cur;
  };
  function lockControls(locked){
