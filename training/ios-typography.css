@@ -90,3 +90,7 @@ body:not(.home-page) main :is(input:not([type="checkbox"],[type="radio"]),select
 .training-meta-icon.icon-pin{--meta-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z'/%3E%3Ccircle cx='12' cy='10' r='2.2'/%3E%3C/svg%3E")}
 .training-meta-icon.icon-megaphone{--meta-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9v6h5l11 4V5L8 9H3Zm5 6 2 5h3l-2-4M21 10v4'/%3E%3C/svg%3E")}
 .training-icon-line .training-meta-icon{mask-image:var(--meta-icon);-webkit-mask-image:var(--meta-icon)}
+
+/* 訓練場次：置中的單一新增入口，不再擠在 Logo 右側。 */
+body:not(.home-page) main :is(.training-add-block .add-toggle,.training-inline-add){display:block;width:100%;min-height:46px;padding:8px 14px;text-align:center;font-size:16px;font-weight:700;background:#f5c542;color:#102419;border:1px solid #f5c542;border-radius:10px}
+body:not(.home-page) main .training-add-block .add-toggle[hidden]{display:none}

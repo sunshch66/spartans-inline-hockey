@@ -370,6 +370,9 @@ function regNoteBox(session,saving,noteKey){
  show();
  return div('r31-note-row',input,upd);
 }
+function trainingFamilyAdd(d=data){
+ return familyQuickCan('training',null,d)?el('button',{type:'button',class:'full primary training-inline-add',text:'＋ 新增場次',click:()=>familyQuickOpen('training')}):null;
+}
 function reg(){
  regStore();regEnsureAhead();
  if(regCal.key!==regKey()){regCal.key=regKey();regCal.sel=[];regCal.msg=null;regNoteReset()}
@@ -383,6 +386,7 @@ function reg(){
  const familyMember=!!child&&(data.bound.length>1||data.family?.some(link=>link.playerId===child.id&&link.mode));
  const saving=registrationSave?.model===data&&registrationSave.state==='saving';
  const root=div(session?'registration-screen r31':'registration-screen registration-empty r31');
+ const inlineAdd=trainingFamilyAdd();if(inlineAdd)root.append(inlineAdd);
  const deadline=registrationDeadline();
  const todayBtn=el('button',{type:'button',class:'r38-today nav-left',hidden:true,'aria-label':'回到今天'},'回今天');
  const head=div('registration-schedule-heading',
