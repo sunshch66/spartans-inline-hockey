@@ -383,8 +383,6 @@ async function run(f){if(busy){toast('上一個動作還在處理中，請稍候
  const done=b?markBusy(b):null,calls=apiCount;lastMsg=null;
  try{await f();if(apiCount>calls)toast(lastMsg?.err?lastMsg.t:'✓ '+(lastMsg?.t||'已完成'),lastMsg?.err?'error':'ok');else if($('app-toast')?.classList.contains('busy'))$('app-toast').className='app-toast'}
  catch(e){msg(e.message,true);toast(e.message||'操作失敗，請再試一次','error')}finally{busy=false;done?.()}}
-// 2026-12-26 Brian：「一般球員」顯示成「外隊球員」、「臨時試訓」顯示成「試訓球員」；表裡存的值不變
-function catLabel(c){c=String(c??'');return c==='一般球員'?'外隊球員':c==='臨時試訓'?'試訓球員':c==='外隊合訓'?'合訓球員':c}
 function rosterKind(p){
  const k=p?.externalKind,c=p?.category||'';
  if(k==='free'||c==='自由球員')return 'free';
@@ -419,6 +417,8 @@ function externalRosterBadge(p){
  const q=String(p.externalTeamName??(p.externalKind==='mustang'?'野馬':'')).trim();
  return q?'聯訓球員（'+q+'）':'聯訓球員';
 }
+// 2026-12-26 Brian：「一般球員」顯示成「外隊球員」、「臨時試訓」顯示成「試訓球員」；表裡存的值不變
+function catLabel(c){c=String(c??'');return c==='一般球員'?'外隊球員':c==='臨時試訓'?'試訓球員':c==='外隊合訓'?'合訓球員':c}
 function externalPlayerLabel(p){
  const kind=rosterKind(p);
  if(kind==='free')return '自由球員';
@@ -472,7 +472,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='147';
+const TEST_BUILD='148';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
