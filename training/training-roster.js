@@ -9,7 +9,7 @@ let rosterFilter='';
 function catName(c){return c==='外隊合訓'?'合訓球員':c}
 function rosterDisplayCategory(p){
  const k=rosterKind(p);
- return ({regular:'正式球員',joint:'聯訓球員',legacy:'聯訓球員',free:'自由球員',general:'一般球員',trial:'試訓球員'})[k]||'其他球員';
+ return ({regular:'正式球員',joint:'聯訓球員',legacy:'聯訓球員',free:'自由球員',general:'外隊球員',trial:'試訓球員'})[k]||'其他球員';
 }
 function todayTaipei(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}).replaceAll('-','/')}
 // 第三十九批：場次結束了沒有（過了結束時間才算，例如 09:00-12:00 的早上場，12:00 後才進歷史）；沒寫結束時間就算到當天結束
@@ -144,7 +144,7 @@ function roster(){
   const waiting=record.list.filter(p=>p.category!=='臨時試訓'&&(p.status||'尚未登記')==='尚未登記');
   const copyNote=el('p',{class:'muted',role:'status'});
   const unregisteredText=()=>{
-   const deadline=new Date(new Date(session.date.replaceAll('/','-')+'T00:00:00+08:00').getTime()-7200000)
+   const deadline=new Date(new Date(session.date.replaceAll('/','-')+'T00:00:00+08:00').getTime()-60000)
     .toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
    return session.date.slice(5)+' '+session.slot+'訓練，還沒登記的有 '+waiting.length+' 位：\n'+
     waiting.map(p=>(p.number?p.number+' ':'')+p.name).join('、')+

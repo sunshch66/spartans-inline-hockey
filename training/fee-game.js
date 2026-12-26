@@ -152,7 +152,7 @@ function feeAddForm(){
 // 勾選多位球員：上方分類篩選＋全選，清單可捲動
 function feePlayerCategoryFilters(list){
  const seen=new Set(list.map(rosterDisplayCategory));
- return [['全部',()=>true],...['正式球員','聯訓球員','自由球員','一般球員','試訓球員','其他球員'].filter(c=>seen.has(c)).map(c=>[c,p=>rosterDisplayCategory(p)===c])];
+ return [['全部',()=>true],...['正式球員','聯訓球員','自由球員','外隊球員','試訓球員','其他球員'].filter(c=>seen.has(c)).map(c=>[c,p=>rosterDisplayCategory(p)===c])];
 }
 function playerPicker(list,{filters=null,label='球員'}={}){
  const boxes=list.map(p=>{const b=el('input',{type:'checkbox',value:p.id});return {p,b,row:el('label',{class:'pick-row'},b,el('span',{class:'pick-name',text:feePlayerName(p.id)}),el('small',{class:'muted',text:rosterDisplayCategory(p)}))}});
@@ -287,7 +287,7 @@ function gameForm(g,kind=KIND_OF(g)){
  const isCourse=kind==='課程',isGame=kind==='比賽',isAct=kind==='活動';
  const sub=isCourse?dropdown('課程類型',COURSE_SUBTYPES,COURSE_SUBTYPES.includes(g?.type)?g.type:'精英班特訓'):null;
  const type=()=>isGame?'比賽':isAct?'球隊活動':sub.get();
- const openBoxes=MEMBER_TYPES.map(t=>{const b=el('input',{type:'checkbox',value:t});return {t,b,row:el('label',{class:'pick-row'},b,el('span',{text:t}))}});
+ const openBoxes=MEMBER_TYPES.map(t=>{const b=el('input',{type:'checkbox',value:t});return {t,b,row:el('label',{class:'pick-row'},b,el('span',{text:typeof catLabel==='function'?catLabel(t):t}))}});
  openBoxes.forEach(x=>x.b.checked=(g?.openTo||courseDefaultOpen(type())).includes(x.t));
  const name=feeInput(isAct?'活動名稱（例如：年終聚餐）':isGame?'比賽名稱（例如：中正杯）':'課程名稱（例如：寒假精英班）',g?.name||'');
  const date=isCourse?feeInput('上課日期（多天的填第一天，其他寫在說明）',feeToDateInput(g?.date),'date'):null;
@@ -314,7 +314,7 @@ function gameForm(g,kind=KIND_OF(g)){
   list.append(row);
  };
  if(!isAct)(g?.groups?.length?g.groups:[{}]).forEach(addRow);
- const byRole=isCourse?btn('依身分分價（正式、合訓、一般球員各一項）',()=>{list.replaceChildren();MEMBER_TYPES.forEach(t=>addRow({name:t}))},'full'):null;
+ const byRole=isCourse?btn('依身分分價（正式、合訓、外隊球員各一項）',()=>{list.replaceChildren();MEMBER_TYPES.forEach(t=>addRow({name:t}))},'full'):null;
  const save=btn(g?'儲存修改':'確認新增',()=>run(async()=>{
   const open=openBoxes.filter(x=>x.b.checked).map(x=>x.t);if(!open.length)throw Error('請至少勾一種可以報名的身分');
   const schedule=sched?sched.get():[];
@@ -330,7 +330,7 @@ function gameForm(g,kind=KIND_OF(g)){
   el('h3',{text:'誰可以報名'}),div('open-boxes',...openBoxes.map(x=>x.row)),
   isAct?null:el('h3',{text:isGame?'隊伍與比賽費':'班別與費用'}),
   isGame?b49DivisionList():null,
-  isAct?null:el('p',{class:'muted',text:isGame?'一個組別可以開好幾隊（例如青年組併帕克、青年組併野馬）。每一隊各收報名費和帶隊費：報名費總額等名單確定後，依我們加上併隊對方的總人數平均分攤（無條件進位）；帶隊費每人每天，比完賽按「帶隊費結算」才記。':'依身分不同價：每個身分一項，名稱寫「正式球員」「合訓球員」「一般球員」，家長只能報自己身分的那一項。'}),
+  isAct?null:el('p',{class:'muted',text:isGame?'一個組別可以開好幾隊（例如青年組併帕克、青年組併野馬）。每一隊各收報名費和帶隊費：報名費總額等名單確定後，依我們加上併隊對方的總人數平均分攤（無條件進位）；帶隊費每人每天，比完賽按「帶隊費結算」才記。':'依身分不同價：每個身分一項，名稱寫「正式球員」「合訓球員」「一般球員」（「一般球員」就是外隊球員），家長只能報自己身分的那一項。'}),
   isAct?null:list,isAct?null:btn(isGame?'＋ 新增一隊':'＋ 新增一項',()=>addRow(),'full'),byRole,save);
 }
 function scheduleLines(g){
@@ -349,7 +349,7 @@ function gameCard(g){
  const nope=regs.filter(r=>r.status==='不參加');
  return div('card game-card',
   div('fee-player-head',el('h3',{},txt(isAct?'活動':g.type||'比賽','course-type'),g.name),feeStatusPill(g.status)),
-  scheduleLines(g),meta?el('p',{class:'muted',text:meta}):null,el('p',{class:'course-open',text:'可報名：'+(g.openTo||courseDefaultOpen(g.type)).join('、')+(kind==='比賽'&&!g.teams?'｜報名方式：'+(g.mode||'家長自由報名'):'')}),g.note?el('p',{class:'game-note',text:g.note}):null,
+  scheduleLines(g),meta?el('p',{class:'muted',text:meta}):null,el('p',{class:'course-open',text:'可報名：'+(g.openTo||courseDefaultOpen(g.type)).map(t=>typeof catLabel==='function'?catLabel(t):t).join('、')+(kind==='比賽'&&!g.teams?'｜報名方式：'+(g.mode||'家長自由報名'):'')}),g.note?el('p',{class:'game-note',text:g.note}):null,
   isAct?el('p',{class:'hint',text:'參加 '+ok.length+' 家、共 '+people+' 人；不參加 '+nope.length+' 家'+(g.groups?.[0]?.fee?'；每人 '+feeMoney(g.groups[0].fee):'')}):
   el('ul',{class:'game-group-list'},...g.groups.filter(x=>x.active).map(x=>x.team?b49TeamItem(x,count(x.id,'已核准'),count(x.id,'待審核')):el('li',{text:x.name+'　'+feeMoney(x.fee)+(x.rule?'　'+x.rule:'')+'：已核准 '+count(x.id,'已核准')+'、待審核 '+count(x.id,'待審核')}))),
   kind==='比賽'?b49ClashNote(g):null,
@@ -484,7 +484,7 @@ let courseZoneTab='';
 function gameMineBody(d){
  const out=[el('h2',{text:d.players.length?'報名專區':'課程資訊'})];
  const mine=d.players.filter(p=>p.canRegister);
- if(!d.players.length)out.push(el('p',{class:'hint',text:'這裡可以先看課程、比賽和活動。要報名，請先綁定球員（加入球隊或成為一般球員），管理員審核後就能報名。'}));
+ if(!d.players.length)out.push(el('p',{class:'hint',text:'這裡可以先看課程、比賽和活動。要報名，請先綁定球員（加入球隊或成為外隊球員），管理員審核後就能報名。'}));
  const kinds=['課程','比賽','活動'];
  const visibleGames=d.games.filter(g=>!archivedMemberGame(g));
  const count=k=>visibleGames.filter(g=>KIND_OF(g)===k).length;
@@ -995,7 +995,7 @@ function b52GamePage(g){
  const regs=feeData.regs.filter(r=>r.gameId===g.id);
  const count=(id,s)=>regs.filter(r=>r.groupId===id&&r.status===s).length;
  const teams=b52Teams(g);
- const meta=[g.deadline?'報名截止 '+g.deadline:'','可報名：'+(g.openTo||courseDefaultOpen(g.type)).join('、'),g.teams?'':'報名方式：'+(g.mode||'家長自由報名')].filter(Boolean).join('｜');
+ const meta=[g.deadline?'報名截止 '+g.deadline:'','可報名：'+(g.openTo||courseDefaultOpen(g.type)).map(t=>typeof catLabel==='function'?catLabel(t):t).join('、'),g.teams?'':'報名方式：'+(g.mode||'家長自由報名')].filter(Boolean).join('｜');
  const teamRow=gr=>{
   const t=gr.team||{},ok=count(gr.id,'已核准'),wait=count(gr.id,'待審核');
   const fee=!gr.team?feeMoney(gr.fee):t.total===null||t.total===undefined?'報名費總額還沒填':t.confirmedAt?'報名費每人 '+feeMoney(t.perHead):'報名費 '+feeMoney(t.total)+' 待名單確定';
