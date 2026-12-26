@@ -396,7 +396,7 @@ function rosterKind(p){
 function rosterRowCaption(p){
  const kind=rosterKind(p);
  const team=String(p.externalTeamName??(p.externalKind==='mustang'?'野馬':'')).trim();
- return (p.number?'#'+p.number+' ':'')+p.name+(kind==='joint'&&team?'（'+team+'）':'')+(p.group?'｜'+groupLabel(p.group):'');
+ return (p.number?'#'+p.number+' ':'')+p.name+(kind==='joint'&&team?'（'+team+'）':'')+(isCustomCat(p.category)?'（'+p.category+'）':'')+(p.group?'｜'+groupLabel(p.group):'');
 }
 // 組別只在畫面後面加「組」（小中→小中組），表裡的資料不變；已經有「組」的不重複加
 function groupLabel(g){g=String(g??'').trim();return !g?'':g.endsWith('組')?g:g+'組'}
@@ -409,6 +409,9 @@ function externalRosterBadge(p){
 }
 // 2026-12-26 Brian：「一般球員」顯示成「外隊球員」、「臨時試訓」顯示成「試訓球員」；表裡存的值不變
 function catLabel(c){c=String(c??'');return c==='一般球員'?'外隊球員':c==='臨時試訓'?'試訓球員':c==='外隊合訓'?'合訓球員':c}
+// 第七十五批：「自訂」身分＝不是內建身分的名稱（試算表身分欄直接存打的字）
+const BUILTIN_CATS=['正式球員','合訓球員','外隊合訓','聯訓球員','自由球員','一般球員','臨時試訓','野馬球員'];
+function isCustomCat(c){c=String(c??'').trim();return !!c&&!BUILTIN_CATS.includes(c)}
 // 第七十四批：全站球員下拉排序（Brian 2026-12-26 10:21）：斯巴達 → 野馬 → 外隊（人多的隊在前）→ 其他 → 試訓球員；同一組照背號小到大，沒背號排後面，再照姓名
 function pickTier(p){const k=rosterKind(p),team=String(p?.externalTeamName??'').trim();
  if(k==='regular')return [0,''];
@@ -472,7 +475,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='149';
+const TEST_BUILD='150';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='隔離測試 '+TEST_BUILD+'｜假資料';
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -2028,14 +2031,18 @@ function playerRoster(){
  const a=admin;
  const edit=p=>{
   if(a.externalRosterWriteV1!==true)return form(p?'✏️ 修改球員：'+p.name:'➕ 新增球員',{name:field('姓名',p?.name),number:field('背號',p?.number),group:field('主組別',p?.group),subGroup:field('兼任組別',p?.subGroup),position:field('位置',p?.position||'球員'),category:dropdown('身分',['正式球員',['合訓球員','聯訓球員'],['一般球員','外隊球員'],['臨時試訓','試訓球員']],catName(p?.category)),active:dropdown('資格',['有效','停用'],p&&!p.active?'停用':'有效')},'savePlayer',()=>({id:p?.id||''}),p?'儲存修改':'新增球員');
-  const k=rosterKind(p),categoryValue=k==='joint'||k==='legacy'?'聯訓球員':k==='free'?'自由球員':p?.category||'正式球員';
-  const category=dropdown('身分',['正式球員','聯訓球員','自由球員',['一般球員','外隊球員'],['臨時試訓','試訓球員']],categoryValue);
+  const custom0=isCustomCat(p?.category);
+  const k=rosterKind(p),categoryValue=custom0?'__custom':k==='joint'||k==='legacy'?'聯訓球員':k==='free'?'自由球員':p?.category||'正式球員';
+  const categoryPick=dropdown('身分',['正式球員','聯訓球員','自由球員',['一般球員','外隊球員'],['臨時試訓','試訓球員'],['__custom',CHOICE_CUSTOM]],categoryValue);
+  // 第七十五批：「自訂」身分（Brian 10:33）：自己打名稱；可以登記例行訓練，收費照管理員設的繳費方式
+  const customName=field('自訂身分名稱（12 字內）',custom0?p.category:'');
+  const category={node:el('div',{},categoryPick.node,customName.node),get:()=>categoryPick.get()==='__custom'?customName.get().trim():categoryPick.get()};
   const team=field('隊名（聯訓必填，自由球員可留空）',p?.externalTeamName||'');
   const payer=dropdown('訓練費付款方',[['個人','個人（管理員設定費率）'],['免收','免收'],['野馬教練','野馬教練結算']],p?.externalTrainingPayer||(p?.externalKind==='mustang'?'野馬教練':'個人'));
-  const select=category.node.querySelector('select'),teamInput=team.node.querySelector('input'),payerSelect=payer.node.querySelector('select');
+  const select=categoryPick.node.querySelector('select'),teamInput=team.node.querySelector('input'),payerSelect=payer.node.querySelector('select');
   const existingExternal=!!p?.externalKind;
   if(existingExternal){select.disabled=true;teamInput.readOnly=true;payerSelect.disabled=true;}
-  const refreshExternal=()=>{const ext=['聯訓球員','自由球員'].includes(category.get());team.node.hidden=!ext;payer.node.hidden=!ext;if(!ext)return;
+  const refreshExternal=()=>{customName.node.hidden=categoryPick.get()!=='__custom';const ext=['聯訓球員','自由球員'].includes(category.get());team.node.hidden=!ext;payer.node.hidden=!ext;if(!ext)return;
    if(team.get().trim()==='野馬'){payerSelect.value='野馬教練';payerSelect.disabled=true;}
    else{if(payerSelect.value==='野馬教練')payerSelect.value='個人';payerSelect.disabled=existingExternal;}
   };
@@ -2056,7 +2063,7 @@ function playerRoster(){
  const others=sorted(active.filter(p=>!groups.some(([cat])=>cat===rosterKind(p))));
  const stopped=sorted(a.players.filter(p=>!p.active));
  return div('',slotForm.node,sec('名冊（點一下可修改）',...parts,
-  others.length?div('roster-group',el('h3',{text:'其他（'+others.length+' 人）'}),...others.map(pick)):null,
+  ...[...new Set(others.map(p=>String(p.category||'其他')))].map(c=>{const l=others.filter(p=>String(p.category||'其他')===c);return div('roster-group',el('h3',{text:catLabel(c)+'（'+l.length+' 人）'}),...l.map(pick))}),
   stopped.length?fold('已停用（'+stopped.length+' 人）',...stopped.map(pick)):null,
   active.length||stopped.length?null:txt('名冊目前沒有球員','muted')));
 }
