@@ -141,7 +141,7 @@ function roster(){
      }
     },value?dotFor(value):null,countLabel(label,key)))));
  if(staff){
-  const waiting=record.list.filter(p=>p.category!=='臨時試訓'&&(p.status||'尚未登記')==='尚未登記');
+  const waiting=record.list.filter(p=>p.category!=='臨時試訓'&&(p.status||'尚未登記')==='尚未登記'&&!(typeof regRemindSkip==='function'&&regRemindSkip(p)));
   const copyNote=el('p',{class:'muted',role:'status'});
   const unregisteredText=()=>{
    const deadline=new Date(new Date(session.date.replaceAll('/','-')+'T00:00:00+08:00').getTime()-60000)
