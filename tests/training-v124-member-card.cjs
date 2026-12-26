@@ -1,0 +1,18 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');
+const js=fs.readFileSync(path.join(__dirname,'../training/training-registration.js'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'../training/index.html'),'utf8');
+const css=fs.readFileSync(path.join(__dirname,'../training/reg31.css'),'utf8');
+const node=(tag,props={},...children)=>({tag,props,children:children.filter(x=>x!=null),append(...more){this.children.push(...more)}});
+const div=(cls,...ch)=>node('div',{class:cls},...ch);
+const kid={id:'fake-kid',name:'假球員'},s={id:'fake-session',date:'2026/12/26',slot:'早上',time:'09:00 - 12:00',location:'假場地'};
+const c=vm.createContext({el:node,div,txt:(t,cls)=>node('span',{text:t,class:cls}),trainingContent:()=>({item:'',note:''}),trainingWeekday:()=>6,trainingItemLine:()=>null,isTrainingHoliday:()=>true,regSlotTone:()=>'',sessionCoachLabel58:()=> '教練：假教練',registrationIconLine:(i,t)=>node('span',{text:t}),data:{bound:[kid]},player:kid.id,registrationAttendance:()=>node('span',{text:'已請假'}),sessionCoachRow:()=>node('span',{text:'staff-only'}),regRosterOf:()=>({counts:{attend:9,leave:5}}),regCan:()=>({record:{},attend:false,leave:true,lateOnly:true}),regCalShown:()=> '請假',regCal:{busy:{},q:{},msg:{state:'saved',text:'已請假'}},window:{spartansStale:false},withdrawBusy:null,regCalTap:()=>{},regCalStatus:()=>node('span',{text:'錯誤'}),regLiveForDay:()=>[s],day:s.date,slot:s.id});
+vm.runInContext(js.slice(js.indexOf('function regCardMeta123('),js.indexOf('function regCarousel('))+js.slice(js.indexOf('function regDayDots('),js.indexOf('// ---- 月曆'))+'\nglobalThis.result=regSlideCard({id:"fake-session",date:"2026/12/26",slot:"早上",time:"09:00 - 12:00"},true,true)',c);
+const [card,actions]=c.result.children;assert.equal(c.result.props.class,'r124-member-slide');assert.match(card.props.class,/r124-member-card/);assert.equal(actions.props.class,'r36-act');
+const pair=actions.children.find(x=>x.props.class==='r36-pair');const [att,leave]=pair.children;
+assert.equal(att.props.disabled,true);assert.equal(leave.props.disabled,false);assert.equal(leave.props['aria-pressed'],'true');assert.equal(leave.children[0],'✓ 臨時請假');
+assert.doesNotMatch(JSON.stringify(actions),/已過登記截止時間只能|替.*登記|r38-saved/);
+assert.equal(c.regDayDots([s]),null);
+assert.match(js,/const dayDots=regDayDots\(\);if\(dayDots\)block.append\(dayDots\)/);
+assert.match(html,/if\(x.date\)box.append/);
+assert.match(css,/\.r124-member-slide\{display:grid/);
+new vm.Script(js);console.log('PASS: separated card and actions, late leave only, selected state, no duplicate box, null dots and date guarded, JS syntax');

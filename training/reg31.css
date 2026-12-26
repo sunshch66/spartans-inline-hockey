@@ -273,3 +273,13 @@ textarea.auto-grow{min-height:44px;resize:none;overflow-y:hidden;line-height:1.5
 .r123-card-meta{display:flex;align-items:baseline;gap:8px;min-width:0;justify-content:space-between}
 .r123-card-meta .r36-count{flex:0 0 auto;font-weight:600}
 .r123-card-meta .r58-coach{flex:0 1 auto;min-width:0;text-align:right;white-space:normal;overflow-wrap:anywhere}
+
+/* 124：會員訓練卡採 iOS 資訊卡 + 獨立操作鈕，保留管理員卡樣式。 */
+.r124-member-slide{display:grid;gap:10px;min-width:0}
+.r124-member-card{padding:12px;gap:6px;background:#0e1411;border-radius:12px}
+.r124-member-card.is-current{background:#0e1411;border-color:#f5c542}
+.r124-member-card .r36-status{border-top:0;padding-top:0}
+.r124-member-slide .r36-btn{min-height:50px;font-size:17px;color:#f4f6f5!important}
+.r124-member-slide .r36-btn.is-yes.is-on{background:#1b4932!important;border-color:#f5c542!important;color:#f4f6f5!important}
+.r124-member-slide .r36-btn.is-no.is-on{background:#542624!important;border-color:#f5c542!important;color:#f4f6f5!important}
+.r124-sr-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

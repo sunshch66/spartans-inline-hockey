@@ -399,7 +399,8 @@ function reg(){
  const td=todayTaipei();
  const all=regSessionsAll().filter(s=>s.date>=td&&regVisibleOnSchedule(s,td))
   .sort((a,b)=>a.date.localeCompare(b.date)||(REG_ORDER[a.slot]??9)-(REG_ORDER[b.slot]??9));
- block.append(regCarousel(all,familyMember),regDayDots());
+ block.append(regCarousel(all,familyMember));
+ const dayDots=regDayDots();if(dayDots)block.append(dayDots);
  if(session&&session.status!=='取消'&&(data.capabilities?.assignedAttendanceV1?(data.myCheckInSessions||[]).includes(session.id):data.coach&&hasPerm('點名管理')))block.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'full roll-call-go'));
  if(!session||!child)return root;
  const c0=regCan(session);
@@ -484,21 +485,25 @@ function regSlideCard(s,showNames,isCur,staff=null){
   el('span',{class:'r36-kids'},...kids.map(k=>el('span',{class:'training-attendance'+(k.id===player?' is-me':'')},showNames?el('b',{class:'training-child',text:k.name}):null,registrationAttendance(s,k))))));
  if(staff){parts.push(sessionCoachRow(s,''));return div('r36-card'+(isCur?' is-current':''),...parts);}
  const meta=regCardMeta123(s,coachTag);if(meta)parts.push(meta);
+ const card=div('r36-card r124-member-card'+(isCur?' is-current':''),...parts);
  const c=regCan(s);
  if(c.record){
   const k=s.id+'|'+player,shown=regCalShown(s),busy=regCal.busy[k]||regCal.q[k]?.status,stale=!!window.spartansStale;
   const mk=st=>{const on=shown===st,can=st==='出席'?c.attend:c.leave;
    const b=el('button',{type:'button',class:'r36-btn '+(st==='出席'?'is-yes':'is-no')+(on?' is-on':''),disabled:!can||stale||!!withdrawBusy,'aria-pressed':String(on),click:()=>regCalTap(s,st,120)});
-   if(busy===st)b.append(el('span',{class:'btn-spinner','aria-hidden':'true'}),'處理中');else b.append(st==='出席'?'✓ 出席':(c.lateOnly?'✗ 臨時請假':'✗ 請假'));
+   if(busy===st)b.append(el('span',{class:'btn-spinner','aria-hidden':'true'}),'處理中');else b.append((on?'✓ ':'')+(st==='請假'&&c.lateOnly?'臨時請假':st));
    return b};
-  parts.push(div('r36-act',
-   sessionCoachRow(s,isCur&&showNames?data.bound.find(x=>x.id===player)?.name||'':''),
+  // iOS 一樣：資訊卡與操作鈕分開；保留真實失敗、選中效果以及截止權限，不顯示重複的成功框或替誰登記文字。
+  const actions=div('r36-act',
    isCur&&regCal.msg?.state==='failed'?regCalStatus():null,
-   div('r36-pair',isCur&&regCal.msg?.state==='saved'?regCalStatus():null,mk('出席'),mk('請假')),
-   !c.attend&&!c.leave?el('p',{class:'r36-hint',text:'已截止，請聯絡管理員'}):c.lateOnly?el('p',{class:'r36-hint',text:'已過登記截止時間，只能臨時請假'}):null));
- }else parts.push(sessionCoachRow(s,''),el('p',{class:'r36-hint',text:'這個孩子不能登記這個場次'}));
- return div('r36-card'+(isCur?' is-current':''),...parts);
+   isCur&&regCal.msg?.state==='saved'?el('span',{class:'r124-sr-status',role:'status',text:regCal.msg.text}):null,
+   div('r36-pair',mk('出席'),mk('請假')),
+   !c.attend&&!c.leave?el('p',{class:'r36-hint',text:'這場已截止，不能再改。'}):null);
+  return div('r124-member-slide',card,actions);
+ }
+ return div('r124-member-slide',card,el('p',{class:'r36-hint',text:'這個孩子不能登記這個場次'}));
 }
+
 function regCarousel(all,showNames,staff=null){
  const idx=Math.max(0,all.findIndex(s=>s.id===slot));
  const track=el('div',{class:'r36-track',role:'group','aria-label':'場次卡片（左右滑動換場）'},
