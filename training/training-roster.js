@@ -136,7 +136,7 @@ function roster(){
       render();
       document.querySelector('.roster-filter-grid button[aria-pressed="true"]')?.focus({preventScroll:true});
       // 第二十二批：點「尚未登記」等篩選，展開的名單（正式球員那排）自動捲到畫面最上面
-      const first=value&&document.querySelector('main .roster-group');
+      const first=value&&document.querySelector('main .roster-short');
       if(first)scrollToTopOf(first);
      }
     },value?dotFor(value):null,countLabel(label,key)))));
@@ -158,40 +158,27 @@ function roster(){
   },'full'),lineShareLink(unregisteredText()),copyNote));
  }
  if(record.counts.trial)root.append(el('p',{class:'muted',text:'另有 '+record.counts.trial+' 位試訓球員登記出席'}));
- const actual=rosterCheckIn?.id===session.id?new Map(rosterCheckIn.records.map(p=>[p.id,p.actual])):null;
  const list=record.list.filter(p=>!selectedFilter||
   (p.category!=='臨時試訓'&&(p.status||'尚未登記')===selectedFilter));
  if(!list.length)root.append(el('p',{class:'muted',text:selectedFilter?'此場次沒有符合篩選的球員':'目前沒有可顯示的球員'}));
- const renderPlayers=(entries,headingTag)=>{
-  for(const category of ['正式球員','聯訓球員','自由球員','一般球員','試訓球員','其他球員']){
-   const players=entries.filter(p=>rosterDisplayCategory(p)===category);
-   if(!players.length)continue;
-   const group=el('details',{class:'roster-group',open:''},
-    el('summary',{class:'roster-category'},category+' '+players.length+' 人'));
-   root.append(group);
-   for(const p of players){
-    const status=p.status||'尚未登記';
-    const badge=statePill(status,p.late&&status==='請假'?'臨時請假':rosterFilters.find(([value])=>value===status)?.[1]||status);
-    group.append(div('roster',txt(p.number||'—','number'),
-     div('',txt(p.name),el('div',{class:'muted',text:typeof groupLabel==='function'?groupLabel(p.group):p.group})),
-     div('roster-player-status',badge,staff&&actual?
-      txt('點名 '+(actual.get(p.id)||'未點名'),'muted'):null)));
-   }
-  }
+ // 2026-12-26 Brian：訓練登記的出席名單改成點名確認後那種短名單（一列四個名字），一人一列只留在點名頁
+ const shortBody=div('reg-roster-body r37-roster roster-short');
+ const shortGroup=(value,label,members)=>{
+  const cls='r37-group is-'+({出席:'yes',請假:'no',尚未登記:'pending'}[value]||'pending');
+  const title=[value?dotFor(value):null,label+' '+members.length+' 人',value==='請假'&&members.some(p=>p.late)?el('small',{class:'r39-late-note',text:'橘色＝臨時請假'}):null];
+  shortBody.append(el('details',{class:cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...members.map(p=>
+   el('span',{class:'r37-name'+(p.category==='臨時試訓'?' is-trial':'')+(value==='請假'&&p.late?' is-late':''),...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
+    el('span',{class:'r37-name-pair'},p.number?el('b',{text:'#'+String(p.number).trim()}):null,el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))))));
  };
  if(!selectedFilter){
   for(const [value,label] of [rosterFilters[1],rosterFilters[2],rosterFilters[3]]){
    const members=list.filter(p=>(p.status||'尚未登記')===value);
-   if(!members.length)continue;
-   root.append(el('h3',{class:'roster-status-heading'},dotFor(value),label+' '+members.length+' 人'));
-   renderPlayers(members,'h4');
+   if(members.length)shortGroup(value,label,members);
   }
   const other=list.filter(p=>p.status&&!rosterFilters.some(([value])=>value===p.status));
-  if(other.length){
-   root.append(el('h3',{class:'roster-status-heading',text:'其他登記狀態'}));
-   renderPlayers(other,'h4');
-  }
- }else renderPlayers(list,'h3');
+  if(other.length)shortGroup('','其他登記狀態',other);
+ }else if(list.length)shortGroup(selectedFilter,rosterFilters.find(([v])=>v===selectedFilter)?.[1]||selectedFilter,list);
+ if(shortBody.children.length)root.append(shortBody);
  const checkIn=staff?rosterCheckInSection(session):null;
  if(checkIn)root.append(checkIn);
  return root;
@@ -221,9 +208,11 @@ function staffAttendance(manage=false){
  const choices=allSessions.map(s=>[s.id,s.date+' '+s.slot+(past.includes(s)?reviewTag(s):'')]);
  const selected=dropdown('選擇場次',choices,slot);
  const content=div('');
- const loadButton=btn('載入本場名單',load,'primary full checkin-load');
+ // 2026-12-26 Brian：拿掉「載入本場名單」，選了場次就自動帶出名單
+ const loadButton={disabled:false};
  const selectInput=selected.node.querySelector('select');
- const root=sec(title,el('p',{class:'module-help',text:manage?'選場次後按「載入本場名單」。訓練開始後才能點名；只有管理員能按「確認本場點名」，訓練後 7 天內都能確認或修正。確認後，「次繳」的球員會自動記一筆費用（實到、遲到才收），改成請假或缺席會自動作廢。':'選場次後按「載入本場名單」。訓練開始後才能點名，點完按「儲存已點名」。管理員確認後才算出席；繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node,loadButton,content);
+ if(typeof attendanceWant==='string'&&attendanceWant&&selected.get()===attendanceWant)attendanceWant='';
+ const root=sec(title,el('p',{class:'module-help',text:manage?'選了場次就會帶出名單。訓練開始後才能點名；只有管理員能按「確認本場點名」，訓練後 7 天內都能確認或修正。確認後，「次繳」的球員會自動記一筆費用（實到、遲到才收），改成請假或缺席會自動作廢。':'選了場次就會帶出名單。訓練開始後才能點名，點完按「儲存已點名」。管理員確認後才算出席；繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node,content);
  root.classList.add('staff-attendance');
  // 前幾天的場次晚一點才載入：只補下拉選單，不重畫，正在點的名單和未存的勾選都保留
  if(manage&&attendanceRecent)attendanceRecent.refresh=()=>{
@@ -236,6 +225,11 @@ function staffAttendance(manage=false){
    if(i>=0){allSessions[i]=s;const o=[...selectInput.options].find(o=>o.value===s.id);if(o)o.textContent=label}
    else{allSessions.unshift(s);selectInput.insertBefore(new Option(label,s.id),selectInput.firstChild)}
   });
+  // 從歷史訓練按「開啟點名」：前幾天的場次晚一點才進選單，進來了就幫忙選好並帶出名單
+  if(typeof attendanceWant==='string'&&attendanceWant&&[...selectInput.options].some(o=>o.value===attendanceWant)){
+   const want=attendanceWant;attendanceWant='';
+   if(cur!==want){selectInput.value=want;selectInput.dispatchEvent(new Event('change'));return}
+  }
   selectInput.value=cur;
  };
  function lockControls(locked){
@@ -398,7 +392,7 @@ function staffAttendance(manage=false){
    canEdit&&(draftAllowed||finalized&&confirmAllowed)&&(!reviewOnly||finalized)?save:null,confirm));
  }
  selected.node.addEventListener('change',load);
- if(manage&&slot&&selected.get()===slot)queueMicrotask(()=>{if(root.isConnected)load()});
+ queueMicrotask(()=>{if(root.isConnected&&selected.get())load()});
  return root;
 }
 
