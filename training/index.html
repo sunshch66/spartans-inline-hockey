@@ -227,7 +227,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=115"></script><script src="family-quick.js?v=109"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=115"></script><script src="training-roster.js?v=115"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=116"></script><script src="fee-plan-all.js?v=111"></script><script src="coach-pay.js?v=110"></script><script defer src="fee-receipt.js?v=111"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=103"></script><script src="role-perm.js?v=93"></script><script>
+</style></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=115"></script><script src="family-quick.js?v=109"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=115"></script><script src="training-roster.js?v=121"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=116"></script><script src="fee-plan-all.js?v=111"></script><script src="coach-pay.js?v=110"></script><script defer src="fee-receipt.js?v=111"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=103"></script><script src="role-perm.js?v=93"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -400,7 +400,9 @@ function pickTier(p){const k=rosterKind(p),team=String(p?.externalTeamName??'').
  if(k==='trial')return [4,''];
  if(k==='joint'||k==='free'||k==='legacy'||k==='general')return [2,team||(k==='free'?'自由球員':k==='general'?'外隊球員':'合訓球員')];
  return [3,''];}
-function orderPlayers(list){const info=(list||[]).map(x=>{const [t,team]=pickTier(x);const n=parseInt(x?.number,10);return{x,t,team,n:Number.isFinite(n)?n:1e9,name:String(x?.name||'')}});
+// 第七十六批：名單本身沒帶隊名時，從管理員名冊或 state 的 playerTeams 補上
+function playerInfo(x){if(!x||x.externalKind||!x.id)return x||{};const a=typeof admin!=='undefined'&&admin&&Array.isArray(admin.players)?admin.players.find(p=>p.id===x.id):null;if(a&&(a.externalKind||a.externalTeamName))return {...x,category:a.category||x.category,externalKind:a.externalKind,externalTeamName:a.externalTeamName};const t=typeof data!=='undefined'&&data&&data.playerTeams&&data.playerTeams[x.id];if(Array.isArray(t)){const kind=String(t[0]||''),team=String(t[1]||'').trim();return {...x,externalKind:team==='野馬'?'mustang':kind==='自由球員'?'free':'joint',externalTeamName:team}}return x}
+function orderPlayers(list){const info=(list||[]).map(x=>{const [t,team]=pickTier(playerInfo(x));const n=parseInt(x?.number,10);return{x,t,team,n:Number.isFinite(n)?n:1e9,name:String(x?.name||'')}});
  const size={};info.forEach(i=>{if(i.t===2)size[i.team]=(size[i.team]||0)+1});
  return info.sort((a,b)=>a.t-b.t||(a.t===2?(size[b.team]-size[a.team])||a.team.localeCompare(b.team,'zh-Hant'):0)||a.n-b.n||a.name.localeCompare(b.name,'zh-Hant')).map(i=>i.x)}
 function externalPlayerLabel(p){
@@ -456,7 +458,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='120';
+const TEST_BUILD='121';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -2034,7 +2036,7 @@ function playerRoster(){
  };
  const slotForm=formSlot('新增球員',()=>edit());
  const num=p=>{const n=parseInt(p.number,10);return Number.isFinite(n)?n:9999};
- const sorted=list=>[...list].sort((x,y)=>num(x)-num(y)||String(x.name).localeCompare(String(y.name),'zh-Hant'));
+ const sorted=list=>orderPlayers(list);
  const pick=p=>btn(rosterRowCaption(p),()=>slotForm.edit(edit(p)),'full roster-pick');
  const groups=[['regular','正式球員'],['joint','聯訓球員'],['free','自由球員'],['legacy','聯訓球員（待確認隊名）'],['general','外隊球員'],['trial','試訓球員']];
  const active=a.players.filter(p=>p.active);
@@ -2051,14 +2053,16 @@ function playerRoster(){
 function familyBindingDisplayGroups(model){
  const splitText=v=>String(v||'').split(/[,，、]/).map(x=>x.trim()).filter(Boolean);
  const byId=new Map((model.players||[]).map(p=>[String(p.id),p])),groups=new Map();
- const ensure=(id,name,key,unverified=false)=>{const p=byId.get(id);let g=groups.get(key);if(!g){g={key,label:(p?.number?'#'+p.number+' ':'')+(p?playerTagged(p):(name||'（未填姓名）')),number:Number(p?.number)||9999,unverified,accounts:new Map()};groups.set(key,g);}return g;};
+ const ensure=(id,name,key,unverified=false)=>{const p=byId.get(id);let g=groups.get(key);if(!g){g={key,p,label:(p?.number?'#'+p.number+' ':'')+(p?playerTagged(p):(name||'（未填姓名）')),number:Number(p?.number)||9999,unverified,accounts:new Map()};groups.set(key,g);}return g;};
  const add=(g,uid,e)=>{const k=uid||e.kind+':'+e.id;let a=g.accounts.get(k);if(!a){a={entries:[]};g.accounts.set(k,a);}a.entries.push(e);};
  for(const {r} of model.families||[]){const uids=[...new Set(splitText(r[4]))],ids=[...new Set(splitText(r[6]))],names=splitText(r[2]);if(!uids.length)continue;
   const targets=ids.length?ids.map((id,i)=>({id,name:names[i]||names[0],key:'id:'+id,unverified:!byId.has(id)})):names.map((name,i)=>({id:'',name,key:'legacy:'+r[0]+':'+i,unverified:true}));
   for(const t of targets){const g=ensure(t.id,t.name,t.key,t.unverified);for(const uid of uids)add(g,uid,{kind:'legacy',id:r[0],who:r[3]||r[1]||'（未填姓名）',relation:r[7]||'未註明關係',accounts:uids.length,players:targets.length});}
  }
  for(const link of model.family||[]){if(link.status!=='已核准'||!link.mode)continue;const id=String(link.playerId||'');const g=ensure(id,link.player,id?'id:'+id:'modern:'+link.id,!id||!byId.has(id));add(g,link.uid,{kind:'modern',id:link.id,who:link.parent||'家長',relation:'家長',takenOver:link.takenOver===true});}
- return [...groups.values()].map(g=>({...g,accounts:[...g.accounts.values()]})).sort((a,b)=>a.number-b.number||a.label.localeCompare(b.label,'zh-Hant'));
+ // 第七十六批：照全站球員排序（斯巴達 → 野馬 → 外隊人多在前 → 自訂 → 試訓），沒對到球員的舊紀錄放最後
+ const list=[...groups.values()].map(g=>({...g,accounts:[...g.accounts.values()]})),rank=new Map(orderPlayers(list.filter(g=>g.p).map(g=>g.p)).map((p,i)=>[p,i]));
+ return list.sort((a,b)=>(a.p?rank.get(a.p):1e6)-(b.p?rank.get(b.p):1e6)||a.number-b.number||a.label.localeCompare(b.label,'zh-Hant'));
 }
 function familyAdminPage(){
  const a=admin;

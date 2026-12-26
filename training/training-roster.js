@@ -147,7 +147,7 @@ function roster(){
    const deadline=new Date(new Date(session.date.replaceAll('/','-')+'T00:00:00+08:00').getTime()-60000)
     .toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
    return session.date.slice(5)+' '+session.slot+'訓練，還沒登記的有 '+waiting.length+' 位：\n'+
-    waiting.map(p=>(p.number?p.number+' ':'')+p.name).join('、')+
+    orderPlayers(waiting).map(p=>(p.number?p.number+' ':'')+p.name).join('、')+
     '\n請在 '+deadline+' 前到 LINE 選單「訓練登記」回覆出席或請假，謝謝！';
   };
   if(waiting.length)root.append(div('roster-copy',btn('📋 複製未登記名單（'+waiting.length+' 人）',async()=>{
@@ -166,7 +166,7 @@ function roster(){
  const shortGroup=(value,label,members)=>{
   const cls='r37-group is-'+({出席:'yes',請假:'no',尚未登記:'pending'}[value]||'pending');
   const title=[value?dotFor(value):null,label+' '+members.length+' 人',value==='請假'&&members.some(p=>p.late)?el('small',{class:'r39-late-note',text:'橘色＝臨時請假'}):null];
-  shortBody.append(el('details',{class:cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...members.map(p=>
+  shortBody.append(el('details',{class:cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...orderPlayers(members).map(p=>
    el('span',{class:'r37-name'+(p.category==='臨時試訓'?' is-trial':'')+(value==='請假'&&p.late?' is-late':''),...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
     el('span',{class:'r37-name-pair'},p.number?el('b',{text:'#'+String(p.number).trim()}):null,el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))))));
  };
@@ -276,7 +276,7 @@ function staffAttendance(manage=false){
   const list=div('');
   // 2026-12-25 Brian：拿掉「只看缺席」和搜尋；確認後縮成短名單，按「修改點名」才展開
   const search=null;
-  records=[...records].sort((a,b)=>(plannedOrder[a.planned||'尚未登記']??3)-(plannedOrder[b.planned||'尚未登記']??3));
+  {const rank=new Map(orderPlayers(records).map((p,i)=>[p,i]));records=[...records].sort((a,b)=>(plannedOrder[a.planned||'尚未登記']??3)-(plannedOrder[b.planned||'尚未登記']??3)||rank.get(a)-rank.get(b));}
   const sessionCoach=String(session.coach||'').trim().slice(0,12);
   const admin=!!data.admin;
   const confirmAllowed=canConfirm??admin;
@@ -375,7 +375,7 @@ function staffAttendance(manage=false){
     const ps=records.filter(p=>statusOf(p)===st);
     const title=[dotFor(st==='實到'||st==='遲到'?'出席':st==='請假'?'請假':'尚未登記'),st+' '+ps.length+' 人'];
     if(!ps.length){body.append(div('r37-group '+cls,div('r37-empty-title',...title)));continue}
-    body.append(el('details',{class:'r37-group '+cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...ps.map(p=>el('span',{class:'r37-name'},
+    body.append(el('details',{class:'r37-group '+cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...orderPlayers(ps).map(p=>el('span',{class:'r37-name'},
      el('span',{class:'r37-name-pair'},p.number?el('b',{text:'#'+String(p.number).trim()}):null,el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))))));
    }
    if(sessionCoach)body.append(div('r37-group is-yes',div('r37-empty-title',el('span',{class:'coach-tag',text:'教練'}),sessionCoach)));
