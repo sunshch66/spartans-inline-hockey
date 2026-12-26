@@ -1,0 +1,13 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');
+const js=fs.readFileSync(path.join(__dirname,'../training/training-registration.js'),'utf8'),css=fs.readFileSync(path.join(__dirname,'../training/reg31.css'),'utf8');
+let counts={attend:9,trial:1,leave:5};
+const el=(tag,props,...children)=>({tag,props,children:children.filter(x=>x!=null)}),div=(cls,...ch)=>el('div',{class:cls},...ch);
+const c=vm.createContext({el,div,regRosterOf:()=>({counts})});
+vm.runInContext(js.slice(js.indexOf('function regCardMeta123('),js.indexOf('function regSlideCard(')),c);
+const s={id:'fake-session'};
+let row=c.regCardMeta123(s,'教練：示範教練');assert.equal(row.props.class,'r123-card-meta');assert.equal(row.children[0].props.text,'出席 10・請假 5');assert.equal(row.children[1].props.text,'教練：示範教練');
+counts.attend=8;assert.equal(c.regCardMeta123(s,'').children[0].props.text,'出席 9・請假 5');
+counts=undefined;row=c.regCardMeta123(s,'教練：示範教練');assert.equal(row.children.length,1);assert.equal(row.children[0].props.class,'r58-coach');assert.equal(c.regCardMeta123(s,''),null);
+assert.match(js,/if\(staff\)\{parts.push\(sessionCoachRow\(s,''\)\);return[^\n]*\}\n const meta=regCardMeta123\(s,coachTag\)/);
+assert.match(css,/\.r123-card-meta\{[^}]*justify-content:space-between/);new vm.Script(js);
+console.log('PASS: counts left, coach right, updated counts, absent count/coach, staff unchanged, JS syntax');

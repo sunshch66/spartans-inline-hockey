@@ -451,6 +451,15 @@ function registrationWithdrawButton(s){
   }finally{withdrawBusy=null;if(data===model&&view==='register')render()}
  },'link reg-withdraw',locked());
 }
+// 第 123 版：會員訓練卡的全隊計數靠左、教練靠右，僅顯示後端已提供的計數。
+function regCardMeta123(s,coachTag){
+ const counts=regRosterOf(s.id)?.counts;
+ const hasCounts=counts&&typeof counts==='object'&&!Array.isArray(counts);
+ if(!hasCounts&&!coachTag)return null;
+ const number=v=>Number.isFinite(Number(v))?Math.max(0,Number(v)):0;
+ return div('r123-card-meta',hasCounts?el('span',{class:'r36-count',text:'出席 '+(number(counts.attend)+number(counts.trial))+'・請假 '+number(counts.leave)}):null,
+  coachTag?el('span',{class:'r58-coach',text:coachTag}):null);
+}
 function regSlideCard(s,showNames,isCur,staff=null){
  const {item,note}=trainingContent(s);
  const w='日一二三四五六'[trainingWeekday(s.date)];
@@ -465,13 +474,16 @@ function regSlideCard(s,showNames,isCur,staff=null){
  if(s.status==='取消'){parts.push(stopSessionCard(s));return div('r36-card is-stopped'+(isCur?' is-current':''),...parts)}
  // 第五十八批：上課教練顯示在時間那一行右邊，沒填不顯示
  const coachTag=typeof sessionCoachLabel58==='function'?sessionCoachLabel58(s):'';
- if(s.time||coachTag)parts.push(div('r58-time-row',s.time?registrationIconLine('🕒',s.time,'training-time'):el('span'),coachTag?el('span',{class:'r58-coach',text:coachTag}):null));
+ if(staff){
+  if(s.time||coachTag)parts.push(div('r58-time-row',s.time?registrationIconLine('🕒',s.time,'training-time'):el('span'),coachTag?el('span',{class:'r58-coach',text:coachTag}):null));
+ }else if(s.time)parts.push(registrationIconLine('🕒',s.time,'training-time'));
  if(s.location)parts.push(registrationIconLine('📍',s.location,'training-location'));
  if(note)parts.push(el('div',{class:'training-note training-icon-line r36-note'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),el('span',{text:note})));
  const kids=staff?staff.kids:showNames?data.bound:data.bound.filter(k=>k.id===player);
  if(kids.length)parts.push(div('r36-status',
   el('span',{class:'r36-kids'},...kids.map(k=>el('span',{class:'training-attendance'+(k.id===player?' is-me':'')},showNames?el('b',{class:'training-child',text:k.name}):null,registrationAttendance(s,k))))));
  if(staff){parts.push(sessionCoachRow(s,''));return div('r36-card'+(isCur?' is-current':''),...parts);}
+ const meta=regCardMeta123(s,coachTag);if(meta)parts.push(meta);
  const c=regCan(s);
  if(c.record){
   const k=s.id+'|'+player,shown=regCalShown(s),busy=regCal.busy[k]||regCal.q[k]?.status,stale=!!window.spartansStale;
