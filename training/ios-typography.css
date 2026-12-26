@@ -42,3 +42,51 @@ main :is(button.primary,button.secondary){font-size:var(--ios-action)}
 .r37-name-pair .r127-number{font-size:12px;text-align:right;min-width:0;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .r37-name-pair .r37-player-text{text-align:left;overflow-wrap:anywhere;min-width:0;line-height:1.25}
 @media(max-width:345px){.r37-names{grid-template-columns:repeat(3,minmax(0,1fr))}.r37-name{font-size:12.5px}.r37-name-pair{grid-template-columns:24px minmax(0,1fr)}.r37-name-pair .r127-number{font-size:11px}}
+
+/* LINE 128：用 iOS SectionBox / PageScroll / 各頁文字層級作實際優先級對齊。 */
+:root{--ios-page-gutter:12px;--ios-section-padding:14px;--ios-section-gap:14px;--ios-card-padding:12px;--ios-card-radius:12px;--ios-section-radius:16px;--ios-ann-title:17px;--ios-ann-body:16px;--ios-metric:22px}
+body:not(.home-page)>main{padding-inline:max(var(--ios-page-gutter),env(safe-area-inset-left)) max(var(--ios-page-gutter),env(safe-area-inset-right));padding-top:12px}
+body:not(.home-page) main section{margin-block:0 var(--ios-section-gap);padding:var(--ios-section-padding);border-radius:var(--ios-section-radius)}
+body:not(.home-page) main h2{font-size:var(--ios-title);line-height:1.3}
+body:not(.home-page) main h3{font-size:var(--ios-card-title);line-height:1.3}
+body:not(.home-page) main label{font-size:var(--ios-label)}
+body:not(.home-page) main :is(small,.muted,.module-help){font-size:var(--ios-secondary)}
+body:not(.home-page) main .hint{font-size:var(--ios-label)}
+body:not(.home-page) main .pill{font-size:var(--ios-pill)}
+main .card{padding:var(--ios-card-padding);border-radius:var(--ios-card-radius)}
+main .card+.card{margin-top:12px}
+body.home-page .home-overview section{padding:var(--ios-section-padding);border-radius:var(--ios-section-radius)}
+body.home-page .home-overview{gap:var(--ios-section-gap)}
+body.home-page .home-overview p,.home-line{font-size:var(--ios-body)}
+body.home-page .home-overview .muted,.home-line time{font-size:var(--ios-secondary)}
+body:not(.home-page) main .ann-card .ann-title{font-size:var(--ios-ann-title);line-height:1.3;font-weight:700;color:#f4f6f5}
+body:not(.home-page) main .ann-card .ann-date{font-size:var(--ios-secondary);line-height:1.3}
+body:not(.home-page) main .ann-card .ann-body{font-size:var(--ios-ann-body);line-height:1.45;margin:6px 0 0}
+main .card.ann-card{padding:var(--ios-card-padding);background:#0e1411;border:1px solid #304237}
+main .card.ann-card.important{border:2px solid #f5c542}
+body:not(.home-page) main .service-row-text b{font-size:var(--ios-card-title);line-height:1.3}
+body:not(.home-page) main .service-row-text small{font-size:var(--ios-secondary);line-height:1.35}
+body:not(.home-page) main .service-rows{gap:10px}
+body:not(.home-page) main .member-history h3{font-size:var(--ios-card-title)}
+body:not(.home-page) main .member-stat b{font-size:var(--ios-metric)}
+body:not(.home-page) main .member-stat small{font-size:var(--ios-secondary)}
+body:not(.home-page) main .service-range button{font-size:var(--ios-body)}
+body:not(.home-page) main .fee-player-head>strong{font-size:var(--ios-ann-title);font-weight:700}
+body:not(.home-page) main .fee-period-group h4{font-size:var(--ios-label);font-weight:700;color:#c9d7ce}
+body:not(.home-page) main .fee-item>span{font-size:var(--ios-body);font-weight:600}
+body:not(.home-page) main .fee-item small{font-size:var(--ios-pill)}
+body:not(.home-page) main .fee-money{font-size:var(--ios-body);font-weight:700}
+body:not(.home-page) main .fee-player-head :is(.fee-clear,.fee-due,.fee-tbd){font-size:var(--ios-secondary);font-weight:700}
+main .card.fee-player{background:#0e1411;border:1px solid #304237}
+body:not(.home-page) main :is(.game-card,.cup-card) h3{font-size:var(--ios-card-title)}
+body:not(.home-page) main :is(.game-card,.cup-card) p{font-size:var(--ios-label)}
+body:not(.home-page) main .course-open{font-size:var(--ios-secondary)}
+/* 保留輸入欄 16px 避免 iOS 自動放大；狀態色與可點區域不變。 */
+body:not(.home-page) main :is(input:not([type="checkbox"],[type="radio"]),select,textarea){font-size:16px}
+
+/* 時間／地點／提醒：單色線條符號；保留原文字及可辨識性。 */
+.training-icon-line .training-meta-icon{display:inline-block;flex:0 0 16px;width:16px;height:16px;align-self:center;background:#c9d7ce;mask-repeat:no-repeat;mask-position:center;mask-size:14px 14px;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;-webkit-mask-size:14px 14px}
+.training-meta-icon.icon-clock{--meta-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E")}
+.training-meta-icon.icon-pin{--meta-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z'/%3E%3Ccircle cx='12' cy='10' r='2.2'/%3E%3C/svg%3E")}
+.training-meta-icon.icon-megaphone{--meta-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9v6h5l11 4V5L8 9H3Zm5 6 2 5h3l-2-4M21 10v4'/%3E%3C/svg%3E")}
+.training-icon-line .training-meta-icon{mask-image:var(--meta-icon);-webkit-mask-image:var(--meta-icon)}

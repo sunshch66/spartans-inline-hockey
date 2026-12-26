@@ -11,9 +11,12 @@ function trainingContent(session) {
  return {item:'',note};
 }
 
+function registrationMetaIcon(icon){
+ const symbol={'🕒':'clock','📍':'pin','📢':'megaphone'}[icon];
+ return el('span',{class:'line-icon'+(symbol?' training-meta-icon icon-'+symbol:''),'aria-hidden':'true',text:symbol?'':icon});
+}
 function registrationIconLine(icon,text,className) {
- return el('span',{class:'training-icon-line '+className},
-  el('span',{class:'line-icon','aria-hidden':'true',text:icon}),txt(text));
+ return el('span',{class:'training-icon-line '+className},registrationMetaIcon(icon),txt(text));
 }
 
 function trainingItemLine(item) {
@@ -210,7 +213,7 @@ function registrationSlotCards(sessions,showNames,saving) {
     item?trainingItemLine(item):session.type?txt(session.type,'training-item'):null),
    session.time?registrationIconLine('🕒',session.time,'training-time'):null,
    session.location?registrationIconLine('📍',session.location,'training-location'):null,
-   note?el('span',{class:'training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),el('span',{},el('b',{class:'visually-hidden',text:'提醒：'}),note)):null,
+   note?el('span',{class:'training-note training-icon-line'},registrationMetaIcon('📢'),el('span',{},el('b',{class:'visually-hidden',text:'提醒：'}),note)):null,
    el('span',{class:'training-slot-footer'},
     el('span',{class:'training-slot-status'},
      ...children.map(child=>el('span',{class:'training-attendance'+(child.id===player?' is-me':'')},
@@ -482,7 +485,7 @@ function regSlideCard(s,showNames,isCur,staff=null){
   if(s.time||coachTag)parts.push(div('r58-time-row',s.time?registrationIconLine('🕒',s.time,'training-time'):el('span'),coachTag?el('span',{class:'r58-coach',text:coachTag}):null));
  }else if(s.time)parts.push(registrationIconLine('🕒',s.time,'training-time'));
  if(s.location)parts.push(registrationIconLine('📍',s.location,'training-location'));
- if(note)parts.push(el('div',{class:'training-note training-icon-line r36-note'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),el('span',{text:note})));
+ if(note)parts.push(el('div',{class:'training-note training-icon-line r36-note'},registrationMetaIcon('📢'),el('span',{text:note})));
  const kids=staff?staff.kids:showNames?data.bound:data.bound.filter(k=>k.id===player);
  if(kids.length)parts.push(div('r36-status',
   el('span',{class:'r36-kids'},...kids.map(k=>el('span',{class:'training-attendance'+(k.id===player?' is-me':'')},showNames?el('b',{class:'training-child',text:k.name}):null,registrationAttendance(s,k))))));
