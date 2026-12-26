@@ -468,10 +468,13 @@ function regSlideCard(s,showNames,isCur,staff=null){
  const quick=typeof familyQuickCan==='function'&&familyQuickCan('training',s);
  const itemControl=staff||quick?el('button',{type:'button',class:'r64-training-edit','aria-label':'修改訓練：'+s.date+' '+s.slot,click:()=>staff?staff.edit(s):familyQuickOpen('training',s)},
   itemLabel||txt('訓練','training-item'),el('span',{class:'r64-training-dots','aria-hidden':'true',text:'⋯'})):itemLabel;
- const parts=[div('r36-head',
+ // 126：會員模式的訓練名稱固定靠時段左側，獨立 ⋯ 在右側，不把名稱一起推右。
+ const memberItem=txt(item||s.type||'訓練','training-item r126-item');
+ const memberEdit=quick?el('button',{type:'button',class:'r126-member-edit','aria-label':'修改訓練：'+s.date+' '+s.slot,text:'⋯',click:()=>familyQuickOpen('training',s)}):null;
+ const parts=[div('r36-head'+(!staff?' r126-member-head':''),
   el('span',{class:'r36-date'+(isTrainingHoliday(s.date)?' is-holiday':'')},s.date.slice(5)+'（'+w+'）'),
   el('strong',{class:'r36-slot'+regSlotTone(s.slot),text:s.slot||'訓練'}),
-  itemControl)];
+  ...(staff?[itemControl]:[memberItem,memberEdit]))];
  if(s.status==='取消'){parts.push(stopSessionCard(s));return div('r36-card is-stopped'+(isCur?' is-current':''),...parts)}
  // 第五十八批：上課教練顯示在時間那一行右邊，沒填不顯示
  const coachTag=typeof sessionCoachLabel58==='function'?sessionCoachLabel58(s):'';

@@ -1,0 +1,36 @@
+/* 126：iOS SwiftUI 共用字級規格。保留窄欄、圖示和狀態專用尺寸；不覆蓋權限/資料。 */
+:root{
+ --ios-title:18px;--ios-card-title:16px;--ios-body:15px;
+ --ios-label:14px;--ios-secondary:13px;--ios-pill:12px;
+ --ios-action:16px;--ios-rsvp:17px;--ios-tab:12px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,system-ui,"Microsoft JhengHei",sans-serif;font-size:var(--ios-body);line-height:1.45}
+main h2{font-size:var(--ios-title);font-weight:700;color:#f4f6f5}
+main h3{font-size:var(--ios-card-title);font-weight:700;color:#f4f6f5}
+main .card{font-size:var(--ios-body)}
+main label{font-size:var(--ios-label)}
+main input,main select,main textarea{font-size:16px} /* 16px 避免 iPhone 聚焦時自動放大 */
+main :is(small,.muted,.module-help){font-size:var(--ios-secondary)}
+main :is(.pill,.news-tag,.fee-pill,.course-type){font-size:var(--ios-pill)}
+main :is(button.primary,button.secondary){font-size:var(--ios-action)}
+.tabbar .tab .tab-label{font-size:var(--ios-tab)}
+.player-card .service-player-name{font-size:var(--ios-title)}
+.player-card .card-row-label{font-size:var(--ios-label)}
+.player-card .card-row-value{font-size:var(--ios-body)}
+.player-card .card-row-note{font-size:var(--ios-pill)}
+.registration-screen .registration-schedule-heading h2{font-size:var(--ios-title)}
+.r31 .r31-strip .r31-date{min-height:44px;height:44px;font-size:var(--ios-body)}
+.r31 .r31-strip .r31-date .date-weekday{font-size:var(--ios-pill)}
+.r126-member-head{display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px;min-width:0}
+.r126-member-head .r36-date{flex:none;font-size:var(--ios-card-title);font-weight:700}
+.r126-member-head .r36-slot{flex:none;font-size:var(--ios-label);font-weight:800;padding:2px 8px;border-radius:6px}
+.r126-member-head .r36-slot.is-morning{background:#9cdaff1f}
+.r126-member-head .r36-slot.is-afternoon{background:#ffb9971f}
+.r126-member-head .r36-slot.is-evening{background:#d7bfff1f}
+.r126-member-head .r126-item{margin:0;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c9d7ce;font-size:var(--ios-label);font-weight:600}
+.r126-member-head .r126-member-edit{flex:0 0 32px;width:32px;min-height:32px;padding:0;margin:0 0 0 auto;background:transparent;border:0;color:#f5c542;font-size:20px;font-weight:700;line-height:1;white-space:nowrap}
+.r124-member-card .training-icon-line{font-size:var(--ios-body)}
+.r124-member-card .training-child{font-size:var(--ios-secondary);font-weight:700}
+.r124-member-card .r36-count,.r124-member-card .r58-coach{font-size:var(--ios-secondary)}
+.r124-member-slide .r36-btn{font-size:var(--ios-rsvp);min-height:52px}
+@media(max-width:350px){.r126-member-head{gap:4px}.r126-member-head .r36-date{font-size:14px}.r126-member-head .r36-slot{font-size:13px;padding-inline:4px}.r126-member-head .r126-item{font-size:13px;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}.r126-member-head .r126-member-edit{flex-basis:28px;width:28px}}
