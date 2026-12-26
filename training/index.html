@@ -387,14 +387,6 @@ function externalRosterBadge(p){
 }
 // 2026-12-26 Brian：「一般球員」顯示成「外隊球員」、「臨時試訓」顯示成「試訓球員」；表裡存的值不變
 function catLabel(c){c=String(c??'');return c==='一般球員'?'外隊球員':c==='臨時試訓'?'試訓球員':c==='外隊合訓'?'合訓球員':c}
-function externalPlayerLabel(p){
- const kind=rosterKind(p);
- if(kind==='free')return '自由球員';
- if(kind==='legacy')return '聯訓球員';
- if(kind==='joint')return p?.externalKind==='mustang'||p?.category==='野馬球員'||String(p?.externalTeamName||'').trim()==='野馬'?'野馬球員':'聯訓球員';
- return '';
-}
-function familyRoleLabel(d){
 // 第七十四批：全站球員下拉排序（Brian 2026-12-26 10:21）：斯巴達 → 野馬 → 外隊（人多的隊在前）→ 其他 → 試訓球員；同一組照背號小到大，沒背號排後面，再照姓名
 function pickTier(p){const k=rosterKind(p),team=String(p?.externalTeamName??'').trim();
  if(k==='regular')return [0,''];
@@ -405,6 +397,14 @@ function pickTier(p){const k=rosterKind(p),team=String(p?.externalTeamName??'').
 function orderPlayers(list){const info=(list||[]).map(x=>{const [t,team]=pickTier(x);const n=parseInt(x?.number,10);return{x,t,team,n:Number.isFinite(n)?n:1e9,name:String(x?.name||'')}});
  const size={};info.forEach(i=>{if(i.t===2)size[i.team]=(size[i.team]||0)+1});
  return info.sort((a,b)=>a.t-b.t||(a.t===2?(size[b.team]-size[a.team])||a.team.localeCompare(b.team,'zh-Hant'):0)||a.n-b.n||a.name.localeCompare(b.name,'zh-Hant')).map(i=>i.x)}
+function externalPlayerLabel(p){
+ const kind=rosterKind(p);
+ if(kind==='free')return '自由球員';
+ if(kind==='legacy')return '聯訓球員';
+ if(kind==='joint')return p?.externalKind==='mustang'||p?.category==='野馬球員'||String(p?.externalTeamName||'').trim()==='野馬'?'野馬球員':'聯訓球員';
+ return '';
+}
+function familyRoleLabel(d){
  const bound=Array.isArray(d.bound)?d.bound:[];
  if(!bound.length)return '家長';
  const labels=bound.map(externalPlayerLabel),first=labels[0];
@@ -450,7 +450,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='117';
+const TEST_BUILD='118';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
