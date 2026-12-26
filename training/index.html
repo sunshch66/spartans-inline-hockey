@@ -390,6 +390,9 @@ function catLabel(c){c=String(c??'');return c==='一般球員'?'外隊球員':c=
 // 第七十五批：「自訂」身分＝不是內建身分的名稱（試算表身分欄直接存打的字）
 const BUILTIN_CATS=['正式球員','合訓球員','外隊合訓','聯訓球員','自由球員','一般球員','臨時試訓','野馬球員'];
 function isCustomCat(c){c=String(c??'').trim();return !!c&&!BUILTIN_CATS.includes(c)}
+// 第七十六批：非斯巴達的隊員在名字後面加隊名（Brian 2026-12-26 11:03）；斯巴達正式球員、試訓不加
+function playerTeamTag(p){const k=rosterKind(p),team=String(p?.externalTeamName??(p?.externalKind==='mustang'?'野馬':'')).trim();if(k==='joint'||k==='legacy')return team||'聯訓';if(k==='free')return team||'自由球員';if(k==='general')return '外隊球員';if(isCustomCat(p?.category))return String(p.category).trim();return ''}
+function playerTagged(p){const t=playerTeamTag(p);return (p?.name||'')+(t?'（'+t+'）':'')}
 // 第七十四批：全站球員下拉排序（Brian 2026-12-26 10:21）：斯巴達 → 野馬 → 外隊（人多的隊在前）→ 其他 → 試訓球員；同一組照背號小到大，沒背號排後面，再照姓名
 function pickTier(p){const k=rosterKind(p),team=String(p?.externalTeamName??'').trim();
  if(k==='regular')return [0,''];
@@ -453,7 +456,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='119';
+const TEST_BUILD='120';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -2048,7 +2051,7 @@ function playerRoster(){
 function familyBindingDisplayGroups(model){
  const splitText=v=>String(v||'').split(/[,，、]/).map(x=>x.trim()).filter(Boolean);
  const byId=new Map((model.players||[]).map(p=>[String(p.id),p])),groups=new Map();
- const ensure=(id,name,key,unverified=false)=>{const p=byId.get(id);let g=groups.get(key);if(!g){g={key,label:(p?.number?'#'+p.number+' ':'')+(p?.name||name||'（未填姓名）'),number:Number(p?.number)||9999,unverified,accounts:new Map()};groups.set(key,g);}return g;};
+ const ensure=(id,name,key,unverified=false)=>{const p=byId.get(id);let g=groups.get(key);if(!g){g={key,label:(p?.number?'#'+p.number+' ':'')+(p?playerTagged(p):(name||'（未填姓名）')),number:Number(p?.number)||9999,unverified,accounts:new Map()};groups.set(key,g);}return g;};
  const add=(g,uid,e)=>{const k=uid||e.kind+':'+e.id;let a=g.accounts.get(k);if(!a){a={entries:[]};g.accounts.set(k,a);}a.entries.push(e);};
  for(const {r} of model.families||[]){const uids=[...new Set(splitText(r[4]))],ids=[...new Set(splitText(r[6]))],names=splitText(r[2]);if(!uids.length)continue;
   const targets=ids.length?ids.map((id,i)=>({id,name:names[i]||names[0],key:'id:'+id,unverified:!byId.has(id)})):names.map((name,i)=>({id:'',name,key:'legacy:'+r[0]+':'+i,unverified:true}));
@@ -2059,7 +2062,7 @@ function familyBindingDisplayGroups(model){
 }
 function familyAdminPage(){
  const a=admin;
- const ps=orderPlayers(a.players.filter(p=>p.active)).map(p=>[p.id,(p.number?'#'+p.number+' ':'')+p.name]);
+ const ps=orderPlayers(a.players.filter(p=>p.active)).map(p=>[p.id,(p.number?'#'+p.number+' ':'')+playerTagged(p)]);
  const pending=(a.family||[]).filter(link=>link.status==='待審核');
  const appSec=b40AdminSection(a);
  const pendingSec=pending.length?sec('待審核（'+pending.length+'）',...pending.map(link=>div('card family-card',
@@ -2282,7 +2285,7 @@ function staffSection(){
 }
 function adminPanel(){const a=admin;const sessions=a.sessions.map(s=>[s.id,s.date+' '+s.slot]);
 // 第六十五批：代為登記、試訓審核的場次預設今天以後最近的一場（沒有就最後一場）
-const nextSessionId=(a.sessions.filter(s=>s.date>=todayTaipei()&&s.status!=='取消').sort((x,y)=>x.date.localeCompare(y.date)||(REG_ORDER[x.slot]??9)-(REG_ORDER[y.slot]??9))[0]||a.sessions[a.sessions.length-1]||{}).id||'';const ps=orderPlayers(a.players.filter(p=>p.active)).map(p=>[p.id,(p.number?'#'+p.number+' ':'')+p.name]);
+const nextSessionId=(a.sessions.filter(s=>s.date>=todayTaipei()&&s.status!=='取消').sort((x,y)=>x.date.localeCompare(y.date)||(REG_ORDER[x.slot]??9)-(REG_ORDER[y.slot]??9))[0]||a.sessions[a.sessions.length-1]||{}).id||'';const ps=orderPlayers(a.players.filter(p=>p.active)).map(p=>[p.id,(p.number?'#'+p.number+' ':'')+playerTagged(p)]);
 if(module==='場次管理')return sessionManager();
 if(module==='球員名冊')return playerRoster();
 if(module==='家庭綁定')return familyAdminPage();
