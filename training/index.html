@@ -458,7 +458,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='121';
+const TEST_BUILD='122';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -1222,19 +1222,26 @@ function cardRow(label,value,run,tone=''){
  const inner=[el('span',{class:'card-row-label',text:label}),el('span',{class:'card-row-value'+(tone?' '+tone:'')},value),run?el('span',{class:'card-row-go','aria-hidden':'true'}):el('span')];
  return run?el('button',{type:'button',class:'card-row',click:run},...inner):div('card-row is-plain',...inner);
 }
+const childTrainingSlots={早上:0,上午:0,下午:1,晚上:2};
+function childTrainingList(child){
+ const t=todayTaipei();
+ return data.sessions.filter(s=>s.date>=t&&!sessionEnded(s)&&s.type!=='比賽'&&s.status!=='取消'&&currentRecord(s.id,child.id))
+  .sort((a,b)=>String(a.date).localeCompare(String(b.date))||(childTrainingSlots[a.slot]??9)-(childTrainingSlots[b.slot]??9));
+}
 function cardTraining(child){
  if(catName(child.category)==='一般球員')return cardRow('訓練','外隊球員不用登記例行訓練',null,'muted');
  const t=todayTaipei();
  // 第三十九批：過了結束時間的場次不算下一場；「這週還有 N 場未登記」只算今天起 7 天內
- const list=data.sessions.filter(s=>s.date>=t&&!sessionEnded(s)&&s.type!=='比賽'&&s.status!=='取消'&&currentRecord(s.id,child.id));
+ const list=childTrainingList(child);
  if(!list.length)return cardRow('訓練','近期沒有可登記的訓練',()=>openChildRegistration(child),'muted');
  const week=new Date(Date.parse(t.replaceAll('/','-')+'T12:00:00Z')+6*86400000).toISOString().slice(0,10).replaceAll('-','/');
  const pending=list.filter(s=>s.date<=week&&!s.closed&&(currentRecord(s.id,child.id)?.status||'尚未登記')==='尚未登記');
- const next=pending[0]||list[0];
+ const next=list.find(s=>!s.closed)||list[0];
+ const remaining=pending.filter(s=>s.id!==next.id).length;
  const st=currentRecord(next.id,child.id)?.status||'尚未登記';
  const label=st==='尚未登記'&&next.closed?'已截止・未登記':st;
  return cardRow('訓練',[next.date.slice(5)+'（'+'日一二三四五六'[new Date(next.date.replaceAll('/','-')+'T12:00:00Z').getUTCDay()]+'）'+(next.slot==='早上'?'上午':next.slot)+'・'+label,
-  pending.length>1?el('small',{class:'card-row-note',text:'另有 '+(pending.length-1)+' 場待登記'}):null],()=>openChildRegistration(child,next),st==='尚未登記'&&!next.closed?'pending':'');
+  remaining>0?el('small',{class:'card-row-note',text:'另有 '+remaining+' 場待登記'}):null],()=>openChildRegistration(child,next),st==='尚未登記'&&!next.closed?'pending':'');
 }
 function cardGame(child,fee){
  const t=todayTaipei();
@@ -1302,7 +1309,8 @@ function homePlayerCards(){
 // 直接打開某個孩子的訓練登記（管理員等底部沒有訓練登記的人用）
 function openChildRegistration(child,session){
  player=child.id;
- const open=session||data.sessions.find(s=>s.status!=='取消'&&!s.closed&&currentRecord(s.id,child.id));
+ const list=childTrainingList(child);
+ const open=list.find(s=>!s.closed)||list[0];
  if(open){day=open.date;slot=open.id}
  if(session&&typeof regCal!=='undefined')regCal.open=false;
  choice='';note=currentRecord()?.note||'';

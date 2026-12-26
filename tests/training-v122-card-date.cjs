@@ -1,0 +1,10 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');
+const index=fs.readFileSync(path.join(__dirname,'../training/index.html'),'utf8');
+const child={id:'A',category:'正式球員'};
+const list=[{id:'later',date:'2026/12/31',slot:'早上',closed:false},{id:'pm',date:'2026/12/27',slot:'下午',closed:false},{id:'closed',date:'2026/12/26',slot:'早上',closed:true},{id:'am',date:'2026/12/27',slot:'早上',closed:false},{id:'cancelled',date:'2026/12/27',slot:'早上',status:'取消'}];
+const c=vm.createContext({data:{sessions:list},todayTaipei:()=> '2026/12/26',sessionEnded:()=>false,currentRecord:id=>({status:id==='am'?'出席':'尚未登記'}),catName:x=>x,el:(tag,props)=>props.text,cardRow:(label,value,run)=>({label,value,run}),showMemberPage:p=>c.page=p,regCal:{open:true},player:'',day:'',slot:'',choice:'',note:''});
+vm.runInContext(index.slice(index.indexOf('const childTrainingSlots='),index.indexOf('function cardGame('))+index.slice(index.indexOf('function openChildRegistration('),index.indexOf('function cardPage('))+'\nglobalThis.card=cardTraining({id:"A",category:"正式球員"})',c);
+assert.match(c.card.value[0],/12\/27.*上午.*出席/);assert.match(c.card.value[1],/另有 2 場待登記/);
+c.card.run();assert.equal(c.player,child.id);assert.equal(c.slot,'am');assert.equal(c.day,'2026/12/27');assert.equal(c.page,'register');assert.equal(c.regCal.open,false);
+console.log('PASS: closed today, unsorted dates, nearest morning already registered, pending count, real card navigation child/date/session and calendar closes');
+const script=index.match(/<script>\s*([\s\S]*?)<\/script>/g).at(-1).replace(/^<script>/,'').replace(/<\/script>$/,'');new vm.Script(script);console.log('PASS: inline JS syntax');
