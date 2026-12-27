@@ -252,3 +252,7 @@
 /* Win over the existing generic non-primary button styling in all member pages. */
 body:not(.home-page) main :is(button.line-share-btn,a.button-link.line-share){background:#087e39;color:#fff;border-color:#087e39}
 body:not(.home-page) main :is(button.line-share-btn,a.button-link.line-share):is(:active,.is-pressing){background:#075f2c;color:#fff}
+
+/* Local appearance setting: a compact, full-target selector at the bottom of Team Services. */
+body:not(.home-page) main label.service-appearance{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 0;padding:9px 2px 0;border-top:1px solid var(--ui-line);color:var(--ui-muted);font-size:14px;font-weight:600}
+body:not(.home-page) main .service-appearance select{flex:0 0 124px;width:124px;max-width:58%;min-height:44px;margin:0;padding:6px 10px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-control);color:var(--ui-text);font-size:14px;font-weight:600;cursor:pointer}

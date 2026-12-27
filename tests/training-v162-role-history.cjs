@@ -2,9 +2,9 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),pat
 const html=fs.readFileSync(path.join(__dirname,'../training/index.html'),'utf8');
 const a=html.indexOf('function servicePage(){'),b=html.indexOf('// 第二十五批：首頁',a);
 let last='';
-const c=vm.createContext({data:{admin:true,bound:[{id:'fake1'},{id:'fake2'}]},manageMode:()=>true,hasPerm:()=>true,extraManager:()=>false,trialOnlyBound:()=>false,generalOnlyBound:()=>false,handbookAllowed:()=>false,TEAM_SITE:'https://example.test',OA_CHAT:'https://example.test',serviceRow:(icon,label,note,run)=>({label,run}),div:(_, ...rows)=>rows,sec:(_,rows)=>rows,openAdminCenter:m=>last=m,showMemberPage:m=>last=m});
+const c=vm.createContext({data:{admin:true,bound:[{id:'fake1'},{id:'fake2'}]},manageMode:()=>true,hasPerm:()=>true,extraManager:()=>false,trialOnlyBound:()=>false,generalOnlyBound:()=>false,handbookAllowed:()=>false,TEAM_SITE:'https://example.test',OA_CHAT:'https://example.test',serviceRow:(icon,label,note,run)=>({label,run}),appearanceServiceRow:()=>({label:"顯示外觀"}),div:(_, ...rows)=>rows,sec:(_,rows)=>rows,openAdminCenter:m=>last=m,showMemberPage:m=>last=m});
 vm.runInContext(html.slice(a,b),c);
-let rows=c.servicePage();const full=rows.find(r=>r.label==='全隊出席紀錄');assert(full);assert(!rows.some(r=>r.label==='出席紀錄'));full.run();assert.equal(last,'數據統計');
+let rows=c.servicePage();assert.equal(rows.at(-1).label,'顯示外觀');const full=rows.find(r=>r.label==='全隊出席紀錄');assert(full);assert(!rows.some(r=>r.label==='出席紀錄'));full.run();assert.equal(last,'數據統計');
 c.hasPerm=()=>false;assert(!c.servicePage().some(r=>r.label.includes('出席紀錄')));
 c.data={admin:false,parentView:true,bound:[{id:'fake1'},{id:'fake2'}]};c.manageMode=()=>false;rows=c.servicePage();const own=rows.find(r=>r.label==='出席紀錄');assert(own);assert(!rows.some(r=>r.label==='全隊出席紀錄'));own.run();assert.equal(last,'card');
 assert.match(html,/\.filter\(\(\[k\]\)=>k==='regular'\|\|totals.has\(k\)\)/);

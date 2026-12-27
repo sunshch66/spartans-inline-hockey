@@ -12,7 +12,7 @@ vm.runInContext(cut(fee,'const ARCHIVED_MEMBER_GAME=','let feeData')+`
  `,c);
 assert.deepEqual([...c.filtered],['two']);assert.deepEqual([...c.matches],['two']);assert.equal(c.near,false);
 assert.equal(d.games.length,2); assert.equal(d.matches.length,3);
-const service=vm.createContext({previewAs:()=>'',data:{bound:[]},serviceRow:(i,title,note,click)=>({title,note,click}),sec:(title,x)=>x,div:(cls,...x)=>x,manageMode:()=>false,extraManager:()=>false,generalOnlyBound:()=>false,hasPerm:()=>false,TEAM_SITE:'/',OA_CHAT:'/',showMemberPage:page=>page});
+const service=vm.createContext({previewAs:()=>'',data:{bound:[]},serviceRow:(i,title,note,click)=>({title,note,click}),appearanceServiceRow:()=>({title:'顯示外觀'}),sec:(title,x)=>x,div:(cls,...x)=>x,manageMode:()=>false,extraManager:()=>false,generalOnlyBound:()=>false,hasPerm:()=>false,TEAM_SITE:'/',OA_CHAT:'/',showMemberPage:page=>page});
 vm.runInContext(html.split('\n').find(line=>line.startsWith('function canSeeHistoryPreview'))+'\n'+cut(html,'function servicePage(){','// 第二十五批：首頁＝球員卡'),service);
 assert.equal(vm.runInContext("servicePage().some(x=>x.title==='我的費用')",service),false);
 service.data.bound=[{id:'dummy'}];
