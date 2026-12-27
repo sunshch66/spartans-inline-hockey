@@ -467,7 +467,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();if(view==="admin"&&module==="角色與權限"&&typeof rolePageInvalidate==="function"){rolePageInvalidate();rolePageEnter()}setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='164';
+const TEST_BUILD='165';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -742,8 +742,17 @@ function openAdminCenter(target){
 }
 function openHomeAnnouncement(item,member) {
  if(member) {
-  view='announcements';
-  nav();
+  const target=String(item?.id||'');
+  if(!target||!(data?.announcements||[]).some(x=>String(x.id)===target)){showMemberPage('announcements');return}
+  showMemberPage('announcements');
+  requestAnimationFrame(()=>{
+   if(view!=='announcements')return;
+   const card=[...document.querySelectorAll('main [data-announcement-id]')].find(x=>x.dataset.announcementId===target);
+   if(!card)return;
+   if(card.classList.contains('folded'))card.querySelector('.ann-head')?.click();
+   scrollToTopOf(card);
+  });
+  return;
  } else {
   publicPageRoute='announcement-detail';
  }
@@ -1070,6 +1079,7 @@ function ownAnnouncementRows(model){
 }
 function sharedAnnouncementCard(x,{menu=null,metadata='',alwaysShowMetadata=false,collapsed=false,actions=null}={}){
  const box=div('card ann-card'+(x.important?' important':'')+(collapsed?' folded':''));
+ if(x.id)box.dataset.announcementId=String(x.id);
  let arrow=null;
  const toggle=()=>{const closed=box.classList.toggle('folded');head.setAttribute('aria-expanded',String(!closed));if(arrow){arrow.setAttribute('aria-expanded',String(!closed));arrow.setAttribute('aria-label',closed?'展開公告':'收合公告')}};
  const head=el('button',{type:'button',class:'ann-head','aria-expanded':String(!collapsed),click:toggle},el('span',{class:'ann-title'},x.important?txt('重要','news-tag'):null,annTitle(x)));
