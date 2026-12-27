@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path');
+const js=fs.readFileSync(path.join(__dirname,'../training/training-registration.js'),'utf8');
+let h=700,scroll=0,base=600,expanded=40,scope='fake-scope';
+let handler;const summary={addEventListener(type,fn){assert.equal(type,'click');handler=fn}};
+const leave={open:false,querySelector:()=>summary};
+const box={open:true,isConnected:true,querySelector:()=>leave,getBoundingClientRect:()=>({bottom:base+(leave.open?expanded:0)-scroll})};
+const w={addEventListener(){},get innerHeight(){return h},get scrollY(){return scroll}};
+const c=vm.createContext({regKey:()=>scope,window:w,document:{getElementById:()=>({getBoundingClientRect:()=>({top:h-20})})}});
+vm.runInContext(js.slice(js.indexOf("let regRosterUiScope='';"),js.indexOf('function registrationRosterPeek('))+'\nglobalThis.api={registrationRosterUi,registrationRosterDetail,fitRegistrationLeaveRoster,captureRegistrationRosterOpen};',c);
+const {registrationRosterUi,registrationRosterDetail,fitRegistrationLeaveRoster,captureRegistrationRosterOpen}=c.api;
+function register(session){let state=registrationRosterUi(session);registrationRosterDetail(leave,state,'請假',false,true);return state}
+let a=register('small');fitRegistrationLeaveRoster(box);assert.equal(leave.open,true);assert.equal(a.has('請假'),false);
+scroll=150;fitRegistrationLeaveRoster(box);assert.equal(leave.open,true,'scroll position must not change default');
+expanded=100;fitRegistrationLeaveRoster(box);assert.equal(leave.open,false);assert.equal(a.has('請假'),false);
+handler();leave.open=true;fitRegistrationLeaveRoster(box);assert.equal(leave.open,true,'manual expand overrides insufficient space');
+captureRegistrationRosterOpen({querySelectorAll:()=>[leave]});assert.equal(a.get('請假'),true);
+register('small');assert.equal(leave.open,true,'manual state on rerender');
+handler();leave.open=false;expanded=20;fitRegistrationLeaveRoster(box);assert.equal(leave.open,false,'manual collapse overrides available space');
+let b=register('different');fitRegistrationLeaveRoster(box);assert.equal(leave.open,true,'different session recomputes');
+captureRegistrationRosterOpen({querySelectorAll:()=>[leave]});assert.equal(b.has('請假'),false,'automatic state never becomes manual');
+box.open=false;expanded=200;fitRegistrationLeaveRoster(box);assert.equal(leave.open,true,'collapsed outer roster not measured');
+box.open=true;scope='different-role';let d=register('small');assert.equal(d.has('請假'),false,'identity change resets state');fitRegistrationLeaveRoster(box);assert.equal(leave.open,false);
+console.log('PASS: adaptive leave fit, insufficient space, scroll-independent, manual expand/collapse, rerender, session/identity isolation');

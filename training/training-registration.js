@@ -135,19 +135,35 @@ function captureRegistrationRosterOpen(root){
  if(key!==regRosterUiScope)return;
  for(const element of root.querySelectorAll('details.reg-roster, details.r37-group')){
   const owner=regRosterUiOwners.get(element);
-  if(owner?.key===key)owner.state.set(owner.part,element.open);
+  if(owner?.key===key&&(!owner.autoFit||owner.state.has(owner.part)))owner.state.set(owner.part,element.open);
  }
 }
-function registrationRosterDetail(element,state,part,initial){
+function registrationRosterDetail(element,state,part,initial,autoFit=false){
  element.open=state.get(part)??initial;
- regRosterUiOwners.set(element,{key:regRosterUiScope,state,part});
+ regRosterUiOwners.set(element,{key:regRosterUiScope,state,part,autoFit});
+ // A deliberate click (including keyboard activation) overrides the default for this session.
+ if(autoFit)element.querySelector('summary')?.addEventListener('click',()=>state.set(part,!element.open));
  return element;
 }
-function registrationRosterPeek(session){
+function regLeaveFits(viewport,bottom){return viewport>0&&bottom>0&&bottom+12<=viewport}
+function fitRegistrationLeaveRoster(box){
+ if(!box?.isConnected||!box.open)return;
+ const leave=box.querySelector('details.r37-group.is-no');
+ const owner=leave&&regRosterUiOwners.get(leave);
+ if(!owner?.autoFit||owner.state.has(owner.part))return;
+ // Measure the real expanded content before painting, including all four-column rows.
+ leave.open=true;
+ const nav=document.getElementById('tabbar'),navTop=nav?.getBoundingClientRect().top;
+ const viewport=Math.min(window.innerHeight,window.visualViewport?.height??window.innerHeight,navTop>0?navTop:Infinity);
+ const bottom=box.getBoundingClientRect().bottom+window.scrollY;
+ leave.open=regLeaveFits(viewport,bottom);
+}
+window.addEventListener?.('resize',()=>document.querySelectorAll('details.reg-roster').forEach(fitRegistrationLeaveRoster));
+function registrationRosterPeek(session,autoFit=false){
  const record=regRosterOf(session.id);
  if(!record||session.status==='取消')return null;
  const c=record.counts||{}, ui=registrationRosterUi(session.id);
- // 第三十七批：已出席展開、一行三個名字；請假、未登記收起來，點了才打開
+ // 已出席展開、請假只有完整放入可視空間才展開；未登記維持收合。
  const groups=[['出席','已出席',true],['請假','請假',false],['尚未登記','未登記',false]];
  const body=div('reg-roster-body r37-roster');
  for(const [value,label,open] of groups){
@@ -160,11 +176,13 @@ function registrationRosterPeek(session){
    ...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
    el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text'+(String(p.name||'').trim().length>4?' is-long':''),text:String(p.name||'').trim()})))));
   const d=el('details',{class:cls},el('summary',{},...title),names);
-  body.append(registrationRosterDetail(d,ui,value,open));
+  body.append(registrationRosterDetail(d,ui,value,open,autoFit&&value==='請假'));
  }
  const attend=(c.attend||0)+(c.trial||0);
  const box=el('details',{class:'reg-roster'},el('summary',{text:'出席名單（出席 '+attend+'・請假 '+(c.leave||0)+'・未登記 '+(c.pending||0)+'）'}),body);
- return registrationRosterDetail(box,ui,'roster',true);
+ registrationRosterDetail(box,ui,'roster',true);
+ if(autoFit)queueMicrotask(()=>fitRegistrationLeaveRoster(box));
+ return box;
 }
 function restoreRegistrationDraft(){}
 // 存好之後，把畫面上的人數和狀態改成新的（正式資料和往後日期的資料都改）
@@ -422,7 +440,7 @@ function reg(){
   block.append(el('label',{class:'registration-reason'},el('span',{text:'代登記原因（選填）'}),
    el('input',{type:'text',maxlength:'200',value:draft.value,placeholder:'簡短說明這次代登的原因',input:e=>{draft.value=e.target.value}})));
  }
- const peek=registrationRosterPeek(session);
+ const peek=registrationRosterPeek(session,true);
  if(peek)root.append(peek);
  return root;
 }

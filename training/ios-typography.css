@@ -248,3 +248,7 @@ body main section:not(.page-add-section):not(.registration-block)>h2+*{margin-bl
 /* Transparent home player-card heading shares the same visual origin without adding a frame. */
 body.home-page .home-overview section.player-cards-section{gap:var(--ios-content-gap)}
 body.home-page .home-overview .player-cards-section>h2{padding-inline:var(--ios-section-padding);padding-top:var(--ios-section-y);min-height:calc(var(--ios-heading-height) + var(--ios-section-y));margin-block:0;display:flex;align-items:center;font-size:var(--ios-title);font-weight:700;line-height:1.3}
+
+/* 140: two transitions in the member training screen only; keep common page rhythm. */
+body.registration-page main .registration-screen.r31 .registration-block>.r31-strip-wrap{margin-bottom:4px!important}
+body.registration-page main .r124-member-slide{gap:10px}
