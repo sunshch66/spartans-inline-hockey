@@ -44,7 +44,7 @@ main :is(button.primary,button.secondary){font-size:var(--ios-action)}
 @media(max-width:345px){.r37-names{grid-template-columns:repeat(3,minmax(0,1fr))}.r37-name{font-size:12.5px}.r37-name-pair{grid-template-columns:24px minmax(0,1fr)}.r37-name-pair .r127-number{font-size:11px}}
 
 /* LINE 128：用 iOS SectionBox / PageScroll / 各頁文字層級作實際優先級對齊。 */
-:root{--ios-page-gutter:12px;--ios-section-padding:14px;--ios-section-gap:14px;--ios-card-padding:12px;--ios-card-radius:12px;--ios-section-radius:16px;--ios-ann-title:17px;--ios-ann-body:16px;--ios-metric:22px}
+:root{--ios-page-gutter:12px;--ios-section-padding:14px;--ios-section-gap:14px;--ios-card-padding:12px;--ios-card-radius:12px;--ios-section-radius:16px;--ios-ann-title:17px;--ios-ann-body:16px;--ios-ann-line:1.7;--ios-metric:22px}
 body:not(.home-page)>main{padding-inline:max(var(--ios-page-gutter),env(safe-area-inset-left)) max(var(--ios-page-gutter),env(safe-area-inset-right));padding-top:12px}
 body:not(.home-page) main section{margin-block:0 var(--ios-section-gap);padding:var(--ios-section-padding);border-radius:var(--ios-section-radius)}
 body:not(.home-page) main h2{font-size:var(--ios-title);line-height:1.3}
@@ -61,7 +61,7 @@ body.home-page .home-overview p,.home-line{font-size:var(--ios-body)}
 body.home-page .home-overview .muted,.home-line time{font-size:var(--ios-secondary)}
 body:not(.home-page) main .ann-card .ann-title{font-size:var(--ios-ann-title);line-height:1.3;font-weight:700;color:var(--ui-text)}
 body:not(.home-page) main .ann-card .ann-date{font-size:var(--ios-secondary);line-height:1.3}
-body:not(.home-page) main .ann-card .ann-body{font-size:var(--ios-ann-body);line-height:1.45;margin:6px 0 0}
+body:not(.home-page) main .ann-card .ann-body{font-size:var(--ios-ann-body);line-height:var(--ios-ann-line);margin:9px 0 4px;overflow-wrap:anywhere}
 main .card.ann-card{padding:var(--ios-card-padding);background:var(--ui-page);border:1px solid var(--ui-line)}
 main .card.ann-card.important{border:2px solid #f5c542}
 body:not(.home-page) main .service-row-text b{font-size:var(--ios-card-title);line-height:1.3}
@@ -305,3 +305,6 @@ body main .onsite-row .onsite-cancel{font-size:12px;font-weight:400;color:inheri
 /* 160: a multiline training reminder starts with its icon, never centered through the paragraph. */
 .training-note.training-icon-line{align-items:flex-start}
 .training-note.training-icon-line .training-meta-icon{align-self:flex-start;margin-top:3px}
+
+/* Shared announcement reading rhythm in both system appearances. */
+body.home-page .home-overview .home-news .news-body{line-height:var(--ios-ann-line);margin:8px 0 5px;overflow-wrap:anywhere}
