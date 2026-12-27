@@ -226,11 +226,8 @@ body main .registration-screen.r31 .registration-schedule-heading{justify-conten
 body main .registration-screen.r31 .registration-schedule-heading>.r38-head-left{margin-right:auto}
 body main .registration-screen.r31 .registration-schedule-heading>.r31-head-right{margin-left:auto;margin-block:var(--ios-heading-inset);gap:6px;flex-wrap:nowrap;flex:0 0 auto}
 .r138-carousel-stack{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px}
-body main .r124-member-slide .r36-act.is-closed .r36-btn{min-height:36px;height:36px;padding-block:0}
-
-/* 139: keep the 44px plus and 24px dots hit areas; only fully-disabled actions compact further. */
-.r138-carousel-stack:has(.r36-slide .r36-card.is-current + .r36-act.is-closed){gap:0}
-.r138-carousel-stack:has(.r36-slide .r36-card.is-current + .r36-act.is-closed)>.r36-dots{margin-block:-4px}
+/* 142: stable action geometry in all states, including fully disabled. */
+body main .r124-member-slide .r36-btn{min-height:52px;height:52px;padding-block:0}
 
 /* Shared page rhythm: same title y-position on every main page, independent of +. */
 :root{--ios-section-y:6px;--ios-section-bottom:12px;--ios-content-gap:6px;--ios-heading-height:32px;--ios-heading-inset:-6px}
