@@ -441,7 +441,7 @@ button.is-busy.full{display:flex}
 /* 公告放在宮格正下方 */
 .home-news{padding:var(--space-sm) 0;border-bottom:1px solid var(--overview-divider)}
 .home-news h3{margin:0 0 2px;font-size:17px;line-height:1.4;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
-.home-news time{font-size:13px;color:var(--overview-muted)}
+.home-news time{display:block;text-align:right;font-size:13px;color:var(--overview-muted)}
 .home-news .news-body{margin:4px 0;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .home-news.important{border-left:4px solid #f5c542;padding-left:10px}
 .news-tag{display:inline-block;padding:1px 7px;border-radius:6px;background:#f5c542;color:#102419;font-size:12px;font-weight:800}
@@ -651,7 +651,7 @@ body:not(.home-page) main .ann-card button.ann-head{display:grid;grid-template-c
 main .card.ann-card{padding-inline:var(--arrow-inset)}
 .ann-card .ann-heading{margin:0}
 .ann-card .ann-title{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
-.ann-card .ann-date{display:block;margin-top:2px}
+.ann-card .ann-date{display:block;text-align:right;margin-top:2px}
 .ann-card .ann-head::after{justify-self:center;color:#f5c542;transform:rotate(90deg)}
 .ann-card .ann-head[aria-expanded='true']::after{transform:rotate(-90deg)}
 .ann-card .ann-body{white-space:pre-wrap}

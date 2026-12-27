@@ -1,21 +1,21 @@
 /* 126：iOS SwiftUI 共用字級規格。保留窄欄、圖示和狀態專用尺寸；不覆蓋權限/資料。 */
 :root{
  --ios-title:18px;--ios-card-title:16px;--ios-body:15px;
- --ios-label:14px;--ios-secondary:13px;--ios-pill:12px;
+ --ios-label:14px;--ios-label-weight:700;--ios-secondary:13px;--ios-pill:12px;
  --ios-action:16px;--ios-rsvp:17px;--ios-tab:12px;
 }
 body{font-family:-apple-system,BlinkMacSystemFont,system-ui,"Microsoft JhengHei",sans-serif;font-size:var(--ios-body);line-height:1.45}
 main h2{font-size:var(--ios-title);font-weight:700;color:#f4f6f5}
 main h3{font-size:var(--ios-card-title);font-weight:700;color:#f4f6f5}
 main .card{font-size:var(--ios-body)}
-main label{font-size:var(--ios-label)}
+main :is(label,.field-label){font-size:var(--ios-label);font-weight:var(--ios-label-weight)}
 main input,main select,main textarea{font-size:16px} /* 16px 避免 iPhone 聚焦時自動放大 */
 main :is(small,.muted,.module-help){font-size:var(--ios-secondary)}
 main :is(.pill,.news-tag,.fee-pill,.course-type){font-size:var(--ios-pill)}
 main :is(button.primary,button.secondary){font-size:var(--ios-action)}
 .tabbar .tab .tab-label{font-size:var(--ios-tab)}
 .player-card .service-player-name{font-size:var(--ios-title)}
-.player-card .card-row-label{font-size:var(--ios-label)}
+.player-card .card-row-label{font-size:var(--ios-label);font-weight:var(--ios-label-weight)}
 .player-card .card-row-value{font-size:var(--ios-body)}
 .player-card .card-row-note{font-size:var(--ios-pill)}
 .registration-screen .registration-schedule-heading h2{font-size:var(--ios-title)}
@@ -110,7 +110,7 @@ body.home-page .player-card-head .service-player-info{display:grid;gap:4px;align
 body.home-page .player-card-head .service-player-name{font-size:18px;line-height:1.2;font-weight:700}
 body.home-page .player-card .card-rows{gap:10px}
 body.home-page .home-overview .player-card :is(button.card-row,.card-row){grid-template-columns:40px minmax(0,1fr) 14px;gap:10px;min-height:44px;padding:10px 12px;border:0;border-radius:10px;background:#0e1411;text-align:left}
-body.home-page .player-card .card-row-label{font-size:14px;color:#c9d7ce;font-weight:600}
+body.home-page .player-card .card-row-label{font-size:var(--ios-label);color:#c9d7ce;font-weight:var(--ios-label-weight)}
 body.home-page .player-card .card-row-value{font-size:15px;gap:2px}
 body.home-page .player-card .card-row-value.muted{font-weight:400}
 body.home-page .player-card .card-row-note{font-size:13px}

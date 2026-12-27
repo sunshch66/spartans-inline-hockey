@@ -100,9 +100,9 @@ function homeAnnouncementsCard(announcements,go,openAnnouncement) {
  const fresh=x=>x.date&&Date.now()-Date.parse(String(x.date).slice(0,10).replaceAll('/','-')+'T00:00:00+08:00')<7*86400000;
  const lead=x=>div('home-news'+(x.important?' important':''),
   el('h3',{},x.important?txt('重要','news-tag'):fresh(x)?txt('新','news-tag new'):null,annTitle(x)),
-  x.date?el('time',{text:String(x.date).slice(0,10)}):null,
   el('p',{class:'news-body',text:x.body||''}),
-  x.body&&x.body.length>80?btn('看全文',()=>openAnnouncement(x)):null);
+  x.body&&x.body.length>80?btn('看全文',()=>openAnnouncement(x)):null,
+  x.date?el('time',{text:String(x.date).slice(0,10)}):null);
  return sec('球隊公告',...(all.length?[...top.map(lead),
   rest.length?div('home-news-more',...rest.map(x=>div('home-line',btn(annTitle(x),()=>openAnnouncement(x)),x.date?el('time',{text:String(x.date).slice(0,10)}):null))):null]:
   [el('p',{class:'muted',text:'目前沒有公告。'})]),btn('查看全部公告',()=>go('announcements')));
@@ -113,9 +113,9 @@ function homeImportantCard(announcements,openAnnouncement){
  if(!x)return null;
  return div('home-news important home-important',
   el('h3',{},txt('重要','news-tag'),annTitle(x)),
-  x.date?el('time',{text:String(x.date).slice(0,10)}):null,
   el('p',{class:'news-body',text:x.body||''}),
-  x.body&&x.body.length>80?btn('看全文',()=>openAnnouncement(x)):null);
+  x.body&&x.body.length>80?btn('看全文',()=>openAnnouncement(x)):null,
+  x.date?el('time',{text:String(x.date).slice(0,10)}):null);
 }
 // 近期賽事：只列報名管理裡的比賽（第四十四批：比賽跟訓練場次分開）
 function homeUpcomingEvents(sessions,courses){
