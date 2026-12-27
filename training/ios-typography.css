@@ -144,26 +144,26 @@ body:not(.home-page) main :is(.training-add-block .add-toggle,.training-inline-a
 
 /* 133: native build33 member registration, verified with actual rendered card.
    Keep date and RSVP permission rules; align only the member-page appearance. */
-body.registration-page .registration-screen.r31 .r31-strip{padding:0}
-body.registration-page .registration-screen.r31 .r31-strip .r31-date{height:44px;min-height:44px;gap:2px;background:#0e1411;border:1px solid #304237;border-radius:10px;color:#f4f6f5;line-height:1.2}
-body.registration-page .registration-screen.r31 .r31-strip .r31-date.selected{color:#102419!important;background:#f5c542;border-color:#f5c542}
-body.registration-page .registration-screen.r31 .r31-date .date-label{font-size:15px;font-weight:700}
-body.registration-page .registration-screen.r31 .r31-date .date-weekday{font-size:12px;font-weight:400}
-body.registration-page .registration-screen.r31 .r31-date.is-holiday:not(.selected),body.registration-page .registration-screen.r31 .r31-date.is-holiday:not(.selected) :is(.date-label,.date-weekday){color:#ff8884!important}
-body.registration-page .registration-screen.r31 .r31-date.selected :is(.date-label,.date-weekday,.date-holiday){color:#102419!important}
+body .registration-screen.r31 .r31-strip{padding:0}
+body .registration-screen.r31 .r31-strip .r31-date{height:44px;min-height:44px;gap:2px;background:#0e1411;border:1px solid #304237;border-radius:10px;color:#f4f6f5;line-height:1.2}
+body .registration-screen.r31 .r31-strip .r31-date.selected{color:#102419!important;background:#f5c542;border-color:#f5c542}
+body .registration-screen.r31 .r31-date .date-label{font-size:15px;font-weight:700}
+body .registration-screen.r31 .r31-date .date-weekday{font-size:12px;font-weight:400}
+body .registration-screen.r31 .r31-date.is-holiday:not(.selected),body .registration-screen.r31 .r31-date.is-holiday:not(.selected) :is(.date-label,.date-weekday){color:#ff8884!important}
+body .registration-screen.r31 .r31-date.selected :is(.date-label,.date-weekday,.date-holiday){color:#102419!important}
 body.registration-page .registration-screen.r31 .r31-kids{gap:8px}
 body.registration-page .registration-screen.r31 .r31-kids button{flex:0 0 auto;min-height:38px;padding:0 14px;font-size:15px;font-weight:400;opacity:1;border-radius:10px;background:#22352b;color:#f4f6f5}
 body.registration-page .registration-screen.r31 .r31-kids button.selected{background:#f5c542;border-color:#f5c542;color:#102419;font-weight:700}
 body.registration-page .registration-screen.r31 .reg-withdraw{background:transparent;border:0;color:#f5c542;font-size:14px;font-weight:600;padding:0 2px}
 body.registration-page .registration-screen.r31 button.r31-cal-toggle{background:transparent!important;color:#f5c542!important;border:1px solid #e4ac15!important;border-radius:6px;font-size:13px;font-weight:600;letter-spacing:0;padding:7px 6px;min-height:30px}
 body.registration-page .registration-screen.r31 button.r38-today{background:transparent!important;border:0!important;color:#f5c542!important;font-size:12px;font-weight:600;padding:0 2px;border-radius:0}
-body.registration-page .r124-member-card .r36-date{color:#f4f6f5}
-body.registration-page .r124-member-card .r36-status{border:0;padding:0}
-body.registration-page .r124-member-card .r36-kids{gap:6px 8px}
-body.registration-page .r124-member-card .training-attendance .pill{outline:none;padding:4px 8px;border:0;border-radius:6px;font-size:12px;font-weight:700;line-height:1.25}
-body.registration-page .r124-member-card .training-attendance .pill .date-dot{display:none}
-body.registration-page .r124-member-card .training-icon-line{gap:6px;font-size:15px;font-weight:400;color:#f4f6f5}
-body.registration-page .r124-member-card .training-icon-line .line-icon{flex:0 0 16px}
+body .r124-member-card .r36-date{color:#f4f6f5}
+body .r124-member-card .r36-status{border:0;padding:0}
+body .r124-member-card .r36-kids{gap:6px 8px}
+body .r124-member-card .training-attendance .pill{outline:none;padding:4px 8px;border:0;border-radius:6px;font-size:12px;font-weight:700;line-height:1.25}
+body .r124-member-card .training-attendance .pill .date-dot{display:none}
+body .r124-member-card .training-icon-line{gap:6px;font-size:15px;font-weight:400;color:#f4f6f5}
+body .r124-member-card .training-icon-line .line-icon{flex:0 0 16px}
 body.registration-page .r124-member-slide .r36-pair{gap:10px}
 body.registration-page .r124-member-slide .r36-btn{font-weight:700;background:#22352b!important;border:1px solid #869e8f!important}
 body.registration-page .r124-member-slide .r36-btn.is-yes.is-on{background:#1b4932!important;border:2px solid #f5c542!important}
@@ -275,3 +275,10 @@ body main section.admin-module-heading>h2,body main section.admin-module-heading
 body main .header-slot:not(:has(>button:not([hidden]))):not(:has(>.add-body:not([hidden]))){display:none!important;margin:0!important;padding:0!important}
 
 body main button.camp-amount.link{background:transparent!important;border:0!important;box-shadow:none!important;color:#f5c542!important;min-height:32px;padding:0 2px;font-weight:700;font-size:13px;white-space:nowrap;text-decoration:underline} .camp-detail-inline{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+
+/* Shared card: coach stays at trailing edge even if counts are not supplied. */
+.r124-member-card .r123-card-meta .r58-coach{margin-left:auto}
+
+/* Management-only metadata and actions stay visible when the shared announcement body is folded. */
+body main .ann-card.folded .admin-ann-meta{display:block!important}
+body main .ann-card .family-actions{margin-top:0}

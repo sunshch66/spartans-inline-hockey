@@ -500,31 +500,23 @@ function regShowClosedHint(session,c,now=Date.now()){
 function regSlideCard(s,showNames,isCur,staff=null){
  const {item,note}=trainingContent(s);
  const w='日一二三四五六'[trainingWeekday(s.date)];
- const itemLabel=item?trainingItemLine(item):s.type?txt(s.type,'training-item'):null;
  const quick=typeof familyQuickCan==='function'&&familyQuickCan('training',s);
- const itemControl=staff||quick?el('button',{type:'button',class:'r64-training-edit','aria-label':'修改訓練：'+s.date+' '+s.slot,click:()=>staff?staff.edit(s):familyQuickOpen('training',s)},
-  itemLabel||txt('訓練','training-item'),el('span',{class:'r64-training-dots','aria-hidden':'true',text:'⋯'})):itemLabel;
- // 126：會員模式的訓練名稱固定靠時段左側，獨立 ⋯ 在右側，不把名稱一起推右。
  const memberItem=txt(item||s.type||'訓練','training-item r126-item');
- const memberEdit=quick?el('button',{type:'button',class:'r126-member-edit','aria-label':'修改訓練：'+s.date+' '+s.slot,text:'⋯',click:()=>familyQuickOpen('training',s)}):null;
- const parts=[div('r36-head'+(!staff?' r126-member-head':''),
+ const memberEdit=staff||quick?el('button',{type:'button',class:'r126-member-edit','aria-label':'修改訓練：'+s.date+' '+s.slot,text:'⋯',click:()=>staff?staff.edit(s):familyQuickOpen('training',s)}):null;
+ const parts=[div('r36-head r126-member-head',
   el('span',{class:'r36-date'+(isTrainingHoliday(s.date)?' is-holiday':'')},s.date.slice(5)+'（'+w+'）'),
-  el('strong',{class:'r36-slot'+regSlotTone(s.slot),text:s.slot||'訓練'}),
-  ...(staff?[itemControl]:[memberItem,memberEdit]))];
- if(s.status==='取消'){parts.push(stopSessionCard(s));return div('r36-card is-stopped'+(isCur?' is-current':''),...parts)}
- // 第五十八批：上課教練顯示在時間那一行右邊，沒填不顯示
+  el('strong',{class:'r36-slot'+regSlotTone(s.slot),text:s.slot||'訓練'}),memberItem,memberEdit)];
+ if(s.status==='取消'){parts.push(stopSessionCard(s));return div('r36-card r124-member-card is-stopped'+(isCur?' is-current':''),...parts)}
  const coachTag=typeof sessionCoachLabel58==='function'?sessionCoachLabel58(s):'';
- if(staff){
-  if(s.time||coachTag)parts.push(div('r58-time-row',s.time?registrationIconLine('🕒',s.time,'training-time'):el('span'),coachTag?el('span',{class:'r58-coach',text:coachTag}):null));
- }else if(s.time)parts.push(registrationIconLine('🕒',s.time,'training-time'));
+ if(s.time)parts.push(registrationIconLine('🕒',s.time,'training-time'));
  if(s.location)parts.push(registrationIconLine('📍',s.location,'training-location'));
  if(note)parts.push(el('div',{class:'training-note training-icon-line r36-note'},registrationMetaIcon('📢'),el('span',{text:note})));
  const kids=staff?staff.kids:showNames?data.bound:data.bound.filter(k=>k.id===player);
  if(kids.length)parts.push(div('r36-status',
-  el('span',{class:'r36-kids'},...kids.map(k=>el('span',{class:'training-attendance'+(k.id===player?' is-me':'')},showNames?el('b',{class:'training-child',text:k.name}):null,registrationAttendance(s,k,!staff))))));
- if(staff){parts.push(sessionCoachRow(s,''));return div('r36-card'+(isCur?' is-current':''),...parts);}
+  el('span',{class:'r36-kids'},...kids.map(k=>el('span',{class:'training-attendance'+(k.id===player?' is-me':'')},kids.length>1?el('b',{class:'training-child',text:k.name}):null,registrationAttendance(s,k,true))))));
  const meta=regCardMeta123(s,coachTag);if(meta)parts.push(meta);
  const card=div('r36-card r124-member-card'+(isCur?' is-current':''),...parts);
+ if(staff)return card;
  const c=regCan(s);
  if(c.record){
   const k=s.id+'|'+player,shown=regCalShown(s),busy=regCal.busy[k]||regCal.q[k]?.status,stale=!!window.spartansStale;
