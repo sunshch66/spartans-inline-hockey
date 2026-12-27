@@ -460,7 +460,9 @@ function onsiteAttendancePanel(session,initial,editable){
  let rows=initial,opened=false,busy=false,requestId='';
  const title=div('onsite-heading',el('h3',{text:'現場登記'}),editable?pageAdd('新增現場登記',()=>{if(busy)return;opened=!opened;drawForm()}):null);
  const help=txt('只記本場臨時球員及收款，不加入名冊、不產生確認單。','module-help');
- const name=el('input',{placeholder:'姓名',maxlength:'40','aria-label':'現場球員姓名'}),amount=el('input',{type:'number',min:'0',max:'1000000',step:'1',inputmode:'numeric',placeholder:'費用','aria-label':'現場登記費用'});
+ const name=el('input',{placeholder:'姓名',maxlength:'40',enterkeyhint:'next','aria-label':'現場球員姓名'}),amount=el('input',{type:'number',min:'0',max:'1000000',step:'1',inputmode:'numeric',placeholder:'費用',enterkeyhint:'done','aria-label':'現場登記費用'});
+ name.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();amount.focus()}});
+ amount.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();amount.blur()}});
  const refresh=()=>{list.replaceChildren(...rows.map(r=>{
   const paid=r.status==='已收款',free=r.status==='免收';
   const pay=editable&&!paid&&!free?btn('確認收款',()=>run(async()=>{if(busy)return;if(!await askConfirm('確認已收到 NT$ '+r.amount+'？'))return;await mutate('onsitePay',{id:r.id,amount:r.amount,confirmReceived:true});}),'good'):null;
@@ -476,7 +478,7 @@ function onsiteAttendancePanel(session,initial,editable){
  function drawForm(){
   form.replaceChildren();if(!opened)return;
   form.append(div('onsite-fields',name,amount),btn('儲存',()=>run(async()=>{
-   const n=name.value.trim(),a=amount.value;
+   name.blur();amount.blur();const n=name.value.trim(),a=amount.value;
    if(!n||a===''||!Number.isSafeInteger(Number(a))||Number(a)<0)throw Error('請填姓名及有效費用');
    if(!requestId)requestId=crypto.randomUUID();
    if(await mutate('onsiteAdd',{id:requestId,name:n,amount:Number(a)})){opened=false;requestId='';name.value='';amount.value='';drawForm();}
