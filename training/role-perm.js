@@ -42,7 +42,7 @@ function roleAssignForm(person,slot){
   save);
 }
 function rolePeopleSection(){
- const slot=formSlot('新增人員',()=>roleAssignForm(null,slot));
+ const slot=formSlot('新增人員',()=>roleAssignForm(null,slot),{headerOnly:true});
  const people=roleInfo.people||[];
  const withRole=people.filter(p=>p.superAdmin||p.admin||p.coach||p.staff||p.finance);
  const others=people.filter(p=>!withRole.includes(p));
@@ -50,7 +50,7 @@ function rolePeopleSection(){
   div('role-person-head',el('strong',{text:p.name}),div('role-chips',...(p.roles.length?p.roles.map(r=>roleChip(r,r==='總管理員'?'gold':'')):[roleChip(p.kids.length?'家長／球員':'一般','muted')]))),
   p.kids.length?el('p',{class:'muted',text:p.kids.join('、')}):null,
   p.superAdmin?el('p',{class:'muted',text:'總管理員不能在這裡修改。'}):btn('設定角色',()=>slot.edit(roleAssignForm(p,slot)),'full'));
- return div('',sec('指派角色',slot.node,
+ return div('',pageAddSection('指派角色',pageAdd('新增人員',slot.add),slot.node,
   ...(withRole.length?withRole.map(card):[txt('目前沒有人有管理角色','muted')]),
   others.length?fold('其他已綁定的家長、球員（'+others.length+' 人）',...others.map(card)):null));
 }

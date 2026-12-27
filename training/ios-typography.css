@@ -270,3 +270,8 @@ body:not(.home-page) main section.admin-module-heading{padding-bottom:calc(var(-
 body main section.admin-module-heading>h2,body main section.admin-module-heading>.page-add-heading,body main section.admin-module-heading>.module-help-box{margin-block:0}
 
 .camp-report{margin-top:8px}.camp-report-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.camp-report-stat{text-align:center;display:grid;gap:3px;padding:7px 3px;border:1px solid var(--ios-border,#869e8f);border-radius:8px}.camp-report-stat b{font-size:14px;overflow-wrap:anywhere}.camp-report-stat small{color:#c7d7cc}
+
+/* A header-owned add slot must not occupy a row while closed. */
+body main .header-slot:not(:has(>button:not([hidden]))):not(:has(>.add-body:not([hidden]))){display:none!important;margin:0!important;padding:0!important}
+
+body main button.camp-amount.link{background:transparent!important;border:0!important;box-shadow:none!important;color:#f5c542!important;min-height:32px;padding:0 2px;font-weight:700;font-size:13px;white-space:nowrap;text-decoration:underline} .camp-detail-inline{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
