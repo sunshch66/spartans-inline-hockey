@@ -724,3 +724,14 @@ a.button-link.external-course-link{background:#f5c542;color:#102419;border-color
 .camp-project-card .camp-project-line{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;width:100%;font-size:14px;min-width:0}.camp-project-line span{min-width:0;overflow-wrap:anywhere}.camp-project-line b{white-space:nowrap}.camp-project-summary{margin-top:8px}.camp-project-card .camp-project-row{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 0}.camp-project-card .camp-project-payment button{width:auto;min-height:36px;padding:4px 12px;font-size:13px}.camp-project-card .camp-project-payment{display:flex;justify-content:flex-start}
 
 .camp-team h4{font-size:15px;margin:12px 0 6px;color:var(--gold,#f5c542)}.camp-person{border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:6px 0;min-width:0}.camp-person-reg+.camp-person-reg{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}.camp-person-line{display:grid;grid-template-columns:minmax(50px,1fr) auto auto auto;align-items:center;gap:6px;font-size:13px;min-width:0}.camp-name{overflow-wrap:anywhere}.camp-term,.camp-amount,.camp-state{white-space:nowrap}.camp-person-line .camp-pay{width:auto;min-height:36px;padding:4px 6px;font-size:12px;white-space:nowrap}.camp-person-reg>small{display:block;font-size:11px;margin-top:2px}.camp-person-line .camp-state{font-size:11px}@media(max-width:340px){.camp-person-line{gap:3px;font-size:12px}.camp-person-line .camp-pay{padding-inline:4px;font-size:11px}.camp-person{padding-inline:5px}}
+
+/* Attendance record: four uncombined outcomes; rate remains a separate metric. */
+.history-four-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.history-rate{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--muted)}
+.history-rate strong{white-space:nowrap;color:var(--gold)}
+.home-review-lines{display:grid;gap:0}
+
+.home-todo-line{flex-wrap:nowrap;gap:8px;justify-content:space-between}
+.home-todo-line>p{flex:1;min-width:0}
+.home-overview .home-todo-line button.home-todo-action{flex:0 0 78px;width:78px;height:36px;min-height:36px;box-sizing:border-box;padding:0 8px;font-size:14px;font-weight:600;white-space:nowrap;margin:0}
+.home-todo-action[hidden]{display:none!important}

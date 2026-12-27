@@ -215,7 +215,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .cp-home{display:grid;gap:6px;margin:0 0 12px}
 .reg-remind-card{display:grid;gap:6px;border-color:#06c755}
 .line-share-btn{background:#06c755;color:#fff;border-color:#06c755;font-weight:800}
-</style><link rel="stylesheet" href="home-overview.css?v=157"><link rel="stylesheet" href="fee-game.css?v=158"><link rel="stylesheet" href="reg31.css?v=124"><style>
+</style><link rel="stylesheet" href="home-overview.css?v=162"><link rel="stylesheet" href="fee-game.css?v=158"><link rel="stylesheet" href="reg31.css?v=124"><style>
 .add-body>.admin-form-tools{display:flex;justify-content:flex-end;margin-block:0 4px}
 .form-collapse-tools{display:flex;justify-content:flex-end;margin-block:0 4px}.form-collapse-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
 .add-body>.admin-form-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
@@ -467,7 +467,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();if(view==="admin"&&module==="角色與權限"&&typeof rolePageInvalidate==="function"){rolePageInvalidate();rolePageEnter()}setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='161';
+const TEST_BUILD='162';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -1216,7 +1216,8 @@ function servicePage(){
  if((data.coach||data.staff)&&!data.admin)rows.push(serviceRow('🏆','比賽報名','各場比賽的報名名單',()=>showMemberPage('games')));
  if(!manageMode())rows.push(serviceRow('📝',visitor||trial?'課程資訊':'報名專區',visitor?'課程和比賽介紹':trial?'試訓期間可以看課程，轉成球員後才能報名':'課程、比賽、活動報名',()=>showMemberPage('courses')));
  if(bound&&!manageMode())rows.push(serviceRow('🧾','我的費用','未繳與繳費紀錄',()=>showMemberPage('fees')));
- if(bound&&!generalOnlyBound())rows.push(serviceRow('📋','出席紀錄','本月、上月、近三個月',()=>showMemberPage('card')));
+ if(manageMode()){if(hasPerm('數據統計'))rows.push(serviceRow('📋','全隊出席紀錄','各球員歷史出席率與點名統計',()=>openAdminCenter('數據統計')));}
+ else if(bound&&!generalOnlyBound())rows.push(serviceRow('📋','出席紀錄','本月、上月、近三個月',()=>showMemberPage('card')));
  if(visitor&&!data.finance)rows.push(serviceRow('🏒','預約試訓','填試訓申請、看申請進度',()=>showMemberPage('trial')));
  if(!bound&&!manageMode())rows.push(serviceRow('🔗','隊員綁定','球員本人或家長綁定後才能登記訓練',()=>showMemberPage('bind')));
  else if(bound&&!manageMode())rows.push(serviceRow('🔗','隊員綁定','再綁定一位球員、看申請進度',()=>showMemberPage('bind')));
@@ -1345,13 +1346,13 @@ function cardPage(){
 function attendanceHistory(){
  const ranges=[['month','本月'],['last','上月'],['season','近三個月']];
  const skeleton=()=>div('member-skeleton',el('span',{class:'visually-hidden',role:'status',text:'正在載入出席紀錄'}),
-  div('member-stats',...[0,1,2].map(()=>div('member-stat skeleton-block'))),div('skeleton-line'),div('skeleton-line short'));
+  div('member-stats history-four-stats',...[0,1,2,3].map(()=>div('member-stat skeleton-block'))),div('skeleton-line'),div('skeleton-line short'));
  const historyBody=div('member-history-body',skeleton());
  const tabs=div('service-range',...ranges.map(([key,label])=>el('button',{type:'button',
   class:key===serviceRange?'selected':'','aria-pressed':String(key===serviceRange),text:label,
   click:()=>{serviceRange=key;render()}})));
  // 第四十八批：說明點名結果和登記用詞的對照
- const history=sec('出席紀錄',tabs,txt('這裡是點名結果：實到、遲到算有來，請假、缺席算沒來。登記時按的「出席／請假」是事前預告。','muted'),statsTrialNote62(),historyBody);
+ const history=sec('出席紀錄',tabs,txt('出席率＝（出席＋遲到）÷ 已點名場次；請假及缺席另列。這裡是實際點名結果，不是事前登記。','muted'),statsTrialNote62(),historyBody);
  let settled=false;
  const slow=setTimeout(()=>{if(!settled&&history.isConnected)historyBody.replaceChildren(
   el('p',{class:'muted',text:'出席紀錄載入較慢，請稍後再試。'}),btn('重新載入',()=>render()))},12000);
@@ -1359,15 +1360,12 @@ function attendanceHistory(){
   settled=true;clearTimeout(slow);
   if(!history.isConnected)return;
   const rows=(list||[]).map(p=>{
-   const attend=(p['實到']||0)+(p['遲到']||0),leave=p['請假']||0,total=p.total||0;
-   const rate=total?Math.round(attend/total*100):null;
+   const attend=Number(p['實到'])||0,late=Number(p['遲到'])||0,leave=Number(p['請假'])||0,absent=Number(p['缺席'])||0,total=Number(p.total)||0;
+   const rate=total?Math.round((attend+late)/total*100):null;
    return div('member-history',list.length>1?el('h3',{text:p.name}):null,
-    div('member-stats',
-     div('member-stat',el('b',{text:String(attend)}),el('small',{},dotFor('出席'),'出席')),
-     div('member-stat',el('b',{text:String(leave)}),el('small',{},dotFor('請假'),'請假')),
-     div('member-stat',el('b',{text:rate===null?'—':rate+'%'}),el('small',{text:'出席率'}))),
-    div('member-bar',el('i',{style:'width:'+(rate||0)+'%'})),
-    el('p',{class:'muted',text:total?'已點名 '+total+' 場'+(p['缺席']?'，缺席 '+p['缺席']+' 場':'')+(p['遲到']?'，遲到 '+p['遲到']+' 場':''):'這段期間還沒有已確認的點名紀錄'}));
+    div('member-stats history-four-stats',...[['出席',attend],['遲到',late],['請假',leave],['缺席',absent]].map(([label,n])=>div('member-stat',el('b',{text:String(n)}),el('small',{text:label})))),
+    div('history-rate',el('span',{text:total?'已點名 '+total+' 場':'這段期間還沒有已確認的點名紀錄'}),el('strong',{text:'出席率 '+(rate===null?'—':rate+'%')})),
+    div('member-bar',el('i',{style:'width:'+Math.max(0,Math.min(100,rate||0))+'%'})));
   });
   historyBody.replaceChildren(...(rows.length?rows:[emptyState('📋','這段期間還沒有已確認的點名紀錄')]));
  }).catch(()=>{settled=true;clearTimeout(slow);if(history.isConnected)historyBody.replaceChildren(
@@ -1745,6 +1743,17 @@ async function openHomePlayerAdd(){
  const toggle=document.querySelector('#app .add-toggle[aria-label="新增球員"]');
  if(toggle&&!toggle.hidden)toggle.click();
 }
+// Shared todo row: every action uses the same control, alignment and visibility policy.
+function homeTodoRow(text,label,go,active=false,always=false){
+ const message=el('p',{class:active?'':'muted',text});
+ const action=btn(label,go);action.classList.add('home-todo-action');
+ const row=div('home-line home-todo-line',message,action);
+ const update=(value,due)=>{message.textContent=value;message.className=due?'':'muted';action.hidden=!(always||due)};
+ update(text,active);return {row,update};
+}
+function homeReviewTasks(trials,course,canTrial,canCourse){
+ return [canTrial&&trials>0?{label:'試訓',count:trials,target:'試訓審核'}:null,canCourse&&course>0?{label:'報名',count:course,target:'報名管理'}:null].filter(Boolean);
+}
 function adminOverviewCards(){
  const td=todayTaipei(),end=ymdPlus(td,6);
  const week=(data.sessions||[]).filter(s=>s.date>=td&&s.date<=end);
@@ -1755,32 +1764,24 @@ function adminOverviewCards(){
  }):[el('p',{class:'muted',text:'這 7 天沒有場次。'})];
  const pendLine=el('p',{class:'muted',text:'待審核：載入中…'});
  const pendBox=div('home-line',pendLine);
- // 第四十二批：綁定申請獨立一行，有申請時直接帶到「家庭綁定 → 待綁定」
  const canBind=hasPerm('家庭綁定');
- const bindLine=el('p',{class:'muted',text:'待綁定：載入中…'});
- const bindBox=canBind?div('home-line b42-bind-line',bindLine):null;
+ const binding=homeTodoRow('待綁定：載入中…','去綁定',()=>openAdminCenter('家庭綁定'));
+ const bindBox=canBind?binding.row:null;
  const showPend=hasPerm('試訓審核')||hasPerm('課程報名');
  loadAdminHome().then(({pending,course})=>{
-  if(bindBox){
-   const n=pending.family;
-   bindLine.className=n?'b42-bind-due':'muted';
-   bindLine.textContent=n?'有 '+n+' 筆待綁定':'待綁定：沒有';
-   if(n)bindBox.append(btn('去綁定',()=>openAdminCenter('家庭綁定'),'primary'));
-  }
-  const parts=[hasPerm('試訓審核')?'試訓 '+pending.trials+' 件':'',hasPerm('課程報名')?'報名 '+course+' 件':''].filter(Boolean);
-  const total=(hasPerm('試訓審核')?pending.trials:0)+(hasPerm('課程報名')?course:0);
-  pendLine.className=total?'':'muted';
-  pendLine.textContent='待審核：'+(parts.join('、')||'沒有');
-  if(total)pendBox.append(btn('去審核',()=>course&&!pending.trials?openAdminCenter('報名管理'):openAdminCenter('試訓審核')));
- }).catch(()=>{pendLine.textContent='待審核：暫時無法載入';bindLine.textContent='待綁定：暫時無法載入'});
+  if(bindBox)binding.update(pending.family?'有 '+pending.family+' 筆待綁定':'待綁定：沒有',pending.family>0);
+  const tasks=homeReviewTasks(pending.trials,course,hasPerm('試訓審核'),hasPerm('課程報名'));
+  if(!tasks.length){pendLine.className='muted';pendLine.textContent='待審核：沒有';}
+  else{pendBox.className='home-review-lines';pendBox.replaceChildren(...tasks.map(t=>homeTodoRow('待審核：'+t.label+' '+t.count+' 件','去審核',()=>openAdminCenter(t.target),true).row));}
+ }).catch(()=>{pendLine.textContent='待審核：暫時無法載入';binding.update('待綁定：暫時無法載入',false)});
  let feeBox=null;
  if(hasPerm('收費管理')){
-  const feeLine=el('p',{class:'muted',text:'未繳：載入中…'});
-  feeBox=div('home-line',feeLine,btn('看收費',()=>{feeTab='收費總覽';feeFilter='未繳';openAdminCenter('收費管理')}));
-  const fill=d=>{const due=(d?.charges||[]).filter(c=>c.status==='未繳'&&!feeTbd(c));feeLine.className=due.length?'':'muted';feeLine.textContent=due.length?'未繳 '+due.length+' 筆，共 '+feeMoney(feeSum(due)):'未繳：沒有'};
+  const feeTodo=homeTodoRow('未繳：載入中…','看收費',()=>{feeTab='收費總覽';feeFilter='未繳';openAdminCenter('收費管理')},false,true);
+  feeBox=feeTodo.row;
+  const fill=d=>{const due=(d?.charges||[]).filter(c=>c.status==='未繳'&&!feeTbd(c));feeTodo.update(due.length?'未繳 '+due.length+' 筆，共 '+feeMoney(feeSum(due)):'未繳：沒有',due.length>0)};
   const shown=feeData&&!feeData.error?feeData:(typeof feeCacheRead==='function'?feeCacheRead('feeAdmin'):null);
   if(shown)fill(shown);
-  if(!feeData||feeData.error||Date.now()-(adminOverviewCards.feeAt||0)>60000){adminOverviewCards.feeAt=Date.now();readFeeOnce('feeAdmin').then(d=>{if(!feeLine.isConnected)return;feeData=d;fill(d)}).catch(()=>{adminOverviewCards.feeAt=0;if(!feeData)feeLine.textContent='未繳：暫時無法載入'})}
+  if(!feeData||feeData.error||Date.now()-(adminOverviewCards.feeAt||0)>60000){adminOverviewCards.feeAt=Date.now();readFeeOnce('feeAdmin').then(d=>{if(!feeBox.isConnected)return;feeData=d;fill(d)}).catch(()=>{adminOverviewCards.feeAt=0;if(!feeData)feeTodo.update('未繳：暫時無法載入',false)})}
  }
  // 第六十四批：管理功能都整合到管理中心，首頁只留一個入口（待辦的「去綁定、去審核、看收費」照舊）
  const tools=[btn('管理中心（場次、點名、比賽、收費、公告…）',()=>openAdminCenter(),'primary full')];
