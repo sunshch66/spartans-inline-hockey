@@ -35,9 +35,11 @@ function boardRegPill(s){return s==='待審核'?el('small',{class:'muted',text:'
 
 // ===== 本週總覽（上方按鈕）=====
 function weekPage(){return boardLoad('本週總覽','weekOverview',weekBody)}
+function weekManagementVisible(d){return !!(d&&!d.parentView&&!parentView()&&(d.admin||d.staff||d.coach||d.finance))}
 function weekBody(d){
+ const management=weekManagementVisible(data);
  const out=[el('p',{class:'muted',text:'本週 '+boardDate(d.from)+' ～ '+boardDate(d.to)})];
- if(d.team){
+ if(management&&d.team){
   const t=d.team,att=t.attendance||{};
   out.push(el('h3',{text:'全隊'}),div('member-stats',
    boardStat(boardMoney(t.unpaid),'未繳總額（'+t.unpaidCount+' 筆）'),
@@ -63,10 +65,10 @@ function weekBody(d){
   d.week.forEach(s=>{
    const c=s.counts;
    const reason=data.sessions.find(x=>x.id===s.id)?.reason;
-   const line=s.status==='取消'?'停練'+(reason?'：'+reason:''):'出席 '+c.attend+'、請假 '+c.leave+'、未回覆 '+c.pending+(c.trial?'、試訓 '+c.trial:'');
+   const line=s.status==='取消'?'停練'+(reason?'：'+reason:''):management?'出席 '+(c?.attend||0)+'、請假 '+(c?.leave||0)+'、未回覆 '+(c?.pending||0)+(c?.trial?'、試訓 '+c.trial:''):'';
    const open=data.sessions.some(x=>x.id===s.id);
-   out.push(div('home-line',div('',el('strong',{text:boardDate(s.date)+' '+s.slot+(s.time?' '+s.time:'')}),el('p',{class:s.status==='取消'?'muted':'',text:line})),
-    open&&s.status!=='取消'?btn('名單',()=>{day=s.date;slot=s.id;showMemberPage('roster')}):null));
+   out.push(div('home-line',div('',el('strong',{text:boardDate(s.date)+' '+s.slot+(s.time?' '+s.time:'')}),line?el('p',{class:s.status==='取消'?'muted':'',text:line}):null),
+    management&&open&&s.status!=='取消'?btn('名單',()=>{day=s.date;slot=s.id;showMemberPage('roster')}):null));
   });
  }
  out.push(el('h3',{text:d.general?'接下來的課程和比賽':'接下來的比賽'}));
