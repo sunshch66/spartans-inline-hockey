@@ -465,9 +465,9 @@ function onsiteAttendancePanel(session,initial,editable){
  amount.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();amount.blur()}});
  const refresh=()=>{list.replaceChildren(...rows.map(r=>{
   const paid=r.status==='已收款',free=r.status==='免收';
-  const pay=editable&&!paid&&!free?btn('確認收款',()=>run(async()=>{if(busy)return;if(!await askConfirm('確認已收到 NT$ '+r.amount+'？'))return;await mutate('onsitePay',{id:r.id,amount:r.amount,confirmReceived:true});}),'good'):null;
-  const remove=editable&&!paid?btn('取消',()=>run(async()=>{if(busy)return;if(!await askConfirm('取消這筆現場登記？'))return;await mutate('onsiteVoid',{id:r.id,confirmVoid:true});})):null;
-  return div('onsite-row',el('strong',{text:r.name}),txt('NT$ '+r.amount),txt(r.status,paid?'good-text':'muted'),pay,remove);
+  const pay=editable&&!paid&&!free?el('button',{type:'button',class:'onsite-pay','aria-label':'確認收款',click:()=>run(async()=>{if(busy)return;if(!await askConfirm('確認已收到 NT$ '+r.amount+'？'))return;await mutate('onsitePay',{id:r.id,amount:r.amount,confirmReceived:true});})},el('span',{text:'收款'})):el('span',{'aria-hidden':'true'});
+  const remove=editable&&!paid?el('button',{type:'button',class:'onsite-cancel',text:'取消','aria-label':'取消登記',click:()=>run(async()=>{if(busy)return;if(!await askConfirm('取消這筆現場登記？'))return;await mutate('onsiteVoid',{id:r.id,confirmVoid:true});})}):el('span',{'aria-hidden':'true'});
+  return div('onsite-row',el('strong',{text:r.name}),txt('NT$ '+Number(r.amount).toLocaleString('zh-TW'),'onsite-amount'),txt(r.status,'onsite-status '+(paid?'good-text':'muted')),pay,remove);
  }));if(!rows.length)list.append(txt('本場尚無現場登記','muted'));};
  async function mutate(action,params){
   if(busy||!editable||!panel.isConnected)return false;

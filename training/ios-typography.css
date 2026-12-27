@@ -290,7 +290,15 @@ body main .cp-set-add[hidden]{display:none!important}
 .staff-attendance select.attendance-session-select{display:block;width:100%;min-height:44px;box-sizing:border-box;cursor:pointer;}
 
 .onsite-panel{border:1px solid var(--line,#e0dccf);padding:10px;border-radius:10px;margin-top:8px}
-.onsite-heading,.onsite-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between}
-.onsite-heading h3{margin:0;font-size:16px}.onsite-row{border-top:1px solid var(--line,#e0dccf);padding:8px 0}
-.onsite-row strong{flex:1 1 75px;overflow-wrap:anywhere}.onsite-row button{padding:6px 8px;min-height:36px}
+.onsite-heading{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.onsite-heading h3{margin:0;font-size:16px}
+body main .onsite-row{display:grid;grid-template-columns:minmax(0,1fr) 82px 43px 44px 44px;align-items:center;gap:5px;min-height:44px;padding:0;box-sizing:border-box}
+.onsite-row+.onsite-row{border-top:1px solid var(--line,#e0dccf)}
+body main .onsite-row strong{font-size:16px;font-weight:700;overflow-wrap:anywhere;min-width:0}
+.onsite-amount{font-weight:400;font-size:13px;line-height:1.2;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}
+.onsite-status{font-size:12px;text-align:center;white-space:nowrap}
+body main .onsite-row button{padding:0;line-height:1;min-height:44px;width:44px;border:0;background:none;color:var(--gold);font-size:13px;font-weight:600;display:grid;place-items:center}
+body main .onsite-row .onsite-pay span{border:1px solid var(--gold);border-radius:6px;width:42px;height:28px;display:grid;place-items:center;box-sizing:border-box}
+body main .onsite-row .onsite-cancel{font-size:12px;font-weight:400;color:inherit;opacity:.75}
+@media(max-width:360px){body main .onsite-row{grid-template-columns:minmax(0,1fr) 65px 39px 44px 44px;gap:3px}.onsite-amount{font-size:11px}.onsite-status{font-size:11px}}
 .onsite-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,100px);gap:8px}.onsite-fields input{min-width:0;width:100%}
