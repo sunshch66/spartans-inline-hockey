@@ -6,7 +6,7 @@ let roleInfo=null,roleLoading=null;
 const ROLE_NOTES={
  總管理員:'全部功能固定開啟，不能關。這一頁只有總管理員能用；系統管理給管理員和總管理員。',
  管理員:'管理中心的主要功能。',
- 教練:'點名、看出席名單。',
+ 教練:'看出席名單、發公告（全體成員、本隊限定）。',
  領隊:'看全部公告、發公告（全體成員、本隊限定）。',
  球隊管理:'和領隊相同。',
  財務:'收費管理：看費用、勾已付、發繳費提醒。'
@@ -55,7 +55,9 @@ function rolePeopleSection(){
   others.length?fold('其他已綁定的家長、球員（'+others.length+' 人）',...others.map(card)):null));
 }
 function roleCard(r){
- const funcs=roleInfo.funcs||[];
+ const filter=f=>r.role==='管理員'||f!=='點名管理';
+ r={...r,perms:(r.perms||[]).filter(filter),original:(r.original||[]).filter(filter)};
+ const funcs=(roleInfo.funcs||[]).filter(filter);
  const boxes=funcs.map(f=>{const n=el('input',{type:'checkbox'});n.checked=r.perms.includes(f);return {f,n}});
  const changed=!sameSet(r.perms,r.original);
  const picked=()=>boxes.filter(b=>b.n.checked).map(b=>b.f);

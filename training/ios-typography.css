@@ -96,3 +96,108 @@ body:not(.home-page) main :is(.training-add-block .add-toggle,.training-inline-a
 body:not(.home-page) main .training-add-block .add-toggle[hidden]{display:none}
 
 .fee-mine-heading{display:flex;align-items:baseline;justify-content:space-between;gap:4px}.fee-mine-heading .fee-start-date{font-size:13px;color:#c9d7ce;text-align:right}.receipt-member-area[hidden]{display:none!important}
+
+/* Candidate: iOS PageScroll and PlayerCard geometry; keep existing content and links. */
+body.home-page>main{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));padding-top:12px}
+body.home-page .home-overview{margin-top:0;gap:14px}
+body.home-page .home-overview>.home-details:empty{display:none}
+body.home-page .home-overview section.player-cards-section{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;gap:12px}
+body.home-page .home-overview .player-cards-section>h2{padding-inline:0;margin:0;font-size:18px}
+body.home-page .home-overview .player-card{padding:14px;gap:10px;border-radius:14px;border:2px solid #869e8f;background:#1b2821}
+body.home-page .player-card-head{padding:0;gap:12px}
+body.home-page .player-card-head .service-player-number{width:52px;height:52px;font-size:22px;font-weight:800;border-radius:10px;background:#20362a;flex:none}
+body.home-page .player-card-head .service-player-info{display:grid;gap:4px;align-content:center;padding:0;min-width:0}
+body.home-page .player-card-head .service-player-name{font-size:18px;line-height:1.2;font-weight:700}
+body.home-page .player-card .card-rows{gap:10px}
+body.home-page .home-overview .player-card :is(button.card-row,.card-row){grid-template-columns:40px minmax(0,1fr) 14px;gap:10px;min-height:44px;padding:10px 12px;border:0;border-radius:10px;background:#0e1411;text-align:left}
+body.home-page .player-card .card-row-label{font-size:14px;color:#c9d7ce;font-weight:600}
+body.home-page .player-card .card-row-value{font-size:15px;gap:2px}
+body.home-page .player-card .card-row-value.muted{font-weight:400}
+body.home-page .player-card .card-row-note{font-size:13px}
+body.home-page .player-card .card-row-go{width:14px;color:#f5c542}
+body.home-page .player-card .card-row-go::after{mask-size:14px;-webkit-mask-size:14px}
+body.home-page .home-overview .home-important{margin:0;padding:14px;border:2px solid #f5c542;border-radius:14px}
+/* iOS roster uses one outer frame and no repeated inner group frames. */
+details.reg-roster{border:2px solid #869e8f;border-radius:16px;background:#1b2821;padding:12px;margin-top:12px}
+details.reg-roster>summary{min-height:32px;padding:0;color:#f4f6f5;font-size:15px;line-height:1.3;font-weight:700}
+details.reg-roster>.reg-roster-body{padding:6px 0 0;gap:8px}
+details.reg-roster .r37-group{border:0;padding:0;border-radius:0;background:transparent}
+details.reg-roster .r37-group>:is(summary,.r37-empty-title){min-height:32px;padding:0;font-size:14px;font-weight:600;color:#f4f6f5;gap:6px}
+details.reg-roster summary::after{mask-size:13px;-webkit-mask-size:13px}
+.r37-roster .r37-names{gap:6px 4px;padding:4px 0 0;container-type:inline-size}
+.r37-roster .r37-name{min-height:0;padding:0;background:transparent;border-radius:0;gap:2px;font-size:14.5px;font-size:clamp(10px,4.5cqi,14.5px);font-weight:400;color:#f4f6f5;line-height:1.25;text-align:left}
+.r37-roster .r37-name-pair{grid-template-columns:28px minmax(0,1fr);gap:2px}
+.r37-roster .r37-name-pair .r127-number{font-size:13px;letter-spacing:-.5px;color:#f5c542}
+.r37-roster .r37-name.is-trial{outline:none;color:#c9d7ce}
+.r37-roster .r37-group.is-no .r37-name:not(.is-late){background:transparent;color:#f4f6f5}
+.r37-roster .r37-group.is-no .r37-name.is-late{outline:none;background:transparent;color:#ffb36b}
+.r37-roster .r37-group.is-no .r37-name.is-late b{color:#f5c542}
+@media(max-width:345px){.r37-roster .r37-name-pair{grid-template-columns:24px minmax(0,1fr)}.r37-roster .r37-name-pair .r127-number{font-size:11px}}
+/* Neutral 8px dots; 26x24px selectable area. */
+.r36-dots{gap:0}
+body:not(.home-page) main button.r36-dot{position:relative;display:inline-grid;place-items:center;width:26px;height:24px;min-width:26px;min-height:24px!important;background:transparent!important;border:0!important;padding:0!important}
+body:not(.home-page) main button.r36-dot::after{content:'';width:8px;height:8px;border-radius:50%;background:#c9d7ce66}
+body:not(.home-page) main button.r36-dot.is-on::after{background:#f5c542}
+
+body:not(.home-page) main :is(.training-add-block .add-toggle,.training-inline-add,.announcement-add-block .add-toggle,.announcement-inline-add){display:block;width:max-content;max-width:100%;min-height:44px;padding:8px 18px;margin-inline:auto;text-align:center;font-size:16px;font-weight:700;background:#f5c542;color:#102419;border:1px solid #f5c542;border-radius:10px}
+body:not(.home-page) main :is(.training-add-block .add-toggle,.training-inline-add,.announcement-add-block .add-toggle,.announcement-inline-add)[hidden]{display:none}
+
+/* 133: native build33 member registration, verified with actual rendered card.
+   Keep date and RSVP permission rules; align only the member-page appearance. */
+body.registration-page .registration-screen.r31 .r31-strip{padding:0}
+body.registration-page .registration-screen.r31 .r31-strip .r31-date{height:44px;min-height:44px;gap:2px;background:#0e1411;border:1px solid #304237;border-radius:10px;color:#f4f6f5;line-height:1.2}
+body.registration-page .registration-screen.r31 .r31-strip .r31-date.selected{color:#102419!important;background:#f5c542;border-color:#f5c542}
+body.registration-page .registration-screen.r31 .r31-date .date-label{font-size:15px;font-weight:700}
+body.registration-page .registration-screen.r31 .r31-date .date-weekday{font-size:12px;font-weight:400}
+body.registration-page .registration-screen.r31 .r31-date.is-holiday:not(.selected),body.registration-page .registration-screen.r31 .r31-date.is-holiday:not(.selected) :is(.date-label,.date-weekday){color:#ff8884!important}
+body.registration-page .registration-screen.r31 .r31-date.selected :is(.date-label,.date-weekday,.date-holiday){color:#102419!important}
+body.registration-page .registration-screen.r31 .r31-kids{gap:8px}
+body.registration-page .registration-screen.r31 .r31-kids button{flex:0 0 auto;min-height:38px;padding:0 14px;font-size:15px;font-weight:400;opacity:1;border-radius:10px;background:#22352b;color:#f4f6f5}
+body.registration-page .registration-screen.r31 .r31-kids button.selected{background:#f5c542;border-color:#f5c542;color:#102419;font-weight:700}
+body.registration-page .registration-screen.r31 .reg-withdraw{background:transparent;border:0;color:#f5c542;font-size:14px;font-weight:600;padding:0 2px}
+body.registration-page .registration-screen.r31 button.r31-cal-toggle{background:transparent!important;color:#f5c542!important;border:1px solid #e4ac15!important;border-radius:6px;font-size:13px;font-weight:600;letter-spacing:0;padding:7px 6px;min-height:30px}
+body.registration-page .registration-screen.r31 button.r38-today{background:transparent!important;border:0!important;color:#f5c542!important;font-size:12px;font-weight:600;padding:0 2px;border-radius:0}
+body.registration-page .r124-member-card .r36-date{color:#f4f6f5}
+body.registration-page .r124-member-card .r36-status{border:0;padding:0}
+body.registration-page .r124-member-card .r36-kids{gap:6px 8px}
+body.registration-page .r124-member-card .training-attendance .pill{outline:none;padding:4px 8px;border:0;border-radius:6px;font-size:12px;font-weight:700;line-height:1.25}
+body.registration-page .r124-member-card .training-attendance .pill .date-dot{display:none}
+body.registration-page .r124-member-card .training-icon-line{gap:6px;font-size:15px;font-weight:400;color:#f4f6f5}
+body.registration-page .r124-member-card .training-icon-line .line-icon{flex:0 0 16px}
+body.registration-page .r124-member-slide .r36-pair{gap:10px}
+body.registration-page .r124-member-slide .r36-btn{font-weight:700;background:#22352b!important;border:1px solid #869e8f!important}
+body.registration-page .r124-member-slide .r36-btn.is-yes.is-on{background:#1b4932!important;border:2px solid #f5c542!important}
+body.registration-page .r124-member-slide .r36-btn.is-no.is-on{background:#542624!important;border:2px solid #f5c542!important}
+body.registration-page main .registration-screen.r31 .r31-kids{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-width:0}
+body.registration-page main .registration-screen.r31 .r31-kids::-webkit-scrollbar{display:none}
+@media(min-width:346px){.r37-roster .r37-name-pair .r37-player-text.is-long{font-size:10px}}
+body.home-page .player-card-head .player-groups{gap:6px;margin:0}
+body.home-page .player-card-head .player-group{font-size:12px;font-weight:600;line-height:1.3;color:#c9d7ce;border:1px solid #657e70;border-radius:6px;padding:2px 7px}
+body.home-page .home-overview .home-important{background:#1b2821}
+
+/* Single add affordance, no reflow of the shared logo/brand header. */
+body main .page-add-heading{display:flex;align-items:center;justify-content:space-between;gap:4px}
+body main .page-add-heading h2{margin:0;min-width:0}
+body main button.page-add-glyph{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 44px;width:44px!important;min-width:44px;height:44px;min-height:44px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#f5c542!important;font-size:26px!important;font-weight:600!important;line-height:1!important}
+body main button.page-add-glyph[hidden]{display:none!important}
+body:not(.home-page) main .add-block>.page-add-glyph{margin-left:auto!important}
+body.registration-page .registration-schedule-heading:has(.page-add-glyph){flex-wrap:wrap;gap:2px}
+
+/* Roster rows follow content height (not square tiles), matching native 6pt spacing. */
+body main details.reg-roster .r37-names{display:grid;grid-auto-rows:max-content;align-content:start;align-items:start;height:auto;min-height:0;padding:4px 0 0;row-gap:6px}
+body main details.reg-roster .r37-name{height:auto;min-height:0;align-self:start;padding:0;line-height:1.25}
+body main details.reg-roster .r37-name-pair{height:auto;min-height:0;align-self:start}
+
+/* compact add/edit forms: keep title and collapse arrow on one line. */
+body main .compact-form-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;min-width:0}
+body main .compact-form-heading>h2{margin:0;min-width:0;flex:1}
+body main .compact-form-heading>.admin-form-tools{display:flex;flex:0 0 44px;margin:0;justify-content:flex-end}
+body:not(.home-page) main .compact-form-heading button.collapse-arrow,body main .compact-form-heading button.collapse-arrow{position:static;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px}
+
+/* Compact start/end fields: ordinary page scrolling cannot alter selection. */
+body main .time-picker{gap:6px;margin:2px 0;align-items:center}
+body main .time-picker .time-col{display:flex;align-items:center;min-width:0;gap:3px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding-left:6px}
+body main .time-picker .time-col small{flex:none;margin:0;font-size:12px}
+body main .time-picker select.compact-time-select{width:100%;min-width:0;min-height:44px;margin:0;padding:0 2px;border:0;background:transparent;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+body main .time-picker .time-dash{padding:0;font-size:16px}
+body main .time-range{margin:2px 0 6px}

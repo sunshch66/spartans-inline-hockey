@@ -96,7 +96,7 @@ function roster(){
    s.status==='取消'?el('small',{class:'slot-count',text:'停練'}):
    c?el('small',{class:'slot-count',text:'出席 '+((c.attend||0)+(c.trial||0))+' 人'}):null)})):null;
  slotRow?.classList.add('roster-slots');
- const today=browse?el('button',{type:'button',class:'r38-today',hidden:true,'aria-label':'回到今天'},'回今天'):null;
+ const today=browse?el('button',{type:'button',class:'r38-today',hidden:true,'aria-label':'回到最早一個近期場次'},'回近期訓練'):null;
  const root=sec(title,browse?regDateStrip(false,today,true):dateButtons(!staff),slotRow);
  if(browse){
   root.classList.add('roster-browse','r31');
@@ -114,13 +114,11 @@ function roster(){
  const {item,note:sessionNote}=trainingContent(session);
  root.append(div('roster-session',item?trainingItemLine(item):null,
   session.time?registrationIconLine('🕒',session.time,'training-time'):null));
- // 第二十七批：教練看出席名單時，這一場旁邊可以直接點名
- if(staff&&data.coach&&hasPerm('點名管理'))root.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'primary full roll-call-go'));
  if(!record){
   root.append(txt('目前沒有可顯示的登記名單','muted'));
   return root;
  }
- if(sessionNote)root.append(el('p',{class:'muted training-note training-icon-line'},el('span',{class:'line-icon','aria-hidden':'true',text:'📢'}),txt(sessionNote)));
+ if(sessionNote)root.append(el('p',{class:'muted training-note training-icon-line'},registrationMetaIcon('📢'),txt(sessionNote)));
  // 球員與家長：與訓練登記共用同一份事前登記名單。
  if(!staff){root.append(registrationRosterPeek(session));return root}
  const counts=record.counts;
@@ -168,7 +166,7 @@ function roster(){
   const title=[value?dotFor(value):null,label+' '+members.length+' 人',value==='請假'&&members.some(p=>p.late)?el('small',{class:'r39-late-note',text:'橘色＝臨時請假'}):null];
   shortBody.append(el('details',{class:cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...orderPlayers(members).map(p=>
    el('span',{class:'r37-name'+(p.category==='臨時試訓'?' is-trial':'')+(value==='請假'&&p.late?' is-late':''),...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
-    el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))))));
+    el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text'+(String(p.name||'').trim().length>4?' is-long':''),text:String(p.name||'').trim()})))))));
  };
  if(!selectedFilter){
   for(const [value,label] of [rosterFilters[1],rosterFilters[2],rosterFilters[3]]){
@@ -199,11 +197,12 @@ function attendancePastSessions(){
  }
  return attendanceRecent.list;
 }
-function staffAttendance(manage=false){
- const title=manage?'點名管理':'教練點名';
+function staffAttendance(manage=true){
+ if(!canManageAttendance())return sec('點名管理',txt('僅有點名管理權限的管理員可以使用。','muted'));
+ manage=true;const title='點名管理';
  const past=manage?attendancePastSessions():[];
  const reviewTag=s=>s.review==='已確認'?'（已確認）':s.marked?'（待管理員確認）':'（未點名）';
- const scope=data.capabilities?.assignedAttendanceV1&&!data.admin?new Set(data.myCheckInSessions||[]):null;
+ const scope=null;
  const allSessions=[...past,...data.sessions.filter(s=>!past.some(x=>x.id===s.id))].filter(s=>!scope||scope.has(s.id));
  const choices=allSessions.map(s=>[s.id,s.date+' '+s.slot+(past.includes(s)?reviewTag(s):'')]);
  const selected=dropdown('選擇場次',choices,slot);
@@ -212,7 +211,7 @@ function staffAttendance(manage=false){
  const loadButton={disabled:false};
  const selectInput=selected.node.querySelector('select');
  if(typeof attendanceWant==='string'&&attendanceWant&&selected.get()===attendanceWant)attendanceWant='';
- const root=sec(title,el('p',{class:'module-help',text:manage?'選了場次就會帶出名單。訓練開始後才能點名；只有管理員能按「確認本場點名」，訓練後 7 天內都能確認或修正。確認後，「次繳」的球員會自動記一筆費用（實到、遲到才收），改成請假或缺席會自動作廢。':'選了場次就會帶出名單。訓練開始後才能點名，點完按「儲存已點名」。管理員確認後才算出席；繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node,content);
+ const root=sec(title,el('p',{class:'module-help',text:manage?'選了場次就會帶出名單。訓練開始後由管理員直接點名，點齊即可按「確認本場點名」，訓練後 7 天內都能確認或修正。確認後，「次繳」的球員會自動記一筆費用（實到、遲到才收），改成請假或缺席會自動作廢。':'選了場次就會帶出名單。訓練開始後才能點名，點完按「儲存已點名」。管理員確認後才算出席；繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node,content);
  root.classList.add('staff-attendance');
  // 前幾天的場次晚一點才載入：只補下拉選單，不重畫，正在點的名單和未存的勾選都保留
  if(manage&&attendanceRecent)attendanceRecent.refresh=()=>{
@@ -228,7 +227,7 @@ function staffAttendance(manage=false){
   // 從歷史訓練按「開啟點名」：前幾天的場次晚一點才進選單，進來了就幫忙選好並帶出名單
   if(typeof attendanceWant==='string'&&attendanceWant&&[...selectInput.options].some(o=>o.value===attendanceWant)){
    const want=attendanceWant;attendanceWant='';
-   if(cur!==want){selectInput.value=want;selectInput.dispatchEvent(new Event('change'));return}
+   if(cur!==want){selectInput.value=want;selectInput.dispatchEvent(new Event('change',{bubbles:true}));return}
   }
   selectInput.value=cur;
  };
@@ -304,7 +303,7 @@ function staffAttendance(manage=false){
   const waiting=!finalized&&(review==='草稿'||records.some(p=>p.actual));
   function updateProgress(){
    const left=pending();
-   progress.textContent=waitingForCoach&&hasStarted?'待指定教練點齊並儲存。你可以先查看名單。':!records.length?'本場沒有應點球員':expired&&hasStarted?(finalized?'本場點名已確認，已過可修改的期限':'已過可點名的期限，點名已鎖定'):!hasStarted
+   progress.textContent=waitingForCoach&&hasStarted?'點名權限尚未更新，請重新載入。':!records.length?'本場沒有應點球員':expired&&hasStarted?(finalized?'本場點名已確認，已過可修改的期限':'已過可點名的期限，點名已鎖定'):!hasStarted
     ?(time?'本場 '+time+' 開始，目前可查看名單，開訓後可儲存點名。':'本場未設定有效開始時間，目前可查看名單。')
     :locked?(finalized?'本場點名已確認，已鎖定；要改請按「修改點名」':'本場點名已存好，已鎖定；要改請按「修改點名」'+(confirm&&!left?'，或直接按「確認本場點名」':''))
     :finalized?'本場點名已確認':left?'還有 '+left+' 人待點名':admin?'本場已點齊，請按「確認本場點名」':waiting&&!changes.size?'已存好，待管理員確認':'本場已點齊，按「儲存已點名」後交給管理員確認';
@@ -336,13 +335,25 @@ function staffAttendance(manage=false){
    return run(async()=>{
     const items=records.filter(p=>mode==='confirm'||changes.has(p.id))
      .map(p=>({id:p.id,status:statusOf(p),previous:p.actual||''}));
-    if(!(mode==='confirm'?canEdit0:canEdit)||(!items.length&&mode!=='confirm'))return;
+    if(!root.isConnected||content.inert||selected.get()!==session.id||!(mode==='confirm'?confirmAllowed&&canEdit0:draftAllowed&&!reviewOnly&&canEdit)||(!items.length&&mode!=='confirm'))return;
     if(mode==='confirm'&&(pending()||!records.length))return;
     lockControls(true);
     content.inert=true;
     try{
-     const receipt=await api('attendanceSave',{sessionId:session.id,mode,items,includeSavedProgress:true,...(mode==='confirm'?{includeBillingHint:true}:{})});
-     const feeNotice=attendanceReceiptNotice_(mode,receipt);
+     let receipt, feeNotice;
+     try {
+      receipt=await api('attendanceSave',{sessionId:session.id,mode,items,includeSavedProgress:true,...(mode==='confirm'?{includeBillingHint:true}:{})});
+      feeNotice=attendanceReceiptNotice_(mode,receipt);
+     } catch(error) {
+      // A timeout or incomplete response can occur after the write. Do not
+      // expose the same editable draft until the current roster is reloaded.
+      const note='點名結果未能確認，請重新載入名單再核對，不要重送。'+(error?.message?' '+error.message:'');
+      if(root.isConnected&&selected.get()===session.id){
+       content.replaceChildren(el('p',{role:'alert',text:note}),btn('重新載入名單',load,'full'));
+       msg(note);
+      }
+      return;
+     }
      rosterCheckIn=null;
      if(typeof feeLockCache!=='undefined')feeLockCache=null;
      const okText=mode==='confirm'?'本場點名已確認':admin?'已儲存本次點名':'已儲存，待管理員確認';
@@ -376,7 +387,7 @@ function staffAttendance(manage=false){
     const title=[dotFor(st==='實到'||st==='遲到'?'出席':st==='請假'?'請假':'尚未登記'),st+' '+ps.length+' 人'];
     if(!ps.length){body.append(div('r37-group '+cls,div('r37-empty-title',...title)));continue}
     body.append(el('details',{class:'r37-group '+cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...orderPlayers(ps).map(p=>el('span',{class:'r37-name'},
-     el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))))));
+     el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text'+(String(p.name||'').trim().length>4?' is-long':''),text:String(p.name||'').trim()})))))));
    }
    if(sessionCoach)body.append(div('r37-group is-yes',div('r37-empty-title',el('span',{class:'coach-tag',text:'教練'}),sessionCoach)));
    return body;

@@ -38,7 +38,7 @@ function cpLines(L,admin){
 function cpAdminBody(d){
  const L=d.lines.filter(x=>x.status!=='作廢'||cpShowAll);
  const due=d.lines.filter(x=>x.status==='待付'),wait=d.lines.filter(x=>x.status==='待教練確認');
- const out=[el('p',{class:'muted',text:'球隊付給教練的鐘點費，跟球員收費分開。管理員確認點名後，每堂記一筆待付給場次填的上課教練；沒填才記給點名的教練。'}),
+ const out=[el('p',{class:'muted',text:'球隊付給教練的鐘點費，跟球員收費分開。管理員確認點名後，每堂記一筆待付給場次填的上課教練；請填實際上課教練，不以點名管理員推算。'}),
   div('member-stats',div('member-stat',el('b',{text:cpMoney(cpSum(due))}),el('small',{text:'待付（'+due.length+' 堂）'})),div('member-stat',el('b',{text:String(wait.length)}),el('small',{text:'待教練確認（堂）'})))];
  const by=new Map();L.forEach(x=>{const k=x.coach||x.uid;if(!by.has(k))by.set(k,[]);by.get(k).push(x)});
  if(!by.size)out.push(emptyState('👛','還沒有鐘點費紀錄。設定好教練、管理員確認點名後就會出現。'));
@@ -148,7 +148,7 @@ async function sessionCoachSave58(target,coach,before){
  const date=String(target.date||'').replaceAll('-','/');
  const r=await api('sessionCoachSave',target.id?{sessionId:target.id,coach}:{date,slot:target.slot,coach});
  try{await sessionCoachDotSync58(r&&r.sessionId||target.id,coach)}
- catch(e){msg('上課教練已存；點名代理沒設定成功，請到點名頁確認。',true)}
+ catch(e){msg('上課教練已存；教練安排細項未更新，請重新載入。',true)}
  return r;
 }
 // 兩處（修改場次、補填上課教練）讀寫同一欄；存完把手上已載入的場次一起改，切頁不會看到舊的

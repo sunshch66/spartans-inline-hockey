@@ -42,10 +42,10 @@ async function feeReload(){feeReadEpoch++;const scope=feeReadScope(),fresh=await
 const feeReads=new Map();
 // 第四十八批：「我的費用」1 分鐘內讀過就直接用剛讀到的（回首頁不再每次重讀）；寫入後的更新照舊直接讀
 let feeMineAt=0,feeMineAtScope='';
-function readFeeOnce(action){
+function readFeeOnce(action,{fresh=false}={}){
  const scope=feeReadScope();
  if(!stateCacheKey)return api(action);
- if(action==='feeMine'&&feeMemberData&&feeMineAtScope===scope&&Date.now()-feeMineAt<60000)return Promise.resolve(feeMemberData);
+ if(!fresh&&action==='feeMine'&&feeMemberData&&feeMineAtScope===scope&&Date.now()-feeMineAt<60000)return Promise.resolve(feeMemberData);
  const key=action+'|'+scope;
  if(feeReads.has(key))return feeReads.get(key);
  const pending=api(action).then(d=>{if(scope!==feeReadScope())throw roleScopeError();if(action==='feeMine'){feeMineAt=Date.now();feeMineAtScope=scope}return d}).finally(()=>feeReads.delete(key));
@@ -448,7 +448,8 @@ function feeMemberSections(only){
  feeMineHydrate();
  const fill=d=>{feeMemberData=d;box.replaceChildren(...(isFee?feeMineBody(d):gameMineBody(d)));document.dispatchEvent(new CustomEvent('fee-member-data'))};
  if(feeMemberData)fill(feeMemberData);
- api('feeMine').then(d=>{if(box.isConnected||!feeMemberData)fill(d);else feeMemberData=d}).catch(e=>{if(!feeMemberData)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()));else if(box.isConnected&&!box.querySelector('.b42-stale')){const h=box.querySelector('h2');const note=div('hint b42-stale',el('span',{text:'暫時無法更新，下面顯示的是上次的資料。'}),btn('重新載入',()=>render()));h?h.after(note):box.prepend(note)}});
+ const scope=feeReadScope();
+ readFeeOnce('feeMine',{fresh:true}).then(d=>{if(scope!==feeReadScope())return;if(box.isConnected||!feeMemberData)fill(d);else feeMemberData=d}).catch(e=>{if(scope!==feeReadScope()||e.name==='RoleScopeChanged')return;if(!feeMemberData)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()));else if(box.isConnected&&!box.querySelector('.b42-stale')){const h=box.querySelector('h2');const note=div('hint b42-stale',el('span',{text:'暫時無法更新，下面顯示的是上次的資料。'}),btn('重新載入',()=>render()));h?h.after(note):box.prepend(note)}});
  return [box];
 }
 function feeExternalTrainingCounts(d){

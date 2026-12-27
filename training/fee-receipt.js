@@ -46,9 +46,21 @@ function receiptListRead(manager=false){
 }
 function receiptListInvalidate(){receiptCacheEpoch++;receiptListCache.clear()}
 // 第四十五批：家長確認收款確認單（舊後端沒有這個功能時不顯示）
-function receiptAcksRead(manager=false){return api('feeReceiptAcks',manager?{manager:true}:{}).then(d=>d&&typeof d.acks==='object'&&d.acks?d.acks:null).catch(()=>null)}
+const receiptAcksPending=new Map();
+function receiptAcksRead(manager=false){
+ const scope=roleRequestScope(),generation=receiptCacheEpoch,key=scope+'|'+manager+'|'+generation;
+ if(receiptAcksPending.has(key))return receiptAcksPending.get(key);
+ const pending=api('feeReceiptAcks',manager?{manager:true}:{}).then(d=>{
+  if(scope!==roleRequestScope()||generation!==receiptCacheEpoch)return null;
+  return d&&typeof d.acks==='object'&&d.acks?d.acks:null;
+ }).catch(()=>null).finally(()=>receiptAcksPending.delete(key));
+ receiptAcksPending.set(key,pending);return pending;
+}
 function receiptWithAcks(manager=false){
+ const scope=roleRequestScope(),generation=receiptCacheEpoch;
  return Promise.all([receiptListRead(manager),receiptAcksRead(manager)]).then(([d,acks])=>{
+  if(scope!==roleRequestScope())throw roleScopeError();
+  if(generation!==receiptCacheEpoch)return receiptWithAcks(manager);
   const all=Array.isArray(d?.receipts)?d.receipts:[];
   return {...d,receipts:acks?all.map(r=>Object.prototype.hasOwnProperty.call(acks,r.id)?{...r,ack:acks[r.id]}:r):all};
  });

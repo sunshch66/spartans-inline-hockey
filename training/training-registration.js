@@ -46,10 +46,10 @@ function regSessionsAll(){const m=regStore(),ids=new Set(data.sessions.map(s=>s.
 function regRosterOf(id){return data.roster[id]||regStore().roster[id]||null}
 function regRecord(sid,pid=player){return regRosterOf(sid)?.list.find(p=>p.id===pid)}
 const REG_ORDER={早上:0,下午:1,晚上:2};
-// 第三十九批：本頁卡片、小點只算還沒結束的場次（結束的移到歷史）
+// 同日場次結束後仍保留到台灣午夜；是否可登記另外判斷。
 function regVisibleOnSchedule(s,td=todayTaipei()){
  const day=String(s?.date||'').replaceAll('-','/');
- return s?.status==='取消'?/^\d{4}\/\d{2}\/\d{2}$/.test(day)&&day>=td:!sessionEnded(s);
+ return /^\d{4}\/\d{2}\/\d{2}$/.test(day)&&day>=td;
 }
 function regLiveForDay(d){return regSessionsForDay(d).filter(s=>regVisibleOnSchedule(s))}
 function regSessionsForDay(d){return regSessionsAll().filter(s=>s.date===d).sort((a,b)=>(REG_ORDER[a.slot]??9)-(REG_ORDER[b.slot]??9))}
@@ -97,8 +97,8 @@ function regLoadMore(){
     const any=await regLoad(from,to);
     if(m!==regStore())return;
     m.ahead=to;m.ended=to>=limit;
-    if(any)break;
-    // A clear date range is not proof that all later sessions are missing.
+    if(any&&regDates().length>=4)break;
+    // Empty or sparse ranges can still have subsequent dates; continue until four visible dates or the cap.
    }
   }catch{if(m===regStore())m.loadError=true;}
   finally{
@@ -108,10 +108,11 @@ function regLoadMore(){
  })();
 }
 
-function registrationAttendance(session,child) {
+function registrationAttendance(session,child,memberCard=false) {
  const record=regRecord(session.id,child.id);
  const status=registrationState(session,record);
- return statePill(status,({出席:'已出席',請假:'已請假',尚未登記:'未登記'})[status]||status);
+ const label=memberCard?(status==='不可登記'?'不適用':status==='請假'&&record?.late?'臨時請假':status):(({出席:'已出席',請假:'已請假',尚未登記:'未登記'})[status]||status);
+ return statePill(status,label);
 }
 function registrationSaveResult(session,child){
  const r=registrationSave;
@@ -157,7 +158,7 @@ function registrationRosterPeek(session){
   if(!list.length){body.append(div(cls,div('r37-empty-title',...title)));continue}
   const names=el('div',{class:'r37-names'},...list.map(p=>el('span',{class:'r37-name'+(catName(p.category)==='臨時試訓'?' is-trial':'')+(value==='請假'&&p.late?' is-late':''),
    ...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
-   el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text',text:String(p.name||'').trim()})))));
+   el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text'+(String(p.name||'').trim().length>4?' is-long':''),text:String(p.name||'').trim()})))));
   const d=el('details',{class:cls},el('summary',{},...title),names);
   body.append(registrationRosterDetail(d,ui,value,open));
  }
@@ -238,7 +239,7 @@ function registrationDeadline(sessions=regSessionsForDay(day)){
 // 這一場這個孩子能不能按：可以出席、可以請假（截止後只剩臨時請假）
 function regCan(session,kidId=player){
  const r=regRecord(session.id,kidId);
- if(!r||session.status==='取消')return {attend:false,leave:false,record:r};
+ if(!r||session.status==='取消'||sessionEnded(session))return {attend:false,leave:false,record:r};
  if(!session.closed)return {attend:true,leave:true,record:r};
  return {attend:false,leave:!!session.late,record:r,lateOnly:!!session.late};
 }
@@ -261,11 +262,16 @@ function regDateStrip(saving,today,readOnly=false,staffSessions=null){
    'aria-label':date+' 星期'+weekday,click:()=>pick(date)},
    el('span',{class:'date-label'},date.slice(5),el('span',{class:isTrainingHoliday(date)?'date-holiday':''},'（',el('b',{class:'date-weekday',text:weekday}),'）')));
  }));
- if(today)today.onclick=()=>{if(ds[0]){position.left=0;pick(ds[0])}};
+ if(today){
+  // Make visibility correct immediately when the selected date changes;
+  // the scroll callback only refines it after layout.
+  today.hidden=!ds.length||(day===ds[0]&&(position.left||0)<40);
+  today.onclick=()=>{if(ds[0]){position.left=0;pick(ds[0])}};
+ }
  const sync=()=>{
   position.left=strip.scrollLeft;
-  if(today)today.hidden=strip.scrollLeft<40&&day===ds[0];
-  if(!staffSessions&&strip.scrollLeft>0&&strip.scrollWidth>strip.clientWidth&&strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-60)regLoadMore();
+  if(today)today.hidden=!ds.length||(strip.scrollLeft<40&&day===ds[0]);
+  if(!staffSessions&&!regStore().loadError&&((ds.length<4&&!!regStore().ahead)||(strip.scrollLeft>0&&strip.scrollWidth>strip.clientWidth&&strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-60)))regLoadMore();
  };
  strip.addEventListener('scroll',sync,{passive:true});
  requestAnimationFrame(()=>{
@@ -371,7 +377,7 @@ function regNoteBox(session,saving,noteKey){
  return div('r31-note-row',input,upd);
 }
 function trainingFamilyAdd(d=data){
- return familyQuickCan('training',null,d)?el('button',{type:'button',class:'full primary training-inline-add',text:'＋ 新增場次',click:()=>familyQuickOpen('training')}):null;
+ return familyQuickCan('training',null,d)?pageAdd('新增場次',()=>familyQuickOpen('training'),'training-inline-add'):null;
 }
 function reg(){
  regStore();regEnsureAhead();
@@ -386,13 +392,13 @@ function reg(){
  const familyMember=!!child&&(data.bound.length>1||data.family?.some(link=>link.playerId===child.id&&link.mode));
  const saving=registrationSave?.model===data&&registrationSave.state==='saving';
  const root=div(session?'registration-screen r31':'registration-screen registration-empty r31');
- const inlineAdd=trainingFamilyAdd();if(inlineAdd)root.append(inlineAdd);
+ const inlineAdd=trainingFamilyAdd();
  const deadline=registrationDeadline();
- const todayBtn=el('button',{type:'button',class:'r38-today nav-left',hidden:true,'aria-label':'回到今天'},'回今天');
+ const todayBtn=el('button',{type:'button',class:'r38-today nav-left',hidden:true,'aria-label':'回到最早一個近期場次'},'回近期訓練');
  const head=div('registration-schedule-heading',
   el('span',{class:'r38-head-left'},el('h2',{text:'近期訓練'}),todayBtn),
   el('span',{class:'r31-head-right'},deadline?el('span',{class:'deadline-note'+(deadline==='已截止'?' is-closed':'')},deadline):null,
-   btn(regCal.open?'✕ 關閉月曆':'多選',()=>{regCal.open=!regCal.open;if(regCal.open){regCal.month=(day||todayTaipei()).slice(0,7);regCal.sel=day&&regSessionsForDay(day).length?[day]:[];regCal.msg=null;regNoteReset()}else regCalFlushNow();render()},'r31-cal-toggle'+(regCal.open?' is-on':''),saving)));
+   btn(regCal.open?'✕ 關閉月曆':'多選',()=>{regCal.open=!regCal.open;if(regCal.open){regCal.month=(day||todayTaipei()).slice(0,7);regCal.sel=day&&regSessionsForDay(day).length?[day]:[];regCal.msg=null;regNoteReset()}else regCalFlushNow();render()},'r31-cal-toggle'+(regCal.open?' is-on':''),saving)),inlineAdd);
  const kidSwitch=regKidSwitch(saving);
  const withdraw=!regCal.open&&session?registrationWithdrawButton(session):null;
  const block=el('section',{class:'registration-schedule registration-block'},head,
@@ -408,7 +414,6 @@ function reg(){
   .sort((a,b)=>a.date.localeCompare(b.date)||(REG_ORDER[a.slot]??9)-(REG_ORDER[b.slot]??9));
  block.append(regCarousel(all,familyMember));
  const dayDots=regDayDots();if(dayDots)block.append(dayDots);
- if(session&&session.status!=='取消'&&(data.capabilities?.assignedAttendanceV1?(data.myCheckInSessions||[]).includes(session.id):data.coach&&hasPerm('點名管理')))block.append(btn('點名：'+session.date.slice(5)+' '+session.slot,()=>showMemberPage('coach'),'full roll-call-go'));
  if(!session||!child)return root;
  const c0=regCan(session);
  if(data.admin&&(c0.attend||c0.leave)){
@@ -492,7 +497,7 @@ function regSlideCard(s,showNames,isCur,staff=null){
  if(note)parts.push(el('div',{class:'training-note training-icon-line r36-note'},registrationMetaIcon('📢'),el('span',{text:note})));
  const kids=staff?staff.kids:showNames?data.bound:data.bound.filter(k=>k.id===player);
  if(kids.length)parts.push(div('r36-status',
-  el('span',{class:'r36-kids'},...kids.map(k=>el('span',{class:'training-attendance'+(k.id===player?' is-me':'')},showNames?el('b',{class:'training-child',text:k.name}):null,registrationAttendance(s,k))))));
+  el('span',{class:'r36-kids'},...kids.map(k=>el('span',{class:'training-attendance'+(k.id===player?' is-me':'')},showNames?el('b',{class:'training-child',text:k.name}):null,registrationAttendance(s,k,!staff))))));
  if(staff){parts.push(sessionCoachRow(s,''));return div('r36-card'+(isCur?' is-current':''),...parts);}
  const meta=regCardMeta123(s,coachTag);if(meta)parts.push(meta);
  const card=div('r36-card r124-member-card'+(isCur?' is-current':''),...parts);
@@ -538,7 +543,7 @@ function regCarousel(all,showNames,staff=null){
 // 卡片下方小點：這天第幾場
 function regDayDots(ss=regLiveForDay(day)){
  if(ss.length<2)return null;
- return el('div',{class:'r36-dots',role:'group','aria-label':'這天的場次'},...ss.map(s=>el('button',{type:'button',class:'r36-dot'+regSlotTone(s.slot)+(s.id===slot?' is-on':''),'aria-label':s.slot,'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}})));
+ return el('div',{class:'r36-dots',role:'group','aria-label':'這天的場次'},...ss.map(s=>el('button',{type:'button',class:'r36-dot'+(s.id===slot?' is-on':''),'aria-label':s.slot,'aria-pressed':String(s.id===slot),click:()=>{slot=s.id;render()}})));
 }
 // ---- 月曆：點日子加到下面的列表，每一列直接按 ✓ 出席、✗ 請假（第三十二批）----
 function regMonthDays(ym){
