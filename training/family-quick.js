@@ -121,7 +121,7 @@ function familyQuickOpen(kind,item=null){
      if(stored?.saved!==true||stored.kind!==kind||stored.id!==id)throw Error('unknown');
     }
     if(kind==='training'&&typeof saveSessionFeeMode==='function'){try{await saveSessionFeeMode(f.type,id?{sessionId:id}:{date:payload.date,slot:payload.slot},feeBefore)}catch(e){msg('本場收費沒存到：'+e.message,true)}}
-    if(coachField){try{await sessionCoachSave58({id,date:payload.date,slot:payload.slot},coachField.get(),coachBefore)}catch(e){status.textContent='場次已儲存，上課教練沒存到：'+e.message;uncertain=true;msg('上課教練沒存到',true);try{await reloadState()}catch{}return}}
+    if(coachField){try{const receipt=await sessionCoachSave58({id,date:payload.date,slot:payload.slot},coachField.get(),coachBefore);const warning=coachFeeWarning58(receipt);if(warning){uncertain=true;try{await reloadState()}catch{}status.textContent=warning;msg(warning,true);return}}catch(e){status.textContent='場次已儲存，上課教練沒存到：'+e.message;uncertain=true;msg('上課教練沒存到',true);try{await reloadState()}catch{}return}}
     status.textContent='已儲存。';uncertain=true;msg('已儲存');
     try{await reloadState()}catch{status.textContent='已儲存，請重新整理查看。'}
    }catch(e){if(e?.server){status.textContent='沒有儲存：'+e.message;msg(e.message,true)}else{uncertain=true;status.textContent='未能確認是否儲存，請重新整理確認後再操作。'}}

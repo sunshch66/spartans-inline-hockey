@@ -349,7 +349,7 @@ function staffAttendance(manage=true){
     lockControls(true);
     content.inert=true;
     try{
-     let receipt, feeNotice;
+     let receipt, feeNotice, coachFeeWarning;
      try {
       const chosen=pickedCoach();
       if(mode==='confirm')coachField?.get();
@@ -364,12 +364,13 @@ function staffAttendance(manage=true){
        }
        if(coachReceipt?.saved!==true||coachReceipt.sessionId!==session.id||coachReceipt.coach!==chosen)throw Error('上課教練更新未能確認');
        session.coach=chosen;sessionCoachPatch58(session.id,chosen);
+       const feeWarning=coachFeeWarning=coachFeeWarning58(coachReceipt);
        const supplied=coachReceipt.progress;
        const fresh=supplied?.coachConfirmationV1===true&&supplied.actualCoach===chosen&&Array.isArray(supplied.records)?supplied:await api('attendanceView',{sessionId:session.id,includeProgress:true});
        if(fresh?.coachConfirmationV1!==true||fresh.actualCoach!==chosen||!Array.isArray(fresh.records))throw Error('上課教練或名單已變更');
        const same=fresh.records.length===records.length&&new Set(fresh.records.map(p=>p.id)).size===records.length&&fresh.records.every(p=>before.has(p.id)&&before.get(p.id)===(p.actual||''));
-       if(!same){
-        if(root.isConnected&&selected.get()===session.id){showSession(session,fresh,true,marks,before);msg('已更新實際教練與名單；請核對異動球員後確認點名。');}
+       if(!same||feeWarning){
+        if(root.isConnected&&selected.get()===session.id){showSession(session,fresh,true,marks,before);if(feeWarning)content.prepend(el('p',{role:'alert',text:feeWarning}));msg(feeWarning||'已更新實際教練與名單；請核對異動球員後確認點名。',!!feeWarning);}
         return;
        }
       }
@@ -379,7 +380,7 @@ function staffAttendance(manage=true){
      } catch(error) {
       // A timeout or incomplete response can occur after the write. Do not
       // expose the same editable draft until the current roster is reloaded.
-      const note='點名結果未能確認，請重新載入名單再核對，不要重送。'+(error?.message?' '+error.message:'');
+      const note=(coachFeeWarning?coachFeeWarning+' 本次點名尚未送出；名單更新失敗，請重新載入。':'點名結果未能確認，請重新載入名單再核對，不要重送。')+(error?.message?' '+error.message:'');
       if(root.isConnected&&selected.get()===session.id){
        content.replaceChildren(el('p',{role:'alert',text:note}),btn('重新載入名單',load,'full'));
        msg(note);

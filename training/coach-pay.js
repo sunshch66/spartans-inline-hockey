@@ -143,6 +143,7 @@ async function sessionCoachDotSync58(sessionId,coach){
  if(target===snap.selectedId)return;
  await api('sessionCoachSet',{sessionId,field:snap.editable,coachId:target,expectedRevision:snap.revision});
 }
+function coachFeeWarning58(receipt){return ['needs_review','unverified'].includes(receipt?.feeNotice)?'上課教練已儲存；費用同步未能確認，請先核對帳務，再確認點名，不必重送教練。':''}
 async function sessionCoachSave58(target,coach,before){
  if(coach===(before||''))return null;
  const date=String(target.date||'').replaceAll('-','/');
@@ -172,7 +173,7 @@ function sessionCoachPastPanel58(){
    area.replaceChildren(...list.map(s=>{
     const f=sessionCoachField58(s.coach);
     const save=btn('儲存',async()=>{
-     try{const v=f.get();await sessionCoachSave58({id:s.id},v,s.coach);s.coach=v;sessionCoachPatch58(s.id,v);toast('已儲存上課教練');try{await reloadState()}catch{}look()}
+     try{const v=f.get();const receipt=await sessionCoachSave58({id:s.id},v,s.coach);const warning=coachFeeWarning58(receipt);s.coach=v;sessionCoachPatch58(s.id,v);try{await reloadState()}catch{}await look();if(warning){area.prepend(el('p',{role:'alert',text:warning}));msg(warning,true)}else toast('已儲存上課教練')}
      catch(e){msg(e.message,true)}
     },'primary');
     const lockNote=typeof feeLockGuard==='function'?feeLockGuard(s.id,[f.node,save]):null;
