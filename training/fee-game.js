@@ -4,7 +4,7 @@
 // 指定賽事只從會員介面撤下；管理員仍可查賽果、報名和作廢紀錄。
 const ARCHIVED_MEMBER_GAME='第30屆台中曲棍球聯賽季後賽';
 const archivedMemberGameName=name=>String(name||'').replace(/\s/gu,'').replace(/臺/g,'台')===ARCHIVED_MEMBER_GAME;
-const archivedMemberGame=g=>(g?.type==='比賽'||g?.kind==='比賽')&&archivedMemberGameName(g.name);
+const archivedMemberGame=g=>g?.status==='已刪除'||archivedMemberGameName(g?.name);
 function archivedMemberGameIds(d){
  return new Set([...(d?.games||[]).filter(archivedMemberGame).map(g=>g.id),
   ...(d?.matches||[]).filter(m=>archivedMemberGameName(m.game)).map(m=>m.gameId)].filter(Boolean));
@@ -27,6 +27,7 @@ function feeDueText(list){
  const parts=[known.length?'未繳 '+feeMoney(total):'',tbd?'金額待定 '+tbd+' 筆':''].filter(Boolean);
  return {text:parts.length?parts.join('、'):hasPaid?'都繳清了':'目前沒有費用紀錄',due:known.length>0,tbd,clear:!known.length&&!tbd};
 }
+function campMemberFees(d,pid){const ids=new Set((d.games||[]).filter(g=>g.mode==='外部報名').map(g=>g.id));return (d.regs||[]).filter(r=>r.playerId===pid&&ids.has(r.gameId)&&r.status==='已核准'&&r.amount!=null&&['待確認收款','已核對','已收款'].includes(r.feeStatus)).map(r=>({id:r.id,playerId:pid,amount:r.amount,status:r.feeStatus==='已收款'?'已繳':'未繳'}))}
 function feeDueTag(list){const d=feeDueText(list);return txt(d.text,d.clear?'fee-clear':d.due?'fee-due':'fee-tbd')}
 const COURSE_TYPES=['比賽','精英班特訓','守門員特訓','外部教練課程'],MEMBER_TYPES=['正式球員','合訓球員','一般球員'];
 const courseDefaultOpen=t=>t==='比賽'?['正式球員','合訓球員']:MEMBER_TYPES.slice();
@@ -261,8 +262,8 @@ function gameAdminPanel(){
  const inGame=b52Check();
  gameSlot=formSlot('新增報名項目（課程、比賽、活動）',()=>gameKindPicker(),{headerOnly:true});
  if(inGame)return b52View();
- const games=feeData.games.filter(g=>courseFilter==='全部'||KIND_OF(g)===courseFilter);
- const pending=feeData.regs.filter(r=>r.status==='待審核').length;
+ const games=feeData.games.filter(g=>!archivedMemberGame(g)&&(courseFilter==='全部'||KIND_OF(g)===courseFilter));
+ const hidden=archivedMemberGameIds(feeData);const pending=feeData.regs.filter(r=>!hidden.has(r.gameId)&&r.status==='待審核').length;
  const tabs=div('pick-filters',...['全部','課程','比賽','活動'].map(t=>el('button',{type:'button',class:courseFilter===t?'selected':'',text:t,click:()=>{courseFilter=t;render()}})));
  return div('',gameSlot.node,sec('報名項目（'+games.length+'）',pending?el('p',{class:'hint',text:'有 '+pending+' 筆報名待審核，請看下方各項目。'}):null,tabs,...(games.length?games.map(g=>KIND_OF(g)==='比賽'?b52GameTile(g):gameCard(g)):[txt('還沒有資料。按上方「＋新增報名項目」，先選課程、比賽或活動。','muted')])));
 }
@@ -346,11 +347,11 @@ function externalProjectAdminCard(g){
  const rows=Array.isArray(g.projectRegistrations)?g.projectRegistrations:[],teams=campTeams(rows);
  const amounts=rows.filter(r=>r.amount!==null&&r.amount!==undefined),pending=rows.filter(r=>r.feeStatus==='待核對').length;
  const term=r=>String(r.group||'').includes('高中')?'高中公開':String(r.group||'').includes('國中')?'國中':r.group;
- const pay=r=>['待確認收款','已核對'].includes(r.feeStatus)&&Number(r.amount)>0?btn('確認收款',()=>run(async()=>{if(!await askConfirm('已實際收到「'+r.player+'」'+feeMoney(r.amount)+' 的營隊費？'))return;await api('feeCampPay',{gameId:g.id,id:r.id,amount:r.amount,confirmReceived:true});await gameReloadQuiet()}),'camp-pay'):el('small',{class:'camp-state muted',text:r.amount==null&&r.feeStatus==='待核對'?'':r.feeStatus});
+ const pay=r=>r.feeStatus==='待確認報名'?btn('確認報名',()=>run(async()=>{if(!await askConfirm('確認「'+r.player+'」的本梯報名並核定費用？'))return;await api('feeCampApprove',{gameId:g.id,id:r.id});await gameReloadQuiet()}),'camp-pay'):['待確認收款','已核對'].includes(r.feeStatus)&&Number(r.amount)>0?btn('確認收款',()=>run(async()=>{if(!await askConfirm('已實際收到「'+r.player+'」'+feeMoney(r.amount)+' 的營隊費？'))return;await api('feeCampPay',{gameId:g.id,id:r.id,amount:r.amount,confirmReceived:true});await gameReloadQuiet()}),'camp-pay'):el('small',{class:'camp-state muted',text:r.amount==null&&r.feeStatus==='待核對'?'':r.feeStatus});
  return div('card game-card camp-project-card',div('fee-player-head',el('h3',{},txt(g.type||'課程','course-type'),g.name),feeStatusPill(g.status)),scheduleLines(g),g.note?el('p',{class:'game-note',text:g.note}):null,el('p',{class:'muted',text:'外部報名・專案費用'}),
   btn('同步報名名單',()=>run(async()=>{const result=await api('feeCampSync',{gameId:g.id});msg('已新增 '+result.added+' 筆，共 '+result.total+' 筆');await gameReloadQuiet()}),'primary full'),
   div('camp-project-line camp-project-summary',el('span',{text:teams.reduce((n,t)=>n+t.people.length,0)+' 人／'+rows.length+' 筆'+(pending?'（'+pending+' 筆待核對）':'')}),el('b',{text:'已核計 '+feeMoney(amounts.reduce((n,r)=>n+Number(r.amount),0))})),
-  ...teams.map(t=>div('camp-team',el('h4',{text:t.name+'（'+t.people.length+' 人）'}),...t.people.map(p=>div('camp-person',...p.rows.map((r,i)=>div('camp-person-reg',div('camp-person-line',el('strong',{class:'camp-name',text:i?'':r.player}),el('span',{class:'camp-term',text:term(r)}),el('b',{class:'camp-amount',text:r.amount==null?'待核對':feeMoney(r.amount)}),pay(r)),r.holdReason||r.paidBy?el('small',{class:'muted',text:[r.holdReason,r.paidBy?'收款人 '+r.paidBy:''].filter(Boolean).join('｜')}):null)))))));
+  ...teams.map(t=>div('camp-team',el('h4',{text:t.name+'（'+t.people.length+' 人）'}),...t.people.map(p=>div('camp-person',...p.rows.map((r,i)=>div('camp-person-reg',div('camp-person-line',el('strong',{class:'camp-name'},el('span',{class:'camp-jersey',text:i||!r.number?'':'#'+r.number}),el('span',{text:i?'':r.player+(r.role==='守門員'?'（守門員）':'')})),el('span',{class:'camp-term',text:term(r)}),el('b',{class:'camp-amount',text:r.feeStatus==='待確認報名'?'待確認':r.amount==null?'待核對':feeMoney(r.amount)}),pay(r)),r.holdReason||r.paidBy?el('small',{class:'muted',text:[r.holdReason,r.paidBy?'收款人 '+r.paidBy:''].filter(Boolean).join('｜')}):null)))))));
 }
 function gameCard(g){
  if(g.mode==='外部報名')return externalProjectAdminCard(g);
@@ -479,17 +480,19 @@ function feeExternalTrainingCounts(d){
 }
 function feeMineBody(d){
  const coachCounts=feeExternalTrainingCounts(d);
- const out=[div('fee-mine-heading',el('h2',{text:'我的費用'}),!d.charges.length&&!coachCounts.size&&todayTaipei()<'2027/01/01'?el('span',{class:'fee-start-date',text:'2027/1/1 起開始記帳'}):null)];
+ const courses=new Map((d.games||[]).filter(g=>g.mode==='外部報名').map(g=>[g.id,g.name]));
+ const courseRows=(d.regs||[]).filter(r=>courses.has(r.gameId)&&r.status==='已核准'&&r.amount!=null&&['待確認收款','已核對','已收款'].includes(r.feeStatus));
+ const out=[div('fee-mine-heading',el('h2',{text:'我的費用'}),!d.charges.length&&!coachCounts.size&&todayTaipei()<'2027/01/01'?el('span',{class:'fee-start-date',text:courseRows.length?'訓練費 2027/1/1 起記帳':'2027/1/1 起開始記帳'}):null)];
  if(d.receiptV1)out.push(receiptAckPrompt(),receiptMemberArea());
- if(!d.charges.length&&!coachCounts.size){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
+ if(!d.charges.length&&!coachCounts.size&&!courseRows.length){out.push(emptyState('🧾','目前沒有費用紀錄'));return out}
  d.players.forEach(p=>{
-  const list=d.charges.filter(c=>c.playerId===p.id);const count=coachCounts.get(p.id);if(!list.length&&count===undefined)return;
+  const list=d.charges.filter(c=>c.playerId===p.id);const count=coachCounts.get(p.id),cr=courseRows.filter(r=>r.playerId===p.id);if(!list.length&&count===undefined&&!cr.length)return;
   const coachNotice=count===undefined?null:el('p',{class:'hint',text:'訓練費由野馬教練結算。'+(count?'待結算 '+count+' 次。':'目前沒有待結算堂次。')});
   const unpaid=list.filter(c=>c.status==='未繳'),paid=list.filter(c=>c.status==='已繳');
   const line=c=>div('fee-line',div('fee-item',el('span',{},c.category==='比賽費'?el('span',{class:'course-type',text:'比賽'}):null,c.item),feeServicePeriod(c.period).line?el('small',{class:'muted',text:'費用歸屬：'+feeServiceLabel(c.period)}):null,c.status==='已繳'?el('small',{class:'muted',text:'收款日：'+feeReceiptDateLabel(c.paidAt)}):feeTbd(c)?el('small',{class:'muted',text:'金額還沒定，定了再繳'}):c.note&&c.note!==feeMoney(c.amount)?el('small',{class:'muted',text:c.note}):null),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(c.amount)}),feeChargePill(c)));
   const groups=items=>feeServiceGroups(items).map(g=>div('fee-period-group',el('h4',{text:g.group}),...g.rows.map(line)));
-  out.push(div('card fee-player',div('fee-player-head',el('strong',{text:p.name}),list.length?feeDueTag(list):null),coachNotice,
-   ...groups(unpaid),paid.length?fold('已繳紀錄（'+paid.length+' 筆）',...groups(paid)):null));
+  out.push(div('card fee-player',div('fee-player-head',el('strong',{text:p.name}),list.length||cr.length?feeDueTag(list.concat(campMemberFees(d,p.id))):null),coachNotice,
+   ...groups(unpaid),cr.length?div('fee-period-group',el('h4',{text:'課程費用'}),...cr.map(r=>div('fee-line',div('fee-item',el('span',{text:courses.get(r.gameId)+'｜'+r.group})),div('fee-amount',el('b',{class:'fee-money',text:feeMoney(r.amount)}),el('span',{class:'muted',text:r.feeStatus==='已收款'?'已收款':'未繳'}))))):null,paid.length?fold('已繳紀錄（'+paid.length+' 筆）',...groups(paid)):null));
  });
  const late=d.charges.filter(c=>c.status==='未繳'&&!feeTbd(c)&&c.created&&Date.now()-Date.parse(String(c.created).slice(0,19).replaceAll('/','-').replace(' ','T')+'+08:00')>30*86400000).length;
  if(late)out.splice(1,0,el('p',{class:'warn',text:'有 '+late+' 筆超過 30 天還沒繳'}));
@@ -523,7 +526,7 @@ function gameMineBody(d){
   const ps=mine.filter(p=>open.includes(catName(p.category))).map(p=>({id:p.id,name:(p.number?'#'+p.number+' ':'')+p.name,category:p.category}));
   const regs=d.regs.filter(r=>r.gameId===g.id);
   const meta=[g.schedule?.length?'':g.date,g.schedule?.length?'':g.location,g.deadline?'報名截止 '+g.deadline:'',g.cap!==null&&g.cap!==undefined?'名額 '+g.cap+'（剩 '+Math.max(0,g.cap-g.taken)+'）':''].filter(Boolean).join('｜');
-  const regMine=regs.filter(r=>r.status!=='已取消').map(r=>div('game-reg',div('fee-item',el('span',{text:r.player+'｜'+(isAct?(r.status==='不參加'?'不參加':'參加 '+(r.count||1)+' 人'):r.group)}),external?el('small',{class:'muted',text:r.amount==null?'營隊費待核對':'營隊費 '+feeMoney(r.amount)+'｜'+(r.feeStatus||'待確認收款')}):!isAct&&g.mode==='管理員指定'?el('small',{class:'muted',text:'比賽費 '+feeMoney(g.groups.find(x=>x.id===r.groupId)?.fee)}):null),isAct?null:feeStatusPill(external?'已報名':r.status),
+  const regMine=regs.filter(r=>r.status!=='已取消').map(r=>div('game-reg',div('fee-item',el('span',{text:r.player+'｜'+(isAct?(r.status==='不參加'?'不參加':'參加 '+(r.count||1)+' 人'):r.group)}),external?el('small',{class:'muted',text:r.amount==null?(r.status==='待審核'?'等待管理員確認報名':'營隊費待核對'):'營隊費 '+feeMoney(r.amount)+'｜'+(r.feeStatus||'待確認收款')}):!isAct&&g.mode==='管理員指定'?el('small',{class:'muted',text:'比賽費 '+feeMoney(g.groups.find(x=>x.id===r.groupId)?.fee)}):null),isAct?null:feeStatusPill(external?(r.status==='待審核'?'待確認報名':'已報名'):r.status),
    (!external&&(r.status==='待審核'&&g.mode!=='管理員指定'||(isAct&&g.open)))?div('fee-actions',btn('取消報名',()=>run(async()=>{if(!await askConfirm('取消「'+r.player+'」的報名？'))return;await api('gameCancel',{id:r.id});msg('已取消報名');await reload()}))):null));
   const can=g.open&&ps.length;
   const state=g.open?(g.cap!==null&&g.cap!==undefined&&g.taken>=g.cap?'已額滿':'報名中'):g.status==='報名中'?'截止報名':g.status;
@@ -969,7 +972,7 @@ function b52Go(game='',team='',sub=''){b52GameId=game;b52TeamId=team;b52Sub=sub;
 // 現在停在哪一層；比賽或隊伍不見了（例如刪掉）就回比賽列表
 function b52Check(){
  if(!b52GameId)return false;
- const g=feeData.games.find(x=>x.id===b52GameId);
+ const g=feeData.games.find(x=>x.id===b52GameId&&!archivedMemberGame(x));
  if(!g||KIND_OF(g)!=='比賽'){b52Reset();return false}
  if(b52TeamId&&!g.groups.some(x=>x.id===b52TeamId&&x.active))b52TeamId='';
  return true;
@@ -1007,7 +1010,7 @@ function b52GameTile(g){
  return div('b52-tile',b52Row(g.name,[[b52Days(g),g.schedule?.[0]?.place||g.location].filter(Boolean).join('　'),(g.teams?teams.length+' 隊':teams.length+' 組')+'、已排 '+people+' 人'],()=>b52Go(g.id),b52Todo(g),feeStatusPill(g.status)));
 }
 function b52View(){
- const g=feeData.games.find(x=>x.id===b52GameId);
+ const g=feeData.games.find(x=>x.id===b52GameId&&!archivedMemberGame(x));
  if(b52TeamId)return b52TeamPage(g,g.groups.find(x=>x.id===b52TeamId));
  const back=b52Back(g.name,()=>b52Go(g.id));
  if(b52Sub==='cup')return div('',back,sec('大會賽程：'+g.name,cupAdminBox(g)));

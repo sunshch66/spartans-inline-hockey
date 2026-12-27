@@ -412,11 +412,11 @@ function reg(){
  const root=div(session?'registration-screen r31':'registration-screen registration-empty r31');
  const inlineAdd=trainingFamilyAdd();
  const deadline=registrationDeadline();
- const todayBtn=el('button',{type:'button',class:'r38-today nav-left',hidden:true,'aria-label':'回到最早一個近期場次'},'回近期訓練');
+ const todayBtn=el('button',{type:'button',class:'r38-today nav-left',hidden:true,'aria-label':'回到最早一個近期場次'},'回近期');
  const head=div('registration-schedule-heading',
   el('span',{class:'r38-head-left'},el('h2',{text:'近期訓練'}),todayBtn),
   el('span',{class:'r31-head-right'},deadline?el('span',{class:'deadline-note'+(deadline==='已截止'?' is-closed':'')},deadline):null,
-   btn(regCal.open?'✕ 關閉月曆':'多選',()=>{regCal.open=!regCal.open;if(regCal.open){regCal.month=(day||todayTaipei()).slice(0,7);regCal.sel=day&&regSessionsForDay(day).length?[day]:[];regCal.msg=null;regNoteReset()}else regCalFlushNow();render()},'r31-cal-toggle'+(regCal.open?' is-on':''),saving),inlineAdd));
+   btn(regCal.open?'關閉月曆':'多選',()=>{regCal.open=!regCal.open;if(regCal.open){regCal.month=(day||todayTaipei()).slice(0,7);regCal.sel=day&&regSessionsForDay(day).length?[day]:[];regCal.msg=null;regNoteReset()}else regCalFlushNow();render()},'r31-cal-toggle'+(regCal.open?' is-on':''),saving),inlineAdd));
  const kidSwitch=regKidSwitch(saving);
  const withdraw=!regCal.open&&session?registrationWithdrawButton(session):null;
  const block=el('section',{class:'registration-schedule registration-block'},head,

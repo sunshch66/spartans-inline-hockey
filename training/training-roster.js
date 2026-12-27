@@ -96,7 +96,7 @@ function roster(){
    s.status==='取消'?el('small',{class:'slot-count',text:'停練'}):
    c?el('small',{class:'slot-count',text:'出席 '+((c.attend||0)+(c.trial||0))+' 人'}):null)})):null;
  slotRow?.classList.add('roster-slots');
- const today=browse?el('button',{type:'button',class:'r38-today',hidden:true,'aria-label':'回到最早一個近期場次'},'回近期訓練'):null;
+ const today=browse?el('button',{type:'button',class:'r38-today',hidden:true,'aria-label':'回到最早一個近期場次'},'回近期'):null;
  const root=sec(title,browse?regDateStrip(false,today,true):dateButtons(!staff),slotRow);
  if(browse){
   root.classList.add('roster-browse','r31');

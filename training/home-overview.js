@@ -121,7 +121,7 @@ function homeImportantCard(announcements,openAnnouncement){
 function homeUpcomingEvents(sessions,courses){
  const t=new Date(Date.now()+8*3600000).toISOString().slice(0,10).replaceAll('-','/');
  const a=[];
- const b=(courses||[]).filter(c=>c.type==='比賽'&&(!c.date||c.date>=t)).map(c=>({title:c.name,date:c.date,when:c.signup?'報名中':'',location:c.location}));
+ const b=(courses||[]).filter(c=>c.type==='比賽'&&!archivedMemberGame(c)&&(!c.date||c.date>=t)).map(c=>({title:c.name,date:c.date,when:c.signup?'報名中':'',location:c.location}));
  return [...a,...b].sort((x,y)=>String(x.date).localeCompare(String(y.date)));
 }
 function homeEventsCard(events,go) {

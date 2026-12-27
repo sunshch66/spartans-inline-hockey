@@ -70,8 +70,8 @@ function weekBody(d){
   });
  }
  out.push(el('h3',{text:d.general?'接下來的課程和比賽':'接下來的比賽'}));
- if(!d.matches.length)out.push(el('p',{class:'muted',text:'目前沒有已公布的'+(d.general?'課程或比賽':'比賽')+'。'}));
- d.matches.forEach(m=>{
+ const matches=d.matches.filter(m=>!archivedMemberGame(m));if(!matches.length)out.push(el('p',{class:'muted',text:'目前沒有已公布的'+(d.general?'課程或比賽':'比賽')+'。'}));
+ matches.forEach(m=>{
   const due=m.open?'報名截止 '+(m.deadline?boardDate(m.deadline):'未定'):m.deadline?'已截止報名':'';
   out.push(div('home-line',div('',el('strong',{},txt(m.type&&m.type!=='比賽'?'課程':'比賽','course-type'),' '+m.name),el('p',{text:[boardDate(m.date),m.location].filter(Boolean).join('　')}),due?el('p',{class:m.open?'':'muted',text:due}):null)));
  });
@@ -83,8 +83,8 @@ function gamesBoardPage(){return boardLoad('比賽報名','matchBoard',gamesBoar
 function gamesBoardBody(d){
  const out=[el('p',{class:'muted',text:'各場比賽的報名名單。球員報名在「報名專區」，由家長送出、管理員審核。'})];
  if(d.canRegister)out.push(btn('幫我的球員報名',()=>showMemberPage('courses'),'full'));
- if(!d.games.length)out.push(emptyState('🏆','目前沒有接下來的比賽'));
- d.games.forEach(g=>{
+ const games=d.games.filter(g=>!archivedMemberGame(g));if(!games.length)out.push(emptyState('🏆','目前沒有接下來的比賽'));
+ games.forEach(g=>{
   const meta=[g.date,g.location,g.deadline?'報名截止 '+g.deadline:''].filter(Boolean).join('｜');
   out.push(div('card game-card',
    div('fee-player-head',el('h3',{text:g.name}),feeStatusPill(g.open?'報名中':g.status==='報名中'?'截止報名':g.status)),

@@ -256,3 +256,11 @@ body:not(.home-page) main section:has(>.service-rows:last-child),body:not(.home-
 
 /* 144: reversible announcement unpublish, separated from primary save. */
 body main button.announcement-manual-hide{min-height:46px;background:#542624!important;border:1px solid #ff8884!important;color:#fff!important;font-size:16px;font-weight:700}
+
+/* 147：22px視覺框貼齊18px標題字；按鈕實際44px，不縮小觸控。 */
+body.registration-page main .registration-screen.r31 button:is(.r38-today,.r31-cal-toggle),body main .roster-browse.r31 button:is(.r38-today,.r31-cal-toggle){position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px!important;height:44px!important;padding:0 6px!important;border:0!important;background:transparent!important;color:#f5c542!important;box-shadow:none!important;border-radius:0;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;white-space:nowrap;line-height:1!important;flex:0 0 auto;isolation:isolate}
+body.registration-page main .registration-screen.r31 button:is(.r38-today,.r31-cal-toggle)::before,body main .roster-browse.r31 button:is(.r38-today,.r31-cal-toggle)::before{content:'';position:absolute;inset-inline:0;top:50%;transform:translateY(-50%);height:22px;border:1px solid #e4ac15;border-radius:5px;box-sizing:border-box;pointer-events:none;z-index:-1}
+body main :is(.registration-screen.r31,.roster-browse.r31) button.r38-today{margin-block:-6px!important}
+body main :is(.registration-screen.r31,.roster-browse.r31) button.r38-today[hidden]{display:none!important}
+
+.camp-name{display:flex;align-items:center;gap:3px;min-width:0}.camp-jersey{flex:0 0 25px;text-align:right;font-size:11px}
