@@ -717,3 +717,8 @@ body > header.shared-team-header .team-brand h1{font-size:clamp(12px,8.4cqi,18px
 :is(details.reg-roster,details.reg-roster .r37-group)>summary{box-sizing:border-box}
 details.reg-roster>summary{padding-inline:var(--arrow-inset)}
 details.reg-roster .r37-group{padding-inline:var(--arrow-inset)}
+
+/* 外部課程報名：沿用主要操作的金色與觸控尺寸。 */
+a.button-link.external-course-link{background:#f5c542;color:#102419;border-color:#e4ac15;min-height:44px;font-size:var(--ios-action,15px);width:100%;margin:0}
+
+.camp-project-card .camp-project-line{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;width:100%;font-size:14px;min-width:0}.camp-project-line span{min-width:0;overflow-wrap:anywhere}.camp-project-line b{white-space:nowrap}.camp-project-summary{margin-top:8px}.camp-project-card .camp-project-row{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 0}.camp-project-card .camp-project-payment button{width:auto;min-height:36px;padding:4px 12px;font-size:13px}.camp-project-card .camp-project-payment{display:flex;justify-content:flex-start}
