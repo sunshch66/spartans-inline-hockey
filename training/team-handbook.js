@@ -164,12 +164,27 @@ function handbookItemText(text){
 }
 function handbookPage(){
  const chapters=parseHandbook(TEAM_HANDBOOK);
- const body=chapters.map((c,i)=>el('details',{class:'fold handbook-chapter',id:'hb-ch-'+i},el('summary',{text:c.title}),
+ const body=chapters.map((c,i)=>{const detail=el('details',{class:'fold handbook-chapter',id:'hb-ch-'+i},el('summary',{text:c.title}),
   ...c.blocks.map(b=>{
    if(b.kind==='h')return el('h3',{class:'handbook-sub',text:b.text});
    if(b.kind==='p')return el('p',{class:'handbook-p',text:b.text});
    return el(b.kind,{class:'handbook-list'},...b.items.map(it=>el('li',{},...handbookItemText(it.text),
     it.sub?el('ul',{class:'handbook-sublist'},...it.sub.map(s=>el('li',{text:s}))):null)));
-  })));
+  }));
+  detail.addEventListener('toggle',()=>{
+   if(!detail.open)return;
+   requestAnimationFrame(()=>{
+    if(!detail.isConnected||!detail.open)return;
+    const page=detail.closest('.handbook-page');if(!page)return;
+    const header=document.querySelector('header.team-header');
+    const offset=(header?.getBoundingClientRect().bottom||0)+10;
+    const target=Math.max(0,window.scrollY+detail.getBoundingClientRect().top-offset);
+    const room=Math.max(0,Math.ceil(target-(document.documentElement.scrollHeight-window.innerHeight)));
+    if(room>0)page.style.paddingBottom=(parseFloat(getComputedStyle(page).paddingBottom)||0)+room+16+'px';
+    window.scrollTo({top:target,behavior:'smooth'});
+   });
+  });
+  return detail;
+ });
  return div('handbook-page',sec('斯巴達球隊管理手冊',el('p',{class:'muted',text:'隊規與收費規定，2026 年修訂版，2027/01/01 起生效。點章節展開閱讀。'})),...body);
 }

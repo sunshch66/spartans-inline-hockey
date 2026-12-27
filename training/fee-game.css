@@ -204,3 +204,10 @@ main .grid>button{height:100%}
 .schedule-row.card>button.danger,.game-group-row.b52-team-edit>button.danger{width:auto;min-width:0}
 .b52-tile+.b52-tile{margin-top:12px}
 .b52-assign{margin:6px 0}
+
+/* External course: one visible block for every linked player, including pending registrations. */
+.camp-member-person{padding:5px 0}
+.camp-member-person-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.camp-member-person-head strong{font-weight:700}
+.camp-member-person .game-reg{border-top:0;padding:3px 0}
+.camp-player-pending{font-size:13px;font-weight:600;color:#f5c542}
