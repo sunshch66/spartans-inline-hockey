@@ -1,4 +1,4 @@
-// 繳費方式：跟點名一樣，全部球員一次展開。每人一行：訓練費的繳法和金額（場地費另有人收，App 不記）。
+// 繳費方式：跟點名一樣，全部球員一次展開。每人一行：訓練費的繳法和金額。
 // 存好的會鎖住，按「修改」才能改；改過的那行變色，最下面「全部儲存」只存有改的人。
 // 收費起算日以前：直接設繳法和金額，從起算日開始算，不會先開帳。之後照原本規則：只確認本期繳法或排定下期。
 // 野馬球員的訓練費由野馬教練結算，只顯示不能選。
@@ -37,7 +37,6 @@ function feeHistoryPlanPanel(){
  const money=v=>v==null?'':String(v);
  const fixed=(box,head,text)=>{box.append(head,el('span',{class:'muted fee-plan-fixed',text}));return {node:box,changed:()=>false,check:()=>null,job:null,value:null}};
  const makeCat=(p,category,view)=>{
-  const venue=category==='場地費';
   const box=div('fee-plan-cat');
   const head=el('span',{class:'fee-plan-cat-name',text:category});
   if(!view||view.error){box.append(head,el('span',{class:'warn',text:view?.error||'讀取失敗'}));return {node:box,changed:()=>false,check:()=>null,job:null,value:null,bad:true}}
@@ -47,7 +46,7 @@ function feeHistoryPlanPanel(){
   const pre=!!preset?.enabled;
   const first=!pre&&view.firstConfirmable===true;
   const can=pre?true:first?!!feeHistoryTargetDate(view.firstEffective):view.canSchedule===true&&!!feeHistoryTargetDate(view.nextEffective);
-  const plans=venue?['次繳','季繳','不收']:['次繳','月繳','大學生月繳','不收'];
+  const plans=['次繳','月繳','大學生月繳','不收'];
   const sel=el('select',{'aria-label':category+'繳法'},...plans.map(v=>el('option',{value:v,text:v})));
   const known=m=>plans.includes(m)?m:'次繳';
   const base=pre?{method:known(current?.method),amount:money(current?.amount)}
@@ -59,7 +58,7 @@ function feeHistoryPlanPanel(){
   let lockedNow=false;
   const sync=()=>{sel.disabled=!can||lockedNow;amt.disabled=!can||lockedNow||sel.value==='不收';if(sel.value==='不收')amt.value='';const std=feeHistoryExpected(category,sel.value,'',rates);amt.placeholder=std==null?'金額':String(std)};
   if(!can)note.textContent='目前不可變更';
-  else if(pre)note.textContent=(current&&['次繳','季繳','月繳','大學生月繳','不收'].includes(current.method)&&current.effective?current.effective:preset.effective)+' 起';
+  else if(pre)note.textContent=(current&&['次繳','月繳','大學生月繳','不收'].includes(current.method)&&current.effective?current.effective:preset.effective)+' 起';
   else if(first)note.textContent='本期預設，尚未確認（'+view.firstEffective+' 起）';
   else if(pending)note.textContent=pending.effective+' 起改 '+pending.method+(feeHistoryAmount(pending.effectiveAmount)==null?'':'・'+feeMoney(pending.effectiveAmount));
   else note.textContent='目前 '+current.method+(feeHistoryAmount(current.effectiveAmount)==null?'':'・'+feeMoney(current.effectiveAmount))+'，改了從 '+view.nextEffective+' 起';
@@ -119,7 +118,7 @@ function feeHistoryPlanPanel(){
   const fails=[];let done=0;
   if(preset?.enabled){
    // 起算日以前：一次存，寫進繳費方式
-   const items=changedRows.map(r=>{const [t]=r.cats.map(c=>c.value?c.value():null);return {playerId:r.id,venue:'',venueAmount:null,train:t?.method||'',trainAmount:t?.amount??null}});
+   const items=changedRows.map(r=>{const [t]=r.cats.map(c=>c.value?c.value():null);return {playerId:r.id,train:t?.method||'',trainAmount:t?.amount??null}});
    say('儲存中…');
    const out=await api('feePlanPreset',{items});
    feePlanDirty=false;locked=true;

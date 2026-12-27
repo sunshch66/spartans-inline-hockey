@@ -215,7 +215,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .cp-home{display:grid;gap:6px;margin:0 0 12px}
 .reg-remind-card{display:grid;gap:6px;border-color:#06c755}
 .line-share-btn{background:#06c755;color:#fff;border-color:#06c755;font-weight:800}
-</style><link rel="stylesheet" href="home-overview.css?v=125"><link rel="stylesheet" href="fee-game.css?v=97"><link rel="stylesheet" href="reg31.css?v=124"><style>
+</style><link rel="stylesheet" href="home-overview.css?v=125"><link rel="stylesheet" href="fee-game.css?v=137"><link rel="stylesheet" href="reg31.css?v=124"><style>
 .add-body>.admin-form-tools{display:flex;justify-content:flex-end;margin-block:0 4px}
 .form-collapse-tools{display:flex;justify-content:flex-end;margin-block:0 4px}.form-collapse-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
 .add-body>.admin-form-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
@@ -227,7 +227,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style><link rel="stylesheet" href="ios-typography.css?v=134"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=115"></script><script src="family-quick.js?v=136"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=133"></script><script src="training-roster.js?v=136"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=133"></script><script src="fee-plan-all.js?v=111"></script><script src="coach-pay.js?v=136"></script><script defer src="fee-receipt.js?v=133"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=103"></script><script src="role-perm.js?v=133"></script><script>
+</style><link rel="stylesheet" href="ios-typography.css?v=134"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=115"></script><script src="family-quick.js?v=136"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=133"></script><script src="training-roster.js?v=136"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=137"></script><script src="fee-plan-all.js?v=137"></script><script src="coach-pay.js?v=136"></script><script defer src="fee-receipt.js?v=137"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=103"></script><script src="role-perm.js?v=133"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -459,7 +459,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='136';
+const TEST_BUILD='137';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -1591,8 +1591,9 @@ function choiceRemember(name,v){if(!v)return;try{const m=choiceMemory(name);m[v]
 function reminderChoices(sessions){return topChoices([DEFAULT_REMINDER,NO_REMINDER],sessions.map(s=>trainingContent(s).note.trim()).map(n=>n||NO_REMINDER).filter(n=>!n.includes('\n')&&n.length<=40),99)}
 // 本場收費：跟著類型即時顯示。App 只記訓練費（2026-12-25 起）。
 // 球隊訓練、練習賽收訓練費，也記教練鐘點費；自主練習不收；自訂類型由管理員選：收訓練費（預設）／不收費（也不記教練鐘點費）
-const FEE_MODES=['場地費＋訓練費','只收場地費','不收費'];
-const FEE_MODE_LABEL={'場地費＋訓練費':'收訓練費','只收場地費':'不收費（舊設定，會記鐘點費）','不收費':'不收費'};
+const FEE_MODES=['收訓練費','免訓練費','不收費'];
+function normalizeFeeMode(value){return value}
+const FEE_MODE_LABEL={'收訓練費':'收訓練費','免訓練費':'免訓練費（會記鐘點費）','不收費':'不收費'};
 const FIXED_FEE_TYPES=['球隊訓練','自主練習','練習賽'];
 function sessionFeeText(t,mode){
  t=String(t||'').trim();if(!t)return '';
@@ -1600,7 +1601,7 @@ function sessionFeeText(t,mode){
  if(t==='自主練習')return '本場收費（次繳）：不收費';
  if(t==='球隊訓練')return '本場收費（次繳）：訓練費';
  if(mode==='不收費')return '本場收費（次繳）：不收費，也不記教練鐘點費';
- if(mode==='只收場地費')return '本場收費（次繳）：不收費';
+ if(normalizeFeeMode(mode)==='免訓練費')return '本場收費（次繳）：不收費';
  return '本場收費（次繳）：訓練費';
 }
 // 跟費用有關、管理員確認過就鎖：點名已確認的場次，類型、本場收費、上課教練要先按「解鎖修改」再問一次
@@ -1633,8 +1634,8 @@ function settingsLockBar(target,text){
 function withFeeLine(c,mode0){
  const sel=c.node.querySelector('select'),inp=c.node.querySelector('input');
  const p=el('p',{class:'muted session-fee-line'});
- const modeSel=el('select',{'aria-label':'本場收費'},...FEE_MODES.filter(x=>x!=='只收場地費'||mode0==='只收場地費').map(x=>el('option',{value:x,text:FEE_MODE_LABEL[x]||x})));
- modeSel.value=FEE_MODES.includes(mode0)?mode0:FEE_MODES[0];
+ const modeSel=el('select',{'aria-label':'本場收費'},...FEE_MODES.filter(x=>x!=='免訓練費'||normalizeFeeMode(mode0)==='免訓練費').map(x=>el('option',{value:x,text:FEE_MODE_LABEL[x]||x})));
+ modeSel.value=FEE_MODES.includes(normalizeFeeMode(mode0))?normalizeFeeMode(mode0):FEE_MODES[0];
  const modeWrap=el('label',{class:'session-fee-mode'},'本場收費',modeSel);
  const typeNow=()=>(sel.value==='__other'?(inp?inp.value:''):sel.value).trim();
  const custom=()=>{const t=typeNow();return !!t&&!FIXED_FEE_TYPES.includes(t)};
@@ -1649,7 +1650,7 @@ function autoGrow(t){t.classList.add('auto-grow');t.rows=1;const fit=()=>{if(!t.
 // 存好場次後，自訂類型把「本場收費」記上（沒改就不寫）
 async function saveSessionFeeMode(c,where,before){
  const mode=c&&typeof c.feeMode==='function'?c.feeMode():'';
- if(!mode||(mode===FEE_MODES[0]&&!before)||mode===before)return;
+ if(!mode||(mode===FEE_MODES[0]&&!before)||mode===normalizeFeeMode(before))return;
  await api('sessionFeeSave',{...where,mode});
 }
 function choiceWithOther(name,options,value,maxlength=12,multiline=false){

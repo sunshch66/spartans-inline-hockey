@@ -11,7 +11,7 @@ function archivedMemberGameIds(d){
 }
 const visibleMemberMatch=(m,hidden)=>!archivedMemberGameName(m.game)&&!hidden.has(m.gameId);
 let feeData=null,feeLoading=null,feeTab='收費總覽',feeFilter='未繳',feePlayer='',feeRemindPreview=null,feeMemberData=null;
-const FEE_VENUE=['次繳','季繳','不收'],FEE_TRAIN=['次繳','月繳','大學生月繳','不收'];
+const FEE_TRAIN=['次繳','月繳','大學生月繳','不收'];
 const feeMoney=n=>n===null||n===undefined||n===''?'金額待定':'$'+Number(n).toLocaleString('en-US');
 const feeMoneyTag=n=>el('span',{class:'fee-money',text:feeMoney(n)});
 const feeSum=list=>list.reduce((s,c)=>s+(Number(c.amount)||0),0);
@@ -169,7 +169,7 @@ function playerPicker(list,{filters=null,label='球員'}={}){
 }
 function feePlanStandardPlaceholder(rates,category,method){
  if(method==='不收')return '不收費';
- const unit=({'次繳':'次','月繳':'月','季繳':'季','大學生月繳':'月'})[method];
+ const unit=({'次繳':'次','月繳':'月','大學生月繳':'月'})[method];
  const key=category+method;
  if(!unit||!Object.prototype.hasOwnProperty.call(rates||{},key))return '標準金額未設定';
  const raw=rates[key];
@@ -185,7 +185,7 @@ function feePlansPage(){
  const label=(cat,method,custom)=>cat+'：'+method+'｜'+(custom==null||custom===''?feePlanStandardPlaceholder(feeData?.rates,cat,method):feeMoney(custom));
  return sec('每位球員的繳費方式',txt('新期別繳法尚未啟用，目前僅供核對既有紀錄，避免直接開帳。','warn'),
   ...feeSortedPlayers().map(p=>{
-   const q=plans.get(p.id)||{venue:'次繳',train:'次繳'};
+   const q=plans.get(p.id)||{train:'次繳'};
    return div('fee-plan-row',el('strong',{text:feePlayerName(p.id)}),txt(rosterDisplayCategory(p)+(q.since?'｜'+q.since+' 起':''),'muted'),txt(label('訓練費',q.train,q.trainAmount)));
   }));
 }
@@ -197,7 +197,7 @@ function feeRatesPage(){
  const info=el('textarea',{'aria-label':'繳費方式說明',placeholder:'例如：現金交給管理員，或轉帳到 XX 銀行 XXX-XXX（請備註球員姓名）'});info.value=r['繳費說明']||'';
  const header=el('summary',{style:'display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;list-style:none'},el('h2',{style:'margin:0',text:'收費標準'}));
  const panel=el('details',{open:'',class:'fee-rates-fold'},header,el('p',{class:'module-help',text:'大學生在「繳費方式」把訓練費選「大學生月繳」。改金額只影響之後新記的費用，已經記好的不會變；要改某一筆請到「收費總覽」點那筆修改。'}),...Object.values(f).map(x=>x.node),el('label',{},'繳費方式說明（家長的「我的費用」會顯示）',info),
-  btn('確認儲存',()=>run(async()=>{const rates=Object.fromEntries(Object.entries(f).map(([k,v])=>[k,v.get()]));rates['繳費說明']=info.value;rates['場地費季繳']=r['場地費季繳']??'';rates['場地費次繳']=r['場地費次繳']??'';await api('feeRates',{rates});msg('已儲存收費標準');await reloadAfterFeeWrite()}),'primary full'));
+  btn('確認儲存',()=>run(async()=>{const rates=Object.fromEntries(Object.entries(f).map(([k,v])=>[k,v.get()]));rates['繳費說明']=info.value;await api('feeRates',{rates});msg('已儲存收費標準');await reloadAfterFeeWrite()}),'primary full'));
  // 存過收費標準就鎖住，按「修改」才能改
  if(typeof settingsLockBar==='function'&&String(r['收費起算日']||'').trim()){const bar=settingsLockBar(panel,'收費標準已存好，要改請按「修改」。');panel.insertBefore(bar,panel.children[2]||null);bar.lockNow()}
  return el('section',{},panel);
@@ -732,6 +732,7 @@ function feeHistoryAmount(value){
  const n=Number(value);return Number.isSafeInteger(n)&&n>=0?n:null;
 }
 function feeHistoryExpected(category,method,raw,rates){
+ if(category!=='訓練費'||!FEE_TRAIN.includes(method))return null;
  if(method==='不收')return raw==null||raw===''||feeHistoryAmount(raw)===0?0:null;
  return feeHistoryAmount(raw==null||raw===''?rates?.[category+method]:raw);
 }
@@ -783,12 +784,11 @@ function feeHistoryPlanPanel(){
     const {current,pending,revision}=result[category];
     const quotedRates=result[category].rateOptions||feeData?.rates;
     if(result[category].excluded)return div('card',el('h3',{text:category}),txt(result[category].excludedReason==='waived'?'免收訓練費。':'由野馬教練結算，不列個人訓練費。','muted'));
-    const venue=category==='場地費';
     const card=div('card',el('h3',{text:category}),
      el('p',{text:(result[category].firstConfirmable?'本期預設（尚待確認）｜':'目前方案｜')+current.method+'・'+money(current)}),
      el('p',{class:pending?'hint':'muted',text:pending?'待生效｜'+pending.effective+' 起 '+pending.method+'・'+money(pending):'目前沒有待生效變更'}));
     if(result[category].firstConfirmable===true){
-     const choices=venue?['次繳','季繳','不收']:['次繳','月繳','大學生月繳','不收'];
+     const choices=['次繳','月繳','大學生月繳','不收'];
      const firstTarget=feeHistoryTargetDate(result[category].firstEffective);
      if(!firstTarget){card.append(txt('尚未取得後端生效日期，暫不可確認。請重新載入。','warn'));return card;}
      const scopeKey=JSON.stringify([roleScope,id,category,firstTarget]);
@@ -825,7 +825,7 @@ function feeHistoryPlanPanel(){
     if(result[category].canSchedule!==true){card.append(txt('目前尚不可變更繳法，請確認收費起算日。','muted'));return card;}
     const nextTarget=feeHistoryTargetDate(result[category].nextEffective);
     if(!nextTarget){card.append(txt('尚未取得後端生效日期，暫不可排定。請重新載入。','warn'));return card;}
-    const plans=venue?['次繳','季繳','不收']:['次繳','月繳','大學生月繳','不收'];
+    const plans=['次繳','月繳','大學生月繳','不收'];
     const chosen=el('select',{'aria-label':category+'下期繳費方式'},...plans.map(v=>el('option',{value:v,text:v})));
     chosen.value=pending?.method||current.method;
     const amount=feeInput('自訂金額（留空使用個別標準）',pending?.amount??'','number',{min:'0',step:'1',inputmode:'numeric'});
@@ -844,7 +844,7 @@ function feeHistoryPlanPanel(){
       if(!feeHistoryAckMatches(cancel?'cancel':'next',out,row,{method:req.method,amount:expected,effective:nextTarget})){msg('排定結果還沒核對到，請重讀方案。',true);return;}
       msg(cancel?'已撤回待生效方案。':now?'已排定 '+now.effective+' 起生效。':'與目前方案相同，沒有變更。');
     });
-    card.append(el('label',{},venue?'下季方案':'下月方案',chosen),amount.node,selectedQuote,div('fee-actions',btn(pending?'更新待生效方案':'排定下期',()=>change(false),'primary'),pending?btn('撤回待生效變更',()=>change(true)):null));
+    card.append(el('label',{},'下月方案',chosen),amount.node,selectedQuote,div('fee-actions',btn(pending?'更新待生效方案':'排定下期',()=>change(false),'primary'),pending?btn('撤回待生效變更',()=>change(true)):null));
     return card;
    }));
    return result;

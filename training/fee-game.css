@@ -98,7 +98,7 @@
 /* 統計方塊同一排一樣高、上緣對齊（取消卡片之間的上邊距） */
 main .stat-row>.card,main .stat-row>.card+.card{margin:0}
 .stat-row{grid-auto-rows:1fr}
-/* 繳費方式：場地費、訓練費兩欄同寬、同高 */
+/* 繳費方式：訓練費欄位 */
 .fee-plan-grid{grid-auto-rows:auto}
 .fee-plan-grid label{margin:0}
 main .grid>button{height:100%}
