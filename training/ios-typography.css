@@ -221,7 +221,7 @@ body main .staff-attendance .checkin-compact-panel .checkin-planned{display:bloc
 body main .checkin-compact-counts:empty{display:none}
 
 /* 138: tighter training section and one right-aligned action cluster; no permission changes. */
-body main .registration-screen.r31>section.registration-block{gap:var(--ios-content-gap);padding-block:calc(var(--ios-section-y) - 2px)}
+body main .registration-screen.r31>section.registration-block{gap:var(--ios-content-gap);padding-block:calc(var(--ios-section-y) - 2px) calc(var(--ios-section-bottom) - 2px)}
 body main .registration-screen.r31 .registration-schedule-heading{justify-content:flex-start;gap:4px;flex-wrap:wrap}
 body main .registration-screen.r31 .registration-schedule-heading>.r38-head-left{margin-right:auto}
 body main .registration-screen.r31 .registration-schedule-heading>.r31-head-right{margin-left:auto;margin-block:var(--ios-heading-inset);gap:6px;flex-wrap:nowrap;flex:0 0 auto}
@@ -233,10 +233,10 @@ body main .r124-member-slide .r36-act.is-closed .r36-btn{min-height:36px;height:
 .r138-carousel-stack:has(.r36-slide .r36-card.is-current + .r36-act.is-closed)>.r36-dots{margin-block:-4px}
 
 /* Shared page rhythm: same title y-position on every main page, independent of +. */
-:root{--ios-section-y:6px;--ios-content-gap:6px;--ios-heading-height:32px;--ios-heading-inset:-6px}
+:root{--ios-section-y:6px;--ios-section-bottom:12px;--ios-content-gap:6px;--ios-heading-height:32px;--ios-heading-inset:-6px}
 /* HTML border consumes 2px, native SectionBox stroke is an overlay. Compensate so actual text origin matches. */
-body:not(.home-page) main section,body.home-page .home-overview section:not(.player-cards-section){padding-block:calc(var(--ios-section-y) - 2px);padding-inline:calc(var(--ios-section-padding) - 2px)}
-body main .staff-attendance>section{padding-block:calc(var(--ios-section-y) - 2px);padding-inline:calc(var(--ios-section-padding) - 2px)}
+body:not(.home-page) main section,body.home-page .home-overview section:not(.player-cards-section){padding-block:calc(var(--ios-section-y) - 2px) calc(var(--ios-section-bottom) - 2px);padding-inline:calc(var(--ios-section-padding) - 2px)}
+body main .staff-attendance>section{padding-block:calc(var(--ios-section-y) - 2px) calc(var(--ios-section-bottom) - 2px);padding-inline:calc(var(--ios-section-padding) - 2px)}
 body main .registration-screen.r31 .registration-schedule-heading,body main .page-add-heading{min-height:var(--ios-heading-height);align-items:center}
 body main .registration-screen.r31 .registration-schedule-heading h2,body main .page-add-heading h2{margin:0;line-height:1.3}
 body main .page-add-heading>.page-add-glyph{margin-block:var(--ios-heading-inset)!important}
