@@ -1,0 +1,23 @@
+{
+  "appearance": "system",
+  "shared": {
+    "page": {"swift":"bg","css":"page","light":"#f6f4ed","dark":"#0e1411"},
+    "text": {"swift":"ink","css":"text","light":"#193629","dark":"#f4f6f5"},
+    "surface": {"swift":"surface","css":"surface","light":"#ffffff","dark":"#1b2821"},
+    "control": {"swift":"row","css":"control","light":"#eaf1ea","dark":"#22352b"},
+    "outline": {"swift":"border","css":"outline","light":"#8ea99a","dark":"#869e8f"},
+    "divider": {"swift":"divider","css":"divider","light":"#9cb2a2","dark":"#657e70"},
+    "thinLine": {"swift":"line","css":"line","light":"#c9d6ce","dark":"#304237"},
+    "accentText": {"swift":"gold","css":"accent-text","light":"#755000","dark":"#f5c542"},
+    "badge": {"swift":"badge","css":"badge","light":"#dbe8dd","dark":"#20362a"},
+    "dangerText": {"swift":"red","css":"red-text","light":"#aa2525","dark":"#ff8884"},
+    "attendanceText": {"swift":"attText","css":"good-soft","light":"#176a39","dark":"#b9f6c8"},
+    "attendanceFill": {"swift":"attBg","css":"success-strong","light":"#e1f3e5","dark":"#1b4932"},
+    "leaveText": {"swift":"leaveText","css":"leave-text","light":"#9d2826","dark":"#ffd0cb"},
+    "leaveFill": {"swift":"leaveBg","css":"leave","light":"#fde9e7","dark":"#542624"},
+    "pendingText": {"swift":"pendingText","css":"pill-neutral-text","light":"#52665b","dark":"#e0e7e2"},
+    "pendingFill": {"swift":"pendingBg","css":"pending","light":"#e8ede9","dark":"#344038"}
+  },
+  "brand": {"header":"#193629","headerText":"#f4f6f5","primaryFill":"#f5c542","onPrimary":"#102419"},
+  "note":"Core shared colors only. Platform-specific nested surfaces and original dark accents remain explicit in each UI; new common roles must be added here and verified in both runtimes."
+}

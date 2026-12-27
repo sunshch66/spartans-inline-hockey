@@ -24,7 +24,7 @@ body > header.team-header{
 .team-header .team-crest img{width:40px;height:40px;object-fit:contain}
 body > header.team-header .team-brand{display:block;min-width:0}
 .team-header .team-brand .team-eyebrow{
- display:block;color:#f5c542;font-size:10px;font-weight:800;
+ display:block;color:var(--ui-accent-text);font-size:10px;font-weight:800;
  letter-spacing:.09em;line-height:1.2
 }
 .team-header .team-brand h1{
@@ -48,10 +48,10 @@ body > header.team-header :is(#role-preview,#show-preview,#week-overview):not([h
  padding-bottom:max(var(--space-lg),env(safe-area-inset-bottom))
 }
 :root{
- --overview-surface:#1b2821;
- --overview-border:#869e8f;
- --overview-divider:#657e70;
- --overview-muted:#c9d7ce;
+ --overview-surface:var(--ui-surface);
+ --overview-border:var(--ui-outline);
+ --overview-divider:var(--ui-divider);
+ --overview-muted:var(--ui-overview-ink);
 }
 .home-overview{
  display:grid;gap:var(--space-lg);margin-top:var(--space-lg)
@@ -66,7 +66,7 @@ body > header.team-header :is(#role-preview,#show-preview,#week-overview):not([h
 .home-overview a{display:inline-flex;align-items:center}
 .home-overview button:not(.primary),.home-overview a{
  border:2px solid var(--overview-border);border-radius:8px;
- background:#22352b;color:#f4f6f5;padding:var(--space-sm) var(--space-md)
+ background:var(--ui-control);color:var(--ui-text);padding:var(--space-sm) var(--space-md)
 }
 .home-overview :is(button,a):focus-visible{outline:3px solid #f5c542;outline-offset:3px}
 .home-lines,.home-details{display:grid}
@@ -103,7 +103,7 @@ body:not(.home-page) main :is(.muted,small,.date-legend,.training-summary,.train
 }
 body:not(.home-page) main .hint{font-size:15px;border:1px solid var(--overview-border)}
 main :is(.card,.family-card){
- border:2px solid var(--overview-divider);background:#17231d
+ border:2px solid var(--overview-divider);background:var(--ui-card)
 }
 main .card{padding:var(--space-md)}
 main .card + .card{margin-top:var(--space-sm)}
@@ -120,7 +120,7 @@ body:not(.home-page) main button,body:not(.home-page) #nav :is(button,a),#previe
 }
 body:not(.home-page) main button:not(.primary,.selected,.good,.bad,.is-current),
 body:not(.home-page) main .nav a:not(.selected),#preview-dialog .preview-bar button{
- background:#22352b
+ background:var(--ui-control)
 }
 body:not(.home-page) main :is(.primary,.selected,.is-current){border-color:#f5c542}
 body:not(.home-page) main .nav a.selected{background:#f5c542;color:#102419}
@@ -133,7 +133,7 @@ body:not(.home-page) main :is(input:not([type="checkbox"],[type="radio"]),select
 }
 body:not(.home-page) main :is(select,input[type="date"],input[type="time"]){max-width:100%}
 body:not(.home-page) main :is(input[type="checkbox"],input[type="radio"]){
- width:1.25rem;height:1.25rem;accent-color:#f5c542;vertical-align:middle
+ width:1.25rem;height:1.25rem;accent-color:var(--ui-accent-text);vertical-align:middle
 }
 body:not(.home-page) main label{font-size:16px}
 body:not(.home-page) main label + label{margin-top:var(--space-xs)}
@@ -168,14 +168,14 @@ body:not(.home-page) main .registration-slots{
 }
 .registration-slots .training-slot-wide{grid-column:1 / -1}
 body:not(.home-page) main .registration-slots .training-slot{
- display:flex;gap:var(--space-xs);padding:var(--space-md);background:#22352b
+ display:flex;gap:var(--space-xs);padding:var(--space-md);background:var(--ui-control)
 }
-body:not(.home-page) main .registration-slots .training-slot.is-current{background:#292412}
+body:not(.home-page) main .registration-slots .training-slot.is-current{background:var(--ui-saving)}
 .training-slot-title,.training-icon-line,.training-child{
  display:flex;align-items:baseline;gap:4px 7px;min-width:0
 }
 .training-slot-title,.training-child{flex-wrap:wrap}
-.training-slot-title .training-item{color:#f5c542;font-weight:750}
+.training-slot-title .training-item{color:var(--ui-accent-text);font-weight:750}
 .training-icon-line > span:first-child{flex:none}
 .training-icon-line > span:last-child{min-width:0}
 .training-note{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -218,8 +218,8 @@ body:not(.home-page) main .registration-form .player-strip button{
 .roster-player-status{display:grid;gap:4px;text-align:right}
 
 .registration-feedback{margin:0;padding:8px 10px;border:1px solid;border-radius:8px;font-weight:750;line-height:1.4}
-.registration-saved{background:#203d32;color:#c6f3de;border-color:#598774}
-.registration-failed{background:#421d1d;color:#ffc0bd;border-color:#a86460}
+.registration-saved{background:var(--ui-success);color:var(--ui-save-text);border-color:var(--ui-success-line)}
+.registration-failed{background:var(--ui-error);color:var(--ui-error-text);border-color:var(--ui-danger-line)}
 
 /* Keep attendance status and category headings close to their player rows. */
 body:not(.home-page) main .roster-status-heading{
@@ -231,13 +231,13 @@ body:not(.home-page) main .roster-category{
 
 /* 2026-12 UI batch 1: role header, status colours, icons. */
 :root{--leave-red:#c8342e}
-.team-header .team-brand h1{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;letter-spacing:.01em;color:#f5c542}
-.env-tag{font-size:11px;font-weight:700;color:#f5c542;border:1px solid #f5c542;border-radius:999px;padding:1px 7px;line-height:1.4}
+.team-header .team-brand h1{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;letter-spacing:.01em;color:var(--ui-accent-text)}
+.env-tag{font-size:11px;font-weight:700;color:var(--ui-accent-text);border:1px solid #f5c542;border-radius:999px;padding:1px 7px;line-height:1.4}
 .env-tag[hidden]{display:none}
 .line-icon{font-size:.9em;line-height:1;flex:none;width:1.15em;text-align:center}
 .training-icon-line{display:flex;align-items:baseline;gap:4px;min-width:0}
-.item-short,.training-slot-title .training-item.item-short{color:#8fc8ff;font-weight:750}
-.item-long{color:#f5c542;font-weight:750}
+.item-short,.training-slot-title .training-item.item-short{color:var(--ui-blue-text);font-weight:750}
+.item-long{color:var(--ui-accent-text);font-weight:750}
 .hint.deadline{display:inline-flex;align-items:center;gap:4px}
 .pill{display:inline-flex;align-items:center;gap:5px}
 .pill .date-dot,.roster-counts .date-dot,.roster-status-heading .date-dot,.roster-filter-grid .date-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
@@ -255,26 +255,26 @@ body:not(.home-page) main .roster-category{
 .member-service{display:grid;gap:var(--space-md,12px)}
 .member-service > section{margin:0}
 .member-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
-.member-stat{border:1.5px solid var(--overview-divider,#3d5145);border-radius:12px;padding:8px 4px}
+.member-stat{border:1.5px solid var(--overview-divider,var(--ui-subtle-line));border-radius:12px;padding:8px 4px}
 .member-stat b{display:block;font-size:24px;line-height:1.2}
 .member-stat small{display:inline-flex;align-items:center;gap:4px;font-size:13px}
 .member-stat .date-dot{display:inline-block;width:8px;height:8px;border-radius:50%}
-.member-bar{height:10px;border-radius:99px;background:#2b3a31;overflow:hidden;margin:10px 0 4px}
+.member-bar{height:10px;border-radius:99px;background:var(--ui-muted-fill);overflow:hidden;margin:10px 0 4px}
 .member-bar i{display:block;height:100%;background:#45cf81}
-.member-history + .member-history{margin-top:12px;padding-top:12px;border-top:1px solid var(--overview-divider,#3d5145)}
+.member-history + .member-history{margin-top:12px;padding-top:12px;border-top:1px solid var(--overview-divider,var(--ui-subtle-line))}
 .member-history h3{margin:0 0 6px}
-a.button-link{display:flex;align-items:center;justify-content:center;min-height:44px;border:2px solid var(--line,#304237);border-radius:12px;text-decoration:none;font-weight:700;color:inherit}
+a.button-link{display:flex;align-items:center;justify-content:center;min-height:44px;border:2px solid var(--line,var(--ui-line));border-radius:12px;text-decoration:none;font-weight:700;color:inherit}
 
 /* 2026-12 service v2 */
-.service-todo{display:flex;align-items:center;justify-content:space-between;gap:12px;border-color:#f5c542!important;background:#2a2412!important}
+.service-todo{display:flex;align-items:center;justify-content:space-between;gap:12px;border-color:#f5c542!important;background:var(--ui-gold-soft)!important}
 .service-todo-text{margin:0;font-size:16px}
-.service-todo-text b{color:#f5c542;font-size:20px}
+.service-todo-text b{color:var(--ui-accent-text);font-size:20px}
 .service-todo button{flex:none}
 .service-players{display:grid;gap:8px;margin-bottom:10px}
 .service-player{display:flex;align-items:center;gap:10px}
-.service-player-number{width:44px;height:44px;border-radius:10px;background:#20362a;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.service-player-number{width:44px;height:44px;border-radius:10px;background:var(--ui-badge);display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
 .service-player-info{flex:1;min-width:0;display:grid}
-.service-player-info small{color:var(--overview-muted,#aabbaf)}
+.service-player-info small{color:var(--overview-muted,var(--ui-muted))}
 .service-range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .service-range button{min-height:38px;font-size:14px}
 .service-news h3{display:flex;align-items:center;gap:6px;margin:0 0 2px;font-size:16px}
@@ -284,24 +284,24 @@ a.button-link{display:flex;align-items:center;justify-content:center;min-height:
 /* 2026-12 batch 3: registration & roster polish */
 .training-slot{overflow-wrap:anywhere;min-height:9.5em}
 .training-slot-footer{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px}
-.training-slot-footer .training-slot-count{color:var(--overview-muted,#aabbaf);font-size:12.5px;white-space:nowrap}
+.training-slot-footer .training-slot-count{color:var(--overview-muted,var(--ui-muted));font-size:12.5px;white-space:nowrap}
 .training-slot-footer .training-attendance{flex:0 1 auto;min-width:0}
 main .training-slot-footer .pill{font-size:12px;line-height:1.3;padding:1px 5px;gap:3px;white-space:nowrap;font-weight:700}
 main .training-slot-footer .pill .date-dot{width:7px;height:7px}
 main .training-slot-footer .training-slot-count{font-size:12px;flex:none}
 .registration-form .choice-dim{opacity:.45}
 .registration-form button.good,.registration-form button.bad{box-shadow:0 0 0 2px rgba(255,255,255,.18) inset;font-weight:800}
-.registration-feedback.registration-saved{font-weight:800;color:#7ee2a8}
+.registration-feedback.registration-saved{font-weight:800;color:var(--ui-success-text)}
 .registration-form textarea{margin-top:8px}
 .registration-form > button.full:last-child{min-height:52px;margin-top:12px}
 .roster-pills{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:6px 0 10px;list-style:none}
-.roster-pill{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--overview-divider,#3d5145);border-radius:999px;padding:3px 10px;font-size:14px;white-space:nowrap}
+.roster-pill{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--overview-divider,var(--ui-subtle-line));border-radius:999px;padding:3px 10px;font-size:14px;white-space:nowrap}
 .roster-filter-grid{display:flex!important;flex-wrap:wrap;gap:6px}
 .roster-filter-grid > button{flex:1 1 auto;min-height:36px;border-radius:999px;padding:4px 10px;font-size:14px;white-space:nowrap}
-.roster-group{border-top:1.5px solid var(--overview-divider,#3d5145);margin-top:8px;padding-top:4px}
+.roster-group{border-top:1.5px solid var(--overview-divider,var(--ui-subtle-line));margin-top:8px;padding-top:4px}
 .roster-group > summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-weight:800;padding:6px 0}
 .roster-group > summary::-webkit-details-marker{display:none}
-.roster .pill.pending,.roster-player-status .pill.pending{background:#29332c;color:#d7ded9}
+.roster .pill.pending,.roster-player-status .pill.pending{background:var(--ui-neutral);color:var(--ui-dim)}
 
 /* 2026-12 batch 4: team services polish */
 .member-service > section{min-height:6.5rem}
@@ -314,12 +314,12 @@ main .training-slot-footer .training-slot-count{font-size:12px;flex:none}
 .member-history-body{min-height:9.5rem}
 .member-skeleton .member-stats{margin-bottom:12px}
 .skeleton-block{height:68px}
-.skeleton-block,.skeleton-line{background:linear-gradient(90deg,#24342b 0%,#2f4237 50%,#24342b 100%);background-size:200% 100%;animation:sk 1.2s ease-in-out infinite}
+.skeleton-block,.skeleton-line{background:linear-gradient(90deg,var(--ui-skeleton) 0%,var(--ui-skeleton-hi) 50%,var(--ui-skeleton) 100%);background-size:200% 100%;animation:sk 1.2s ease-in-out infinite}
 .skeleton-line{height:10px;border-radius:99px;margin:10px 0}
 .skeleton-line.short{width:55%}
 @keyframes sk{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media (prefers-reduced-motion:reduce){.skeleton-block,.skeleton-line{animation:none}}
-.service-empty{display:flex;align-items:center;gap:10px;min-height:3.5rem;color:var(--overview-muted,#aabbaf)}
+.service-empty{display:flex;align-items:center;gap:10px;min-height:3.5rem;color:var(--overview-muted,var(--ui-muted))}
 .service-empty p{margin:0}
 .service-empty-icon{font-size:26px;opacity:.85}
 .service-contact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
@@ -333,9 +333,9 @@ main .training-slot-footer .training-slot-count{font-size:12px;flex:none}
 .checkin-filter{min-height:40px;border-radius:999px}
 .checkin-filter.selected{background:var(--gold,#f5c542);color:#13241a}
 .checkin-fill{min-height:44px}
-.checkin-planned{display:inline-flex;align-items:center;gap:5px;margin-left:8px;color:var(--overview-muted,#aabbaf);font-size:13px}
+.checkin-planned{display:inline-flex;align-items:center;gap:5px;margin-left:8px;color:var(--overview-muted,var(--ui-muted));font-size:13px}
 .card.checkin-pending{border-color:#f5c542}
-.stale-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;background:#2a2412;color:#f5c542;border:1px solid #f5c542;border-radius:999px;padding:4px 14px;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.stale-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ui-gold-soft);color:var(--ui-accent-text);border:1px solid #f5c542;border-radius:999px;padding:4px 14px;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
 .stale-banner[hidden]{display:none}
 
 /* batch 5：管理中心說明、場次人數、分享到 LINE、點名工具、輸入框不超出外框 */
@@ -345,8 +345,8 @@ input[type="checkbox"]{width:auto}
 label{display:block;min-width:0}
 label input[hidden]{display:none}
 label select+input{margin-top:6px}
-.module-help{margin:6px 0 10px;color:#aabbaf;font-size:13px;line-height:1.5}
-.module-help-box{background:#161f1b;border:1px dashed #415749;border-radius:10px;padding:10px 12px;margin:10px 0}
+.module-help{margin:6px 0 10px;color:var(--ui-muted);font-size:13px;line-height:1.5}
+.module-help-box{background:var(--ui-panel);border:1px dashed var(--ui-frame);border-radius:10px;padding:10px 12px;margin:10px 0}
 .slot-button{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2;padding:6px 4px}
 .slot-button .slot-count{font-size:12px;font-weight:600;opacity:.85}
 .button-link.line-share{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;text-decoration:none}
@@ -355,15 +355,15 @@ label select+input{margin-top:6px}
 .staff-attendance section{margin-top:14px;border:1px solid var(--line)}
 .checkin-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;margin:10px 0 4px}
 .checkin-tools button{margin:0}
-.checkin-filter{border:1px solid #415749}
+.checkin-filter{border:1px solid var(--ui-frame)}
 .checkin-filter.selected{background:#f5c542;color:#102419;border-color:#e4ac15;font-weight:700}
 .binding-way{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
-.binding-way h3{margin:0 0 4px;font-size:15px;color:#f5c542}
-.binding-way code{display:block;margin:6px 0;padding:8px;border-radius:8px;background:#0f1613}
+.binding-way h3{margin:0 0 4px;font-size:15px;color:var(--ui-accent-text)}
+.binding-way code{display:block;margin:6px 0;padding:8px;border-radius:8px;background:var(--ui-input)}
 .session-pick{text-align:left}
 .session-pick.is-cancelled{opacity:.6;text-decoration:line-through}
 .session-share:empty{display:none}
-.session-share{background:#161f1b;border:1px solid #f5c542;border-radius:12px;padding:10px 12px;margin:10px 0}
+.session-share{background:var(--ui-panel);border:1px solid #f5c542;border-radius:12px;padding:10px 12px;margin:10px 0}
 section+section{margin-top:12px}
 .slot-button.selected .slot-count{opacity:1;color:#102419}
 
@@ -371,19 +371,19 @@ section+section{margin-top:12px}
 /* 按鈕按下回饋：變深、往下縮；只用球隊綠與金黃 */
 button,a.button-link,#nav a{-webkit-tap-highlight-color:transparent;transition:transform .08s ease,filter .08s ease,background-color .12s ease,box-shadow .08s ease}
 :is(main button,main a.button-link,#nav button,#nav a,header button,.preview-bar button):not(:disabled,.home-links *):is(:active,.is-pressing){transform:translateY(2px) scale(.97);filter:brightness(.78);box-shadow:inset 0 2px 6px #0007}
-body:not(.home-page) main button:not(.primary,.selected,.good,.bad,.is-current,:disabled):is(:active,.is-pressing){background:#163626;border-color:#e4ac15}
+body:not(.home-page) main button:not(.primary,.selected,.good,.bad,.is-current,:disabled):is(:active,.is-pressing){background:var(--ui-focus);border-color:#e4ac15}
 body:not(.home-page) main :is(button.primary,button.selected):not(:disabled):is(:active,.is-pressing){background:#c99412}
 /* 管理功能九格：選中改黃框加粗，不整塊變黃 */
-body:not(.home-page) main .admin-modules button.selected{background:#22352b;color:#f5c542;border:3px solid #f5c542;font-weight:800;box-shadow:inset 0 0 0 1px #f5c542}
+body:not(.home-page) main .admin-modules button.selected{background:var(--ui-control);color:var(--ui-accent-text);border:3px solid #f5c542;font-weight:800;box-shadow:inset 0 0 0 1px #f5c542}
 /* 「＋新增」按鈕與展開區 */
-body:not(.home-page) main button.add-toggle{background:#1a2b22;color:#f5c542;border:2px dashed #e4ac15;font-weight:800;margin:4px 0 0}
-body:not(.home-page) main button.add-toggle[aria-expanded="true"]{border-style:solid;color:#f4f6f5}
+body:not(.home-page) main button.add-toggle{background:var(--ui-add);color:var(--ui-accent-text);border:2px dashed #e4ac15;font-weight:800;margin:4px 0 0}
+body:not(.home-page) main button.add-toggle[aria-expanded="true"]{border-style:solid;color:var(--ui-text)}
 .add-block{margin:12px 0}
 .add-body>section,.add-body>div>section{margin-top:16px;border:1px solid #e4ac15}
 main [hidden]{display:none!important}
 /* 收合區塊 */
-details.fold{border:1px solid var(--line,#304237);border-radius:12px;margin:8px 0;background:#121a16}
-details.fold>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;padding:8px 12px;font-weight:700;color:#f5c542}
+details.fold{border:1px solid var(--line,var(--ui-line));border-radius:12px;margin:8px 0;background:var(--ui-fold)}
+details.fold>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;padding:8px 12px;font-weight:700;color:var(--ui-accent-text)}
 details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary:active{filter:brightness(.8)}
 details.fold>:not(summary){margin-inline:10px}
@@ -394,19 +394,19 @@ details.fold.module-help-box>summary{font-size:14px;min-height:40px}
 .field-label{display:block;font-size:14px;font-weight:600}
 .time-picker{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin:4px 0 2px}
 .time-col small{display:block;text-align:center;margin-bottom:2px}
-.time-dash{font-size:20px;color:#aabbaf;padding-top:18px}
+.time-dash{font-size:20px;color:var(--ui-muted);padding-top:18px}
 .time-range{margin:2px 0 10px}
 .wheel-wrap{position:relative}
 .wheel-wrap::after{content:'';position:absolute;left:4px;right:4px;top:36px;height:36px;border-top:2px solid #e4ac15;border-bottom:2px solid #e4ac15;pointer-events:none;border-radius:4px}
-.wheel{height:108px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;border:2px solid #415749;border-radius:10px;background:#0f1613;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.wheel{height:108px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;border:2px solid var(--ui-frame);border-radius:10px;background:var(--ui-input);scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .wheel::-webkit-scrollbar{display:none}
 .wheel:focus-visible{outline:3px solid #f5c542;outline-offset:2px}
 .wheel-list{padding:36px 0}
-.wheel-item{height:36px;line-height:36px;text-align:center;scroll-snap-align:center;font-variant-numeric:tabular-nums;font-size:17px;color:#6f8379;cursor:pointer;user-select:none}
-.wheel-item.on{color:#f5c542;font-size:21px;font-weight:800}
+.wheel-item{height:36px;line-height:36px;text-align:center;scroll-snap-align:center;font-variant-numeric:tabular-nums;font-size:17px;color:var(--ui-wheel-text);cursor:pointer;user-select:none}
+.wheel-item.on{color:var(--ui-accent-text);font-size:21px;font-weight:800}
 /* 球員名冊分段 */
 .roster-group{margin:4px 0 14px}
-.roster-group h3{margin:6px 0 6px;padding-bottom:4px;border-bottom:1px solid #304237;color:#f5c542}
+.roster-group h3{margin:6px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--ui-line);color:var(--ui-accent-text)}
 .roster-group .roster-pick,details.fold .roster-pick{text-align:left;margin-top:6px}
 
 /* 按下回饋：球隊綠金配色，按下去要一眼看得出來 */
@@ -414,16 +414,16 @@ body:not(.home-page) main button:not(.primary,.selected,.good,.bad,.is-current,:
 body:not(.home-page) main :is(button.primary,button.selected):not(:disabled):is(:active,.is-pressing){background:#8a6508;color:#fff;border-color:#f5c542}
 :is(main button,#nav button,header button):not(:disabled):is(:active,.is-pressing){transform:translateY(2px) scale(.95);box-shadow:inset 0 3px 8px #0009,0 0 0 3px #e4ac1566;filter:none}
 /* 送出中：變深色、轉圈、鎖住 */
-button.is-busy,button.is-busy:disabled{opacity:1;cursor:progress;background:#0d1f16!important;color:#f5c542!important;border-color:#e4ac15!important;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.is-busy,button.is-busy:disabled{opacity:1;cursor:progress;background:var(--ui-busy)!important;color:var(--ui-accent-text)!important;border-color:#e4ac15!important;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 button.is-busy.full{display:flex}
 .btn-spinner{width:1em;height:1em;border:3px solid #e4ac1555;border-top-color:#f5c542;border-radius:50%;display:inline-block;flex:none;animation:btn-spin .7s linear infinite}
 @keyframes btn-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.btn-spinner{animation-duration:1.6s}}
 /* 底部提示條：處理中／完成／失敗 */
-.app-toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,140%);max-width:calc(100% - 32px);display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:14px;background:#163626;color:#f4f6f5;border:2px solid #e4ac15;font-weight:700;box-shadow:0 6px 20px #0008;z-index:9999;opacity:0;transition:transform .2s,opacity .2s;pointer-events:none}
+.app-toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,140%);max-width:calc(100% - 32px);display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:14px;background:var(--ui-focus);color:var(--ui-text);border:2px solid #e4ac15;font-weight:700;box-shadow:0 6px 20px #0008;z-index:9999;opacity:0;transition:transform .2s,opacity .2s;pointer-events:none}
 .app-toast.show{transform:translate(-50%,0);opacity:1}
-.app-toast.ok{border-color:#e4ac15;color:#f5c542}
-.app-toast.error{border-color:#d9534f;background:#3a1514;color:#fff}
+.app-toast.ok{border-color:#e4ac15;color:var(--ui-accent-text)}
+.app-toast.error{border-color:#d9534f;background:var(--ui-toast-error);color:#fff}
 /* ===== 第十批：首頁宮格（6／9／12 格，一排 3 格，同一種圖示風格）===== */
 .home-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:2px solid #e4ac15;border-radius:12px;overflow:hidden;background:#e4ac15}
 .home-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.5vw,8px);
@@ -457,15 +457,15 @@ body:not(.home-page) main .registration-slots{align-items:stretch}
 .training-slot-status .registration-feedback{margin:0;font-size:13px;white-space:nowrap}
 .training-slot-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap}
 .training-slot-meta .training-slot-closed{font-size:13px;font-weight:700}
-.deadline-note{font-size:14px;color:var(--overview-muted,#aabbaf);white-space:nowrap}
+.deadline-note{font-size:14px;color:var(--overview-muted,var(--ui-muted));white-space:nowrap}
 /* 球隊服務：一列一個功能 */
 .service-rows{display:grid;gap:8px}
-body:not(.home-page) main .service-row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 12px;text-align:left;border:2px solid var(--overview-border,#3d5145);border-radius:12px;background:#22352b;color:inherit;text-decoration:none}
+body:not(.home-page) main .service-row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 12px;text-align:left;border:2px solid var(--overview-border,var(--ui-subtle-line));border-radius:12px;background:var(--ui-control);color:inherit;text-decoration:none}
 .service-row-icon{font-size:22px;width:28px;text-align:center;flex:none}
 .service-row-text{flex:1;min-width:0;display:grid;gap:2px}
 .service-row-text b{font-size:16px}
-.service-row-text small{font-size:13px;color:var(--overview-muted,#aabbaf)}
-.service-row-go{font-size:22px;color:#f5c542;flex:none}
+.service-row-text small{font-size:13px;color:var(--overview-muted,var(--ui-muted))}
+.service-row-go{font-size:22px;color:var(--ui-accent-text);flex:none}
 /* 球員卡：背號和名字同一行置中，摘要一行可點 */
 .home-overview section.player-cards-section{display:grid;gap:10px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 .home-overview .player-cards-section>h2{margin:0;padding-inline:2px}
@@ -476,10 +476,10 @@ body:not(.home-page) main .service-row{display:flex;align-items:center;gap:12px;
 .player-card-head .service-player-info{align-content:center}
 .card-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 body:not(.home-page) main .card-line .card-link{min-height:44px;padding:6px 8px;font-size:15px;white-space:nowrap;font-weight:700}
-body:not(.home-page) main .card-line .card-link.due{color:#ff9b9b}
+body:not(.home-page) main .card-line .card-link.due{color:var(--ui-danger-text)}
 /* 課程報名最上面的球員資料 */
 .course-who{display:grid;gap:2px}
-.course-who small{font-size:13px;color:var(--overview-muted,#aabbaf)}
+.course-who small{font-size:13px;color:var(--overview-muted,var(--ui-muted))}
 .course-who b{font-size:17px}
 /* 管理中心單一功能頁標題 */
 .module-title{margin:12px 0 4px}
@@ -490,15 +490,15 @@ body:not(.home-page) main .card-line .card-link.due{color:#ff9b9b}
 /* 第十四批：App 式底部導覽列（每一頁同一排，依身分 4 格） */
 :root{--tabbar-height:62px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(var(--tabs,4),minmax(0,1fr));
- background:linear-gradient(180deg,#132b1f,#0d1712);border-top:0;box-shadow:0 -6px 18px #0004;
+ background:linear-gradient(180deg,var(--ui-brand-dark),var(--ui-brand-darker));border-top:0;box-shadow:0 -6px 18px #0004;
  padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom,0px) max(4px,env(safe-area-inset-left))}
 .tabbar:empty{display:none}
-.tabbar .tab{appearance:none;border:0;border-radius:0;background:transparent;color:#c9d6cd;min-height:var(--tabbar-height);height:var(--tabbar-height);
+.tabbar .tab{appearance:none;border:0;border-radius:0;background:transparent;color:var(--ui-nav-text);min-height:var(--tabbar-height);height:var(--tabbar-height);
  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;font-size:12px;font-weight:600;line-height:1.1;text-decoration:none;position:relative;box-shadow:none}
 .tabbar .tab .tab-icon{display:block;width:24px;height:24px}
 .tabbar .tab .tab-icon svg{width:24px;height:24px;display:block}
 .tabbar .tab .tab-label{white-space:nowrap}
-.tabbar .tab.is-current{color:#f5c542;font-weight:800}
+.tabbar .tab.is-current{color:var(--ui-accent-text);font-weight:800}
 .tabbar .tab.is-current .tab-icon{background:#f5c54224}
 .tabbar .tab:is(:active,.is-pressing){background:#ffffff14;transform:none;filter:none}
 body.has-tabbar{padding-bottom:calc(var(--tabbar-height) + env(safe-area-inset-bottom,0px))}
@@ -511,7 +511,7 @@ body:not(.home-page) main .roster-slots .slot-button{min-height:49px;height:auto
 /* 第十四批：球隊手冊 */
 .handbook-page details.handbook-chapter{margin:0 0 var(--space-sm)}
 .handbook-page details.handbook-chapter>summary{font-weight:800;font-size:16px;padding:12px 14px}
-.handbook-page .handbook-sub{font-size:15px;margin:14px 0 6px;color:#f5c542}
+.handbook-page .handbook-sub{font-size:15px;margin:14px 0 6px;color:var(--ui-accent-text)}
 .handbook-page .handbook-p{margin:6px 0;line-height:1.75}
 .handbook-page .handbook-list{margin:4px 0 8px;padding-left:1.5em;line-height:1.75}
 .handbook-page .handbook-list>li{margin:5px 0}
@@ -539,14 +539,14 @@ body > header.team-header #week-overview:not([hidden]){color:#102419;background:
 /* 第十六批：首頁球員卡在最上面；訓練登記按鈕在卡片下方 */
 .home-page .player-card .card-register{margin-top:8px}
 .home-overview .card-line .card-link{min-height:44px;padding:6px 8px;font-size:15px;white-space:nowrap;font-weight:700}
-.home-overview .card-line .card-link.due{color:#ff9b9b}
+.home-overview .card-line .card-link.due{color:var(--ui-danger-text)}
 .home-overview .player-card .card-register{width:100%}
 
 /* 第十七批：底部按鈕下面不留空白條（LINE 內建瀏覽器）；頁面超過一頁時，往下捲收起上方標題列和底部按鈕 */
-html,body{background:#0e1411}
+html,body{background:var(--ui-page)}
 html{min-height:100%;min-height:100dvh}
 body{min-height:100vh;min-height:100dvh}
-.tabbar::after{content:'';position:absolute;left:0;right:0;top:100%;height:120px;background:#0d1712;pointer-events:none}
+.tabbar::after{content:'';position:absolute;left:0;right:0;top:100%;height:120px;background:var(--ui-brand-darker);pointer-events:none}
 body > header.team-header,.tabbar{transition:transform .22s ease}
 .roster-context{transition:top .22s ease}
 body.bars-hidden > header.team-header{transform:translateY(calc(-100% - 24px))}
@@ -560,11 +560,11 @@ body.bars-hidden .app-toast{top:calc(10px + env(safe-area-inset-top,0px))}
 .role-person-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .role-person-head h3{margin:0}
 .role-chips{display:flex;flex-wrap:wrap;gap:6px}
-.role-chip{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid #3d5145;background:#22352b;color:#f4f6f5;font-size:13px;line-height:1.6}
-.role-chip.gold{border-color:#e4ac15;color:#f5c542;background:#292412}
-.role-chip.muted{color:#aabbaf}
+.role-chip{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid var(--ui-subtle-line);background:var(--ui-control);color:var(--ui-text);font-size:13px;line-height:1.6}
+.role-chip.gold{border-color:#e4ac15;color:var(--ui-accent-text);background:var(--ui-saving)}
+.role-chip.muted{color:var(--ui-muted)}
 .switch-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:6px}
-body:not(.home-page) main label.switch-row,label.switch-row{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:6px 10px;border:1px solid #304237;border-radius:10px;background:#1a2720;font-size:15px}
+body:not(.home-page) main label.switch-row,label.switch-row{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:6px 10px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-button);font-size:15px}
 body:not(.home-page) main label.switch-row + label.switch-row{margin-top:0}
 .role-card.is-changed{border-color:#e4ac15}
 .role-card.is-locked label.switch-row{opacity:.75}
@@ -594,7 +594,7 @@ body > header.team-header :is(#role-preview,#show-preview,#week-overview,#parent
 .add-body{position:relative}
 .add-body>.collapse-arrow{position:absolute;top:24px;right:8px;z-index:2}
 .add-body>.collapse-arrow+section>h2:first-child,.add-body>.collapse-arrow+div>section:first-child>h2:first-child{padding-right:40px}
-button.collapse-arrow,body:not(.home-page) main button.collapse-arrow{display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:0;background:transparent;color:#f5c542;box-shadow:none}
+button.collapse-arrow,body:not(.home-page) main button.collapse-arrow{display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:0;background:transparent;color:var(--ui-accent-text);box-shadow:none}
 .collapse-arrow:focus-visible,.ann-head:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
 details>summary{list-style:none}
 details>summary::-webkit-details-marker{display:none}
@@ -603,24 +603,24 @@ details>summary::after,.ann-head::after,.collapse-arrow::after,.service-row-go::
  content:'';display:block;flex:none;width:var(--nav-chevron-size);height:var(--nav-chevron-size);background-color:currentColor;
  -webkit-mask:var(--nav-chevron-mask) center / contain no-repeat;mask:var(--nav-chevron-mask) center / contain no-repeat
 }
-details>summary::after{margin-left:auto;color:#f5c542;transform:rotate(90deg)}
+details>summary::after{margin-left:auto;color:var(--ui-accent-text);transform:rotate(90deg)}
 details[open]>summary::after,.collapse-arrow::after{transform:rotate(-90deg)}
-.service-row-go,.card-row-go{display:grid;place-items:center;width:16px;color:#f5c542}
+.service-row-go,.card-row-go{display:grid;place-items:center;width:16px;color:var(--ui-accent-text)}
 .r31-cal-nav.nav-left,.r31-cal-nav.nav-right{display:grid;place-items:center}
 .nav-left::before{transform:rotate(180deg)}
 .registration-screen button.r38-today:not([hidden]){display:inline-flex;align-items:center;gap:3px}
 /* 第二十二批：訓練登記「看出席名單」、兩位一起登記 */
-details.reg-roster{margin-top:var(--space-md);border:1px solid #304237;border-radius:12px;background:#15201a}
-details.reg-roster>summary{cursor:pointer;min-height:44px;padding:8px 12px;font-weight:700;color:#f5c542}
+details.reg-roster{margin-top:var(--space-md);border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-form)}
+details.reg-roster>summary{cursor:pointer;min-height:44px;padding:8px 12px;font-weight:700;color:var(--ui-accent-text)}
 details.reg-roster>.reg-roster-body{padding:0 12px 10px}
-.reg-roster-cat{margin:8px 0 0;font-weight:700;color:#cbd9ce;font-size:14px}
+.reg-roster-cat{margin:8px 0 0;font-weight:700;color:var(--ui-roster);font-size:14px}
 .registration-screen .player-strip button.player-all{font-weight:800}
 .reg-all-now{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:6px}
 .reg-all-now li{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .reg-all-now .pill{display:inline-flex;align-items:center;gap:4px;margin:0}
 
 /* 第二十四批：頁首「家長視角」按鈕在本週總覽左邊；訓練登記合成一個區塊 */
-body > header.team-header #parent-view:not([hidden]){margin:0;font-size:12px;white-space:nowrap;color:#f5c542;background:transparent;border:1px solid #f5c542;font-weight:700}
+body > header.team-header #parent-view:not([hidden]){margin:0;font-size:12px;white-space:nowrap;color:var(--ui-accent-text);background:transparent;border:1px solid #f5c542;font-weight:700}
 .team-header .header-row{display:flex;gap:4px;justify-content:flex-end}
 .team-header .header-row:not(:has(button:not([hidden]))){display:none}
 .registration-block .registration-schedule-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -638,21 +638,21 @@ body:not(.home-page) main .registration-form .registration-kids{display:flex;fle
 /* 第二十五批：首頁重要公告一則、球員卡四行、公告分頁可收起 */
 .home-overview .home-important{margin:0 0 12px;padding:10px 12px 10px 14px;border:1.5px solid #e4ac15;border-left-width:5px;border-radius:14px;background:rgba(245,197,66,.08)}
 .player-card .card-rows{display:grid}
-.home-overview .player-card button.card-row,body:not(.home-page) main .player-card button.card-row,.player-card .card-row{display:grid;grid-template-columns:44px minmax(0,1fr) 16px;align-items:center;gap:8px;width:100%;min-height:44px;margin:0;padding:6px 2px;border:0;border-top:1px solid var(--overview-divider,#3d5145);border-radius:0;background:transparent;color:inherit;text-align:left;font-size:15px;font-weight:700;box-shadow:none}
+.home-overview .player-card button.card-row,body:not(.home-page) main .player-card button.card-row,.player-card .card-row{display:grid;grid-template-columns:44px minmax(0,1fr) 16px;align-items:center;gap:8px;width:100%;min-height:44px;margin:0;padding:6px 2px;border:0;border-top:1px solid var(--overview-divider,var(--ui-subtle-line));border-radius:0;background:transparent;color:inherit;text-align:left;font-size:15px;font-weight:700;box-shadow:none}
 .player-card .card-row-label{font-size:13px;font-weight:600;color:var(--overview-muted,#9fb3a6)}
 .player-card .card-row-value{display:grid;gap:1px;min-width:0;overflow-wrap:anywhere}
 .player-card .card-row-value.muted{font-weight:500;color:var(--overview-muted,#9fb3a6)}
-.player-card .card-row-value.due{color:#ff9b9b}
-.player-card .card-row-value.pending{color:#f5c542}
-.player-card .card-row-note{font-size:12px;font-weight:500;color:#f5c542}
-.player-card .card-row-go{font-size:20px;line-height:1;color:#f5c542;text-align:right}
+.player-card .card-row-value.due{color:var(--ui-danger-text)}
+.player-card .card-row-value.pending{color:var(--ui-accent-text)}
+.player-card .card-row-note{font-size:12px;font-weight:500;color:var(--ui-accent-text)}
+.player-card .card-row-go{font-size:20px;line-height:1;color:var(--ui-accent-text);text-align:right}
 .ann-card{position:relative}
 body:not(.home-page) main .ann-card button.ann-head{display:grid;grid-template-columns:minmax(0,1fr) var(--arrow-track);align-items:center;gap:8px;width:100%;min-height:32px;margin:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;box-shadow:none;font:inherit}
 main .card.ann-card{padding-inline:var(--arrow-inset)}
 .ann-card .ann-heading{margin:0}
 .ann-card .ann-title{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
 .ann-card .ann-date{display:block;text-align:right;margin-top:2px}
-.ann-card .ann-head::after{justify-self:center;color:#f5c542;transform:rotate(90deg)}
+.ann-card .ann-head::after{justify-self:center;color:var(--ui-accent-text);transform:rotate(90deg)}
 .ann-card .ann-head[aria-expanded='true']::after{transform:rotate(-90deg)}
 .ann-card .ann-body{white-space:pre-wrap}
 .ann-card.folded .ann-body{display:none}
@@ -660,7 +660,7 @@ main .card.ann-card{padding-inline:var(--arrow-inset)}
 
 /* 第二十七批：頁首「管理｜家長」切換；管理模式的首頁總覽、訓練場次每一場的按鈕 */
 body > header.team-header #mode-switch:not([hidden]){display:inline-flex;border:1px solid #f5c542;border-radius:999px;overflow:hidden;margin:0}
-body > header.team-header #mode-switch button{margin:0;min-height:36px;padding:2px 12px;font-size:12px;font-weight:700;border:0;border-radius:0;background:transparent;color:#f5c542;white-space:nowrap}
+body > header.team-header #mode-switch button{margin:0;min-height:36px;padding:2px 12px;font-size:12px;font-weight:700;border:0;border-radius:0;background:transparent;color:var(--ui-accent-text);white-space:nowrap}
 body > header.team-header #mode-switch button[aria-pressed="true"]{background:#f5c542;color:#102419}
 .admin-overview .home-lines+h3{margin-top:12px}
 .admin-overview .home-line p{margin:2px 0 0}
@@ -682,7 +682,7 @@ body > header.shared-team-header{
  grid-template-rows:auto auto;
  column-gap:8px;row-gap:2px;
  padding: max(6px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));
- background:#193629;border-bottom:2px solid #e4ac15;
+ background:var(--ui-header);border-bottom:2px solid #e4ac15;
 }
 .shared-team-header .team-crest{grid-row:1 / 3;grid-column:1;align-self:center}
 .shared-team-header .team-crest img{width:40px;height:40px}
@@ -690,12 +690,12 @@ body > header.shared-team-header .team-brand{grid-row:1;grid-column:2;align-self
 .shared-team-header .team-meta{grid-row:2;grid-column:2;display:flex;align-items:center;justify-content:flex-start;min-width:0;align-self:start}
 .shared-team-header #header-week{grid-row:1 / 3;grid-column:3;justify-self:center;align-self:center;width:100%;box-sizing:border-box}
 .shared-team-header #header-week[hidden]{display:none}
-.shared-team-header #header-week:not([hidden]){min-height:26px;margin:0;padding:1px 3px;font-size:11px;line-height:1.2;font-weight:700;white-space:nowrap;border:1px solid #e4ac15;border-radius:7px;color:#f5c542;background:transparent;box-shadow:none}
+.shared-team-header #header-week:not([hidden]){min-height:26px;margin:0;padding:1px 3px;font-size:11px;line-height:1.2;font-weight:700;white-space:nowrap;border:1px solid #e4ac15;border-radius:7px;color:var(--ui-accent-text);background:transparent;box-shadow:none}
 body > header.shared-team-header #role-preview:not([hidden]){grid-row:3;grid-column:2;justify-self:start}
-body > header.shared-team-header .team-brand h1{font-size:clamp(12px,8.4cqi,18px);margin:0;color:#f4f6f5;line-height:1.2;letter-spacing:0;overflow-wrap:normal;white-space:normal}
+body > header.shared-team-header .team-brand h1{font-size:clamp(12px,8.4cqi,18px);margin:0;color:var(--ui-text);line-height:1.2;letter-spacing:0;overflow-wrap:normal;white-space:normal}
 .shared-team-header #team-role{display:flex;align-items:center;justify-content:flex-start;min-height:22px}
-.shared-team-header #team-role .team-role-label{font-size:12px;line-height:1.2;color:#c9d6cd}
-.shared-team-header #team-role .team-role-toggle{min-height:24px;height:auto;min-width:44px;margin:0;padding:2px 6px;text-align:center;background:transparent;border:1px solid #e4ac15;border-radius:7px;box-shadow:none;font-weight:700;color:#f5c542;text-decoration:none}
+.shared-team-header #team-role .team-role-label{font-size:12px;line-height:1.2;color:var(--ui-nav-text)}
+.shared-team-header #team-role .team-role-toggle{min-height:24px;height:auto;min-width:44px;margin:0;padding:2px 6px;text-align:center;background:transparent;border:1px solid #e4ac15;border-radius:7px;box-shadow:none;font-weight:700;color:var(--ui-accent-text);text-decoration:none}
 .shared-team-header #team-role .team-role-toggle::after{content:" ⇄";font-size:13px}
 .shared-team-header #team-role .team-role-toggle:focus-visible{outline:2px solid #f5c542}
 @media(max-width:350px){
@@ -709,7 +709,7 @@ body > header.shared-team-header .team-brand h1{font-size:clamp(12px,8.4cqi,18px
 .player-card-head{padding:3px 0 6px;gap:9px}
 .player-card-head .service-player-number{width:38px;height:38px;font-size:18px;flex:none}
 .player-card .service-player-name{overflow-wrap:anywhere}
-.player-card-more>summary{cursor:pointer;min-height:44px;padding:5px 0;color:var(--overview-muted);font-size:13px;font-weight:700;border-top:1px solid var(--overview-divider,#3d5145)}
+.player-card-more>summary{cursor:pointer;min-height:44px;padding:5px 0;color:var(--overview-muted);font-size:13px;font-weight:700;border-top:1px solid var(--overview-divider,var(--ui-subtle-line))}
 :is(.player-card-more,.reg-roster,.r37-group)>summary::after{width:var(--arrow-track);flex:0 0 var(--arrow-track);-webkit-mask-size:var(--nav-chevron-size);mask-size:var(--nav-chevron-size)}
 .player-card-more>summary:focus-visible{outline:2px solid #f5c542;outline-offset:1px}
 .home-overview .player-card button.card-row,body:not(.home-page) main .player-card button.card-row,.player-card .card-row{grid-template-columns:40px minmax(0,1fr) var(--arrow-track);padding-inline:0}
@@ -723,12 +723,12 @@ a.button-link.external-course-link{background:#f5c542;color:#102419;border-color
 
 .camp-project-card .camp-project-line{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;width:100%;font-size:14px;min-width:0}.camp-project-line span{min-width:0;overflow-wrap:anywhere}.camp-project-line b{white-space:nowrap}.camp-project-summary{margin-top:8px}.camp-project-card .camp-project-row{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:8px 0}.camp-project-card .camp-project-payment button{width:auto;min-height:36px;padding:4px 12px;font-size:13px}.camp-project-card .camp-project-payment{display:flex;justify-content:flex-start}
 
-.camp-team h4{font-size:15px;margin:12px 0 6px;color:var(--gold,#f5c542)}.camp-person{border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:6px 0;min-width:0}.camp-person-reg+.camp-person-reg{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}.camp-person-line{display:grid;grid-template-columns:minmax(50px,1fr) auto auto auto;align-items:center;gap:6px;font-size:13px;min-width:0}.camp-name{overflow-wrap:anywhere}.camp-term,.camp-amount,.camp-state{white-space:nowrap}.camp-person-line .camp-pay{width:auto;min-height:36px;padding:4px 6px;font-size:12px;white-space:nowrap}.camp-person-reg>small{display:block;font-size:11px;margin-top:2px}.camp-person-line .camp-state{font-size:11px}@media(max-width:340px){.camp-person-line{gap:3px;font-size:12px}.camp-person-line .camp-pay{padding-inline:4px;font-size:11px}.camp-person{padding-inline:5px}}
+.camp-team h4{font-size:15px;margin:12px 0 6px;color:var(--ui-gold-text)}.camp-person{border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:6px 0;min-width:0}.camp-person-reg+.camp-person-reg{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}.camp-person-line{display:grid;grid-template-columns:minmax(50px,1fr) auto auto auto;align-items:center;gap:6px;font-size:13px;min-width:0}.camp-name{overflow-wrap:anywhere}.camp-term,.camp-amount,.camp-state{white-space:nowrap}.camp-person-line .camp-pay{width:auto;min-height:36px;padding:4px 6px;font-size:12px;white-space:nowrap}.camp-person-reg>small{display:block;font-size:11px;margin-top:2px}.camp-person-line .camp-state{font-size:11px}@media(max-width:340px){.camp-person-line{gap:3px;font-size:12px}.camp-person-line .camp-pay{padding-inline:4px;font-size:11px}.camp-person{padding-inline:5px}}
 
 /* Attendance record: four uncombined outcomes; rate remains a separate metric. */
 .history-four-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .history-rate{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--muted)}
-.history-rate strong{white-space:nowrap;color:var(--gold)}
+.history-rate strong{white-space:nowrap;color:var(--ui-gold-text)}
 .home-review-lines{display:grid;gap:0}
 
 .home-todo-line{flex-wrap:nowrap;gap:8px;justify-content:space-between}

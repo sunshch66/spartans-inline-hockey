@@ -3,32 +3,32 @@
 
 /* Club colors carried over from the original training page. */
 :root{color-scheme:dark;--bg:#0e1411;--green:#f5c542;--deep:#f4f6f5;--gold:#e4ac15;--pale:#292412;--mint:#193629;--red:#ff8884;--ink:#f4f6f5;--muted:#aabbaf;--line:#304237}
-header{background:linear-gradient(135deg,#132b1f,#0d1712);position:sticky;top:0;z-index:2;box-shadow:0 4px 18px #0005}
+header{background:linear-gradient(135deg,var(--ui-brand-dark),var(--ui-brand-darker));position:sticky;top:0;z-index:2;box-shadow:0 4px 18px #0005}
 header img{width:48px;height:48px}
 header h1{font-weight:800;letter-spacing:.04em}
-section{background:#161f1b;padding:16px;box-shadow:0 5px 18px #0002}
-h2{color:#f5c542}
-button{background:#1a2720}
+section{background:var(--ui-panel);padding:16px;box-shadow:0 5px 18px #0002}
+h2{color:var(--ui-accent-text)}
+button{background:var(--ui-button)}
 button.primary,button.selected{background:#f5c542;color:#102419;border-color:#e4ac15}
 button.good{background:#1f5638;color:white}
 button.bad{background:var(--leave-red);color:white;border-color:#e0605a}
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #f5c542;outline-offset:2px}
-input,select,textarea{background:#0f1613;border-color:#415749}
-.slot.selected{background:#292412;color:#f4f6f5}
-.pill{background:#25332b;color:#cad8cf}
-.att{background:#193629;color:#a6e7b4}
-.leave,.warn{background:#421d1d;color:#ffc0bd}
+input,select,textarea{background:var(--ui-input);border-color:var(--ui-frame)}
+.slot.selected{background:var(--ui-saving);color:var(--ui-text)}
+.pill{background:var(--ui-pill-neutral);color:var(--ui-soft)}
+.att{background:var(--ui-header);color:var(--ui-green-text)}
+.leave,.warn{background:var(--ui-error);color:var(--ui-error-text)}
 #status:empty{display:none}
 #trial-form,#binding-code,#binding-panel{scroll-margin-top:85px}
-#role-preview{color:#f5c542}
+#role-preview{color:var(--ui-accent-text)}
 #week-overview[hidden],#parent-view[hidden],#mode-switch[hidden]{display:none}
 .header-row{display:flex;gap:4px}
 #identity.identity-back{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .header-actions{display:flex;flex-direction:column;gap:4px;align-items:stretch}
 #role-preview[hidden]{display:none}
-#preview-dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0e1411}
+#preview-dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--ui-page)}
 #preview-dialog[open]{display:flex;flex-direction:column}
-.preview-bar{padding:8px 12px;background:#132b1f}
+.preview-bar{padding:8px 12px;background:var(--ui-brand-dark)}
 #preview-frame{border:0;width:100%;flex:1;min-height:0}
 
 /* Keep date and session cards aligned in the LINE mobile webview. */
@@ -50,13 +50,13 @@ main{width:100%;max-width:720px;margin-inline:auto}
 .training-slot .pill{margin-top:auto;text-align:center}
 .training-slot .training-time{font-variant-numeric:tabular-nums;white-space:normal}
 .training-slot .training-place{font-size:12px}
-.training-slot.is-current{outline:2px solid #f5c542;outline-offset:-2px;background:#292412}
+.training-slot.is-current{outline:2px solid #f5c542;outline-offset:-2px;background:var(--ui-saving)}
 .training-slot[aria-disabled="true"]{border-style:dashed}
-.pill.pending{color:#e0e7e2;background:#344038}
-.pill.att{color:#b9f6c8;background:#1b4932}
-.pill.leave{color:#ffd0cb;background:#542624}
-.pill.neutral{color:#d7ded9;background:#29332c}
-.training-status-note{margin:.65rem 0;color:#cbd9ce;font-size:13px}
+.pill.pending{color:var(--ui-pill-neutral-text);background:var(--ui-pending)}
+.pill.att{color:var(--ui-good-soft);background:var(--ui-success-strong)}
+.pill.leave{color:var(--ui-leave-text);background:var(--ui-leave)}
+.pill.neutral{color:var(--ui-dim);background:var(--ui-neutral)}
+.training-status-note{margin:.65rem 0;color:var(--ui-roster);font-size:13px}
 .training-summary{margin:0 0 12px}
 @media(max-width:420px){
  main{padding-inline:10px}
@@ -72,10 +72,10 @@ main{width:100%;max-width:720px;margin-inline:auto}
 .training-date{height:49px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:clamp(10px,3.2vw,14px);padding:5px 1px;font-variant-numeric:tabular-nums}
 .training-date .date-label{display:block;white-space:nowrap;line-height:1.12}
 .training-date .date-label span{display:inline;font:inherit;margin:0}
-.date-holiday .date-weekday{color:#ff958e}
+.date-holiday .date-weekday{color:var(--ui-red-alt)}
 .training-date.selected .date-holiday .date-weekday{color:#8e2424}
 .training-date .date-dots{display:flex;align-items:center;justify-content:center;gap:4px;height:7px;margin:0}
-.date-dot,.training-date .date-dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;margin:0;box-shadow:0 0 0 1px #141a16}
+.date-dot,.training-date .date-dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;margin:0;box-shadow:0 0 0 1px var(--ui-date-dot-line)}
 .attendance-pending{background:#a8b2af}
 .attendance-yes{background:#45cf81}
 .attendance-leave{background:var(--leave-red);box-shadow:0 0 0 1px #ffb3ad}
@@ -158,35 +158,35 @@ body > header.shared-team-header.has-quick-add{grid-template-columns:var(--contr
 body > header.shared-team-header.has-quick-add #header-week{grid-column:4}
 body > header.shared-team-header.has-quick-add .team-brand h1{font-size:clamp(12px,8.4cqi,18px);white-space:normal}
 #header-add[hidden]{display:none}
-#header-add:not([hidden]){grid-column:3;grid-row:1 / 3;align-self:center;width:36px;min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#f5c542;font-size:26px;font-weight:800;line-height:1}
+#header-add:not([hidden]){grid-column:3;grid-row:1 / 3;align-self:center;width:36px;min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ui-accent-text);font-size:26px;font-weight:800;line-height:1}
 #header-add:disabled{opacity:.45}
 .card-manage-group{position:relative;flex:0 0 auto;min-height:44px;margin:0;padding:0;border:0;background:transparent}
-.card-manage-group > summary{display:grid;place-items:center;width:44px;height:44px;padding:0;cursor:pointer;list-style:none;color:#f5c542;font-size:21px}
+.card-manage-group > summary{display:grid;place-items:center;width:44px;height:44px;padding:0;cursor:pointer;list-style:none;color:var(--ui-accent-text);font-size:21px}
 .card-manage-group > summary::-webkit-details-marker{display:none}
 .card-manage-group[open]{z-index:3}
-.card-manage-menu{position:absolute;right:0;top:100%;min-width:96px;padding:4px;background:#193126;border:1px solid #718678;box-shadow:0 2px 8px #0005;border-radius:8px}
-.card-manage-menu button{display:block;width:100%;min-height:40px;color:#f5c542;background:transparent;border:0;margin:0;white-space:nowrap}
+.card-manage-menu{position:absolute;right:0;top:100%;min-width:96px;padding:4px;background:var(--ui-popup);border:1px solid var(--ui-popup-line);box-shadow:0 2px 8px #0005;border-radius:8px}
+.card-manage-menu button{display:block;width:100%;min-height:40px;color:var(--ui-accent-text);background:transparent;border:0;margin:0;white-space:nowrap}
 .ann-card-heading-wrap,.game-card-manage-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .ann-card-heading-wrap .ann-heading{flex:1;min-width:0;margin:0}
 .ann-card-heading-wrap .ann-head{width:100%}
 body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-template-columns:minmax(0,1fr)}
 .ann-card .ann-card-heading-wrap .ann-head::after,.card-manage-group>summary::after{content:none!important;display:none!important}
-.ann-direct-edit{display:grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;color:#f5c542;font-size:21px;line-height:1}
-.ann-fold-end{width:40px;min-height:44px;padding:0;flex:0 0 40px;margin:0;border:0;background:none;color:#f5c542;font-size:21px;display:grid;place-items:center}
+.ann-direct-edit{display:grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;color:var(--ui-accent-text);font-size:21px;line-height:1}
+.ann-fold-end{width:40px;min-height:44px;padding:0;flex:0 0 40px;margin:0;border:0;background:none;color:var(--ui-accent-text);font-size:21px;display:grid;place-items:center}
 .ann-fold-end svg{width:14px;height:14px}.ann-fold-end[aria-expanded="true"] svg{transform:rotate(180deg)}
 .r36-head button.r64-training-edit{position:relative;margin:0 0 0 auto;padding:0;border:0;min-height:0;background:transparent;color:inherit;display:inline-flex;align-items:center;white-space:nowrap;max-width:100%;overflow:visible}
 .r36-head .r64-training-edit::before{content:"";position:absolute;left:-4px;right:-13px;height:44px;top:50%;transform:translateY(-50%)}
-.r64-training-edit .r64-training-dots{position:absolute;left:100%;width:13px;text-align:center;top:50%;transform:translateY(-50%);color:#f5c542;font-size:13px;font-weight:800;letter-spacing:-2px}
+.r64-training-edit .r64-training-dots{position:absolute;left:100%;width:13px;text-align:center;top:50%;transform:translateY(-50%);color:var(--ui-accent-text);font-size:13px;font-weight:800;letter-spacing:-2px}
 .r64-training-tools{margin-top:7px}
 .r64-training-tools .add-block{margin:6px 0}
 
-.train-row-head .train-item-action{display:inline-flex;align-items:center;justify-content:flex-end;flex:none;gap:4px;min-height:44px;margin:0 -8px 0 0;padding:0 2px 0 4px;border:none;background:none;color:#f5c542;white-space:nowrap}
+.train-row-head .train-item-action{display:inline-flex;align-items:center;justify-content:flex-end;flex:none;gap:4px;min-height:44px;margin:0 -8px 0 0;padding:0 2px 0 4px;border:none;background:none;color:var(--ui-accent-text);white-space:nowrap}
 .train-item-action .training-item{font-size:clamp(12px,3.5vw,14px);font-weight:800}
 .train-item-dots{width:17px;text-align:center;font-size:18px}
 .history58-rail{display:flex;gap:10px;align-items:stretch;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;touch-action:pan-x pan-y}
 .history58-rail>.history58-card{flex:0 0 100%;min-width:0;margin:0;scroll-snap-align:start}
 .history58-rail>.history58-card + .history58-card{margin:0}
-.history58-meta{margin:0 0 8px;color:var(--overview-muted,#aabbaf)}
+.history58-meta{margin:0 0 8px;color:var(--overview-muted,var(--ui-muted))}
 .history58-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
 .history58-actions button{min-height:44px}
 .history72-list{display:grid;gap:10px}
@@ -205,7 +205,7 @@ body:not(.home-page) main .ann-card .ann-card-heading-wrap .ann-head{grid-templa
 .cp-set-add{display:flex;gap:8px;margin:8px 0}.cp-set-add input{flex:1;min-width:0}
 .cp-past-row{display:grid;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
 .r58-time-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0}
-.r58-coach{flex:none;margin-left:auto;font-weight:700;color:#f5c542;white-space:nowrap}
+.r58-coach{flex:none;margin-left:auto;font-weight:700;color:var(--ui-accent-text);white-space:nowrap}
 select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .cp-set-name{display:flex;align-items:center;gap:8px}
 .cp-set-amt{display:flex;align-items:center;gap:6px}
@@ -215,7 +215,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .cp-home{display:grid;gap:6px;margin:0 0 12px}
 .reg-remind-card{display:grid;gap:6px;border-color:#06c755}
 .line-share-btn{background:#06c755;color:#fff;border-color:#06c755;font-weight:800}
-</style><link rel="stylesheet" href="home-overview.css?v=162"><link rel="stylesheet" href="fee-game.css?v=158"><link rel="stylesheet" href="reg31.css?v=124"><style>
+</style><link rel="stylesheet" href="home-overview.css?v=163"><link rel="stylesheet" href="fee-game.css?v=163"><link rel="stylesheet" href="reg31.css?v=163"><style>
 .add-body>.admin-form-tools{display:flex;justify-content:flex-end;margin-block:0 4px}
 .form-collapse-tools{display:flex;justify-content:flex-end;margin-block:0 4px}.form-collapse-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
 .add-body>.admin-form-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
@@ -227,7 +227,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style><link rel="stylesheet" href="ios-typography.css?v=160"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=157"></script><script src="family-quick.js?v=144"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=159"></script><script src="training-roster.js?v=159"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=161"></script><script src="fee-plan-all.js?v=137"></script><script src="coach-pay.js?v=156"></script><script defer src="fee-receipt.js?v=137"></script><script src="team-handbook.js?v=158"></script><script src="team-board.js?v=161"></script><script src="role-perm.js?v=156"></script><script>
+</style><link rel="stylesheet" href="ios-typography.css?v=163"><link rel="stylesheet" href="adaptive-theme.css?v=163"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=157"></script><script src="family-quick.js?v=144"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=159"></script><script src="training-roster.js?v=159"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=161"></script><script src="fee-plan-all.js?v=137"></script><script src="coach-pay.js?v=156"></script><script defer src="fee-receipt.js?v=137"></script><script src="team-handbook.js?v=158"></script><script src="team-board.js?v=161"></script><script src="role-perm.js?v=156"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -467,7 +467,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();if(view==="admin"&&module==="角色與權限"&&typeof rolePageInvalidate==="function"){rolePageInvalidate();rolePageEnter()}setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='162';
+const TEST_BUILD='163';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）

@@ -5,8 +5,8 @@
  --ios-action:16px;--ios-rsvp:17px;--ios-tab:12px;
 }
 body{font-family:-apple-system,BlinkMacSystemFont,system-ui,"Microsoft JhengHei",sans-serif;font-size:var(--ios-body);line-height:1.45}
-main h2{font-size:var(--ios-title);font-weight:700;color:#f4f6f5}
-main h3{font-size:var(--ios-card-title);font-weight:700;color:#f4f6f5}
+main h2{font-size:var(--ios-title);font-weight:700;color:var(--ui-text)}
+main h3{font-size:var(--ios-card-title);font-weight:700;color:var(--ui-text)}
 main .card{font-size:var(--ios-body)}
 main :is(label,.field-label){font-size:var(--ios-label);font-weight:var(--ios-label-weight)}
 main input,main select,main textarea{font-size:16px} /* 16px 避免 iPhone 聚焦時自動放大 */
@@ -27,8 +27,8 @@ main :is(button.primary,button.secondary){font-size:var(--ios-action)}
 .r126-member-head .r36-slot.is-morning{background:#9cdaff1f}
 .r126-member-head .r36-slot.is-afternoon{background:#ffb9971f}
 .r126-member-head .r36-slot.is-evening{background:#d7bfff1f}
-.r126-member-head .r126-item{margin:0;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c9d7ce;font-size:var(--ios-label);font-weight:600}
-.r126-member-head .r126-member-edit{flex:0 0 32px;width:32px;min-height:32px;padding:0;margin:0 0 0 auto;background:transparent;border:0;color:#f5c542;font-size:20px;font-weight:700;line-height:1;white-space:nowrap}
+.r126-member-head .r126-item{margin:0;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ui-secondary);font-size:var(--ios-label);font-weight:600}
+.r126-member-head .r126-member-edit{flex:0 0 32px;width:32px;min-height:32px;padding:0;margin:0 0 0 auto;background:transparent;border:0;color:var(--ui-accent-text);font-size:20px;font-weight:700;line-height:1;white-space:nowrap}
 .r124-member-card .training-icon-line{font-size:var(--ios-body)}
 .r124-member-card .training-child{font-size:var(--ios-secondary);font-weight:700}
 .r124-member-card .r36-count,.r124-member-card .r58-coach{font-size:var(--ios-secondary)}
@@ -59,10 +59,10 @@ body.home-page .home-overview section{padding:var(--ios-section-padding);border-
 body.home-page .home-overview{gap:var(--ios-section-gap)}
 body.home-page .home-overview p,.home-line{font-size:var(--ios-body)}
 body.home-page .home-overview .muted,.home-line time{font-size:var(--ios-secondary)}
-body:not(.home-page) main .ann-card .ann-title{font-size:var(--ios-ann-title);line-height:1.3;font-weight:700;color:#f4f6f5}
+body:not(.home-page) main .ann-card .ann-title{font-size:var(--ios-ann-title);line-height:1.3;font-weight:700;color:var(--ui-text)}
 body:not(.home-page) main .ann-card .ann-date{font-size:var(--ios-secondary);line-height:1.3}
 body:not(.home-page) main .ann-card .ann-body{font-size:var(--ios-ann-body);line-height:1.45;margin:6px 0 0}
-main .card.ann-card{padding:var(--ios-card-padding);background:#0e1411;border:1px solid #304237}
+main .card.ann-card{padding:var(--ios-card-padding);background:var(--ui-page);border:1px solid var(--ui-line)}
 main .card.ann-card.important{border:2px solid #f5c542}
 body:not(.home-page) main .service-row-text b{font-size:var(--ios-card-title);line-height:1.3}
 body:not(.home-page) main .service-row-text small{font-size:var(--ios-secondary);line-height:1.35}
@@ -72,12 +72,12 @@ body:not(.home-page) main .member-stat b{font-size:var(--ios-metric)}
 body:not(.home-page) main .member-stat small{font-size:var(--ios-secondary)}
 body:not(.home-page) main .service-range button{font-size:var(--ios-body)}
 body:not(.home-page) main .fee-player-head>strong{font-size:var(--ios-ann-title);font-weight:700}
-body:not(.home-page) main .fee-period-group h4{font-size:var(--ios-label);font-weight:700;color:#c9d7ce}
+body:not(.home-page) main .fee-period-group h4{font-size:var(--ios-label);font-weight:700;color:var(--ui-secondary)}
 body:not(.home-page) main .fee-item>span{font-size:var(--ios-body);font-weight:600}
 body:not(.home-page) main .fee-item small{font-size:var(--ios-pill)}
 body:not(.home-page) main .fee-money{font-size:var(--ios-body);font-weight:700}
 body:not(.home-page) main .fee-player-head :is(.fee-clear,.fee-due,.fee-tbd){font-size:var(--ios-secondary);font-weight:700}
-main .card.fee-player{background:#0e1411;border:1px solid #304237}
+main .card.fee-player{background:var(--ui-page);border:1px solid var(--ui-line)}
 body:not(.home-page) main :is(.game-card,.cup-card) h3{font-size:var(--ios-card-title)}
 body:not(.home-page) main :is(.game-card,.cup-card) p{font-size:var(--ios-label)}
 body:not(.home-page) main .course-open{font-size:var(--ios-secondary)}
@@ -85,7 +85,7 @@ body:not(.home-page) main .course-open{font-size:var(--ios-secondary)}
 body:not(.home-page) main :is(input:not([type="checkbox"],[type="radio"]),select,textarea){font-size:16px}
 
 /* 時間／地點／提醒：單色線條符號；保留原文字及可辨識性。 */
-.training-icon-line .training-meta-icon{display:inline-block;flex:0 0 16px;width:16px;height:16px;align-self:center;background:#c9d7ce;mask-repeat:no-repeat;mask-position:center;mask-size:14px 14px;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;-webkit-mask-size:14px 14px}
+.training-icon-line .training-meta-icon{display:inline-block;flex:0 0 16px;width:16px;height:16px;align-self:center;background:var(--ui-icon);mask-repeat:no-repeat;mask-position:center;mask-size:14px 14px;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;-webkit-mask-size:14px 14px}
 .training-meta-icon.icon-clock{--meta-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E")}
 .training-meta-icon.icon-pin{--meta-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0Z'/%3E%3Ccircle cx='12' cy='10' r='2.2'/%3E%3C/svg%3E")}
 .training-meta-icon.icon-megaphone{--meta-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9v6h5l11 4V5L8 9H3Zm5 6 2 5h3l-2-4M21 10v4'/%3E%3C/svg%3E")}
@@ -95,7 +95,7 @@ body:not(.home-page) main :is(input:not([type="checkbox"],[type="radio"]),select
 body:not(.home-page) main :is(.training-add-block .add-toggle,.training-inline-add){display:block;width:100%;min-height:46px;padding:8px 14px;text-align:center;font-size:16px;font-weight:700;background:#f5c542;color:#102419;border:1px solid #f5c542;border-radius:10px}
 body:not(.home-page) main .training-add-block .add-toggle[hidden]{display:none}
 
-.fee-mine-heading{display:flex;align-items:baseline;justify-content:space-between;gap:4px}.fee-mine-heading .fee-start-date{font-size:13px;color:#c9d7ce;text-align:right}.receipt-member-area[hidden]{display:none!important}
+.fee-mine-heading{display:flex;align-items:baseline;justify-content:space-between;gap:4px}.fee-mine-heading .fee-start-date{font-size:13px;color:var(--ui-secondary);text-align:right}.receipt-member-area[hidden]{display:none!important}
 
 /* Candidate: iOS PageScroll and PlayerCard geometry; keep existing content and links. */
 body.home-page>main{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));padding-top:12px}
@@ -103,40 +103,40 @@ body.home-page .home-overview{margin-top:0;gap:14px}
 body.home-page .home-overview>.home-details:empty{display:none}
 body.home-page .home-overview section.player-cards-section{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;gap:12px}
 body.home-page .home-overview .player-cards-section>h2{padding-inline:0;margin:0;font-size:18px}
-body.home-page .home-overview .player-card{padding:14px;gap:10px;border-radius:14px;border:2px solid #869e8f;background:#1b2821}
+body.home-page .home-overview .player-card{padding:14px;gap:10px;border-radius:14px;border:2px solid var(--ui-outline);background:var(--ui-surface)}
 body.home-page .player-card-head{padding:0;gap:12px}
-body.home-page .player-card-head .service-player-number{width:52px;height:52px;font-size:22px;font-weight:800;border-radius:10px;background:#20362a;flex:none}
+body.home-page .player-card-head .service-player-number{width:52px;height:52px;font-size:22px;font-weight:800;border-radius:10px;background:var(--ui-badge);flex:none}
 body.home-page .player-card-head .service-player-info{display:grid;gap:4px;align-content:center;padding:0;min-width:0}
 body.home-page .player-card-head .service-player-name{font-size:18px;line-height:1.2;font-weight:700}
 body.home-page .player-card .card-rows{gap:10px}
-body.home-page .home-overview .player-card :is(button.card-row,.card-row){grid-template-columns:40px minmax(0,1fr) 14px;gap:10px;min-height:44px;padding:10px 12px;border:0;border-radius:10px;background:#0e1411;text-align:left}
-body.home-page .player-card .card-row-label{font-size:var(--ios-label);color:#c9d7ce;font-weight:var(--ios-label-weight)}
+body.home-page .home-overview .player-card :is(button.card-row,.card-row){grid-template-columns:40px minmax(0,1fr) 14px;gap:10px;min-height:44px;padding:10px 12px;border:0;border-radius:10px;background:var(--ui-page);text-align:left}
+body.home-page .player-card .card-row-label{font-size:var(--ios-label);color:var(--ui-secondary);font-weight:var(--ios-label-weight)}
 body.home-page .player-card .card-row-value{font-size:15px;gap:2px}
 body.home-page .player-card .card-row-value.muted{font-weight:400}
 body.home-page .player-card .card-row-note{font-size:13px}
-body.home-page .player-card .card-row-go{width:14px;color:#f5c542}
+body.home-page .player-card .card-row-go{width:14px;color:var(--ui-accent-text)}
 body.home-page .player-card .card-row-go::after{mask-size:14px;-webkit-mask-size:14px}
 body.home-page .home-overview .home-important{margin:0;padding:14px;border:2px solid #f5c542;border-radius:14px}
 /* iOS roster uses one outer frame and no repeated inner group frames. */
-details.reg-roster{border:2px solid #869e8f;border-radius:16px;background:#1b2821;padding:12px;margin-top:12px}
-details.reg-roster>summary{min-height:32px;padding:0;color:#f4f6f5;font-size:15px;line-height:1.3;font-weight:700}
+details.reg-roster{border:2px solid var(--ui-outline);border-radius:16px;background:var(--ui-surface);padding:12px;margin-top:12px}
+details.reg-roster>summary{min-height:32px;padding:0;color:var(--ui-text);font-size:15px;line-height:1.3;font-weight:700}
 details.reg-roster>.reg-roster-body{padding:6px 0 0;gap:8px}
 details.reg-roster .r37-group{border:0;padding:0;border-radius:0;background:transparent}
-details.reg-roster .r37-group>:is(summary,.r37-empty-title){min-height:32px;padding:0;font-size:14px;font-weight:600;color:#f4f6f5;gap:6px}
+details.reg-roster .r37-group>:is(summary,.r37-empty-title){min-height:32px;padding:0;font-size:14px;font-weight:600;color:var(--ui-text);gap:6px}
 details.reg-roster summary::after{mask-size:13px;-webkit-mask-size:13px}
 .r37-roster .r37-names{gap:6px 4px;padding:4px 0 0;container-type:inline-size}
-.r37-roster .r37-name{min-height:0;padding:0;background:transparent;border-radius:0;gap:2px;font-size:14.5px;font-size:clamp(10px,4.5cqi,14.5px);font-weight:400;color:#f4f6f5;line-height:1.25;text-align:left}
+.r37-roster .r37-name{min-height:0;padding:0;background:transparent;border-radius:0;gap:2px;font-size:14.5px;font-size:clamp(10px,4.5cqi,14.5px);font-weight:400;color:var(--ui-text);line-height:1.25;text-align:left}
 .r37-roster .r37-name-pair{grid-template-columns:28px minmax(0,1fr);gap:2px}
-.r37-roster .r37-name-pair .r127-number{font-size:13px;letter-spacing:-.5px;color:#f5c542}
-.r37-roster .r37-name.is-trial{outline:none;color:#c9d7ce}
-.r37-roster .r37-group.is-no .r37-name:not(.is-late){background:transparent;color:#f4f6f5}
-.r37-roster .r37-group.is-no .r37-name.is-late{outline:none;background:transparent;color:#ffb36b}
-.r37-roster .r37-group.is-no .r37-name.is-late b{color:#f5c542}
+.r37-roster .r37-name-pair .r127-number{font-size:13px;letter-spacing:-.5px;color:var(--ui-accent-text)}
+.r37-roster .r37-name.is-trial{outline:none;color:var(--ui-secondary)}
+.r37-roster .r37-group.is-no .r37-name:not(.is-late){background:transparent;color:var(--ui-text)}
+.r37-roster .r37-group.is-no .r37-name.is-late{outline:none;background:transparent;color:var(--ui-late-alt)}
+.r37-roster .r37-group.is-no .r37-name.is-late b{color:var(--ui-accent-text)}
 @media(max-width:345px){.r37-roster .r37-name-pair{grid-template-columns:24px minmax(0,1fr)}.r37-roster .r37-name-pair .r127-number{font-size:11px}}
 /* Neutral 8px dots; 26x24px selectable area. */
 .r36-dots{gap:0}
 body:not(.home-page) main button.r36-dot{position:relative;display:inline-grid;place-items:center;width:26px;height:24px;min-width:26px;min-height:24px!important;background:transparent!important;border:0!important;padding:0!important}
-body:not(.home-page) main button.r36-dot::after{content:'';width:8px;height:8px;border-radius:50%;background:#c9d7ce66}
+body:not(.home-page) main button.r36-dot::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--ui-dot)}
 body:not(.home-page) main button.r36-dot.is-on::after{background:#f5c542}
 
 body:not(.home-page) main :is(.training-add-block .add-toggle,.training-inline-add,.announcement-add-block .add-toggle,.announcement-inline-add){display:block;width:max-content;max-width:100%;min-height:44px;padding:8px 18px;margin-inline:auto;text-align:center;font-size:16px;font-weight:700;background:#f5c542;color:#102419;border:1px solid #f5c542;border-radius:10px}
@@ -145,38 +145,38 @@ body:not(.home-page) main :is(.training-add-block .add-toggle,.training-inline-a
 /* 133: native build33 member registration, verified with actual rendered card.
    Keep date and RSVP permission rules; align only the member-page appearance. */
 body .registration-screen.r31 .r31-strip{padding:0}
-body .registration-screen.r31 .r31-strip .r31-date{height:44px;min-height:44px;gap:2px;background:#0e1411;border:1px solid #304237;border-radius:10px;color:#f4f6f5;line-height:1.2}
+body .registration-screen.r31 .r31-strip .r31-date{height:44px;min-height:44px;gap:2px;background:var(--ui-page);border:1px solid var(--ui-line);border-radius:10px;color:var(--ui-text);line-height:1.2}
 body .registration-screen.r31 .r31-strip .r31-date.selected{color:#102419!important;background:#f5c542;border-color:#f5c542}
 body .registration-screen.r31 .r31-date .date-label{font-size:15px;font-weight:700}
 body .registration-screen.r31 .r31-date .date-weekday{font-size:12px;font-weight:400}
-body .registration-screen.r31 .r31-date.is-holiday:not(.selected),body .registration-screen.r31 .r31-date.is-holiday:not(.selected) :is(.date-label,.date-weekday){color:#ff8884!important}
+body .registration-screen.r31 .r31-date.is-holiday:not(.selected),body .registration-screen.r31 .r31-date.is-holiday:not(.selected) :is(.date-label,.date-weekday){color:var(--ui-red-text)!important}
 body .registration-screen.r31 .r31-date.selected :is(.date-label,.date-weekday,.date-holiday){color:#102419!important}
 body.registration-page .registration-screen.r31 .r31-kids{gap:8px}
-body.registration-page .registration-screen.r31 .r31-kids button{flex:0 0 auto;min-height:38px;padding:0 14px;font-size:15px;font-weight:400;opacity:1;border-radius:10px;background:#22352b;color:#f4f6f5}
+body.registration-page .registration-screen.r31 .r31-kids button{flex:0 0 auto;min-height:38px;padding:0 14px;font-size:15px;font-weight:400;opacity:1;border-radius:10px;background:var(--ui-control);color:var(--ui-text)}
 body.registration-page .registration-screen.r31 .r31-kids button.selected{background:#f5c542;border-color:#f5c542;color:#102419;font-weight:700}
-body.registration-page .registration-screen.r31 .reg-withdraw{background:transparent;border:0;color:#f5c542;font-size:14px;font-weight:600;padding:0 2px}
-body .r124-member-card .r36-date{color:#f4f6f5}
+body.registration-page .registration-screen.r31 .reg-withdraw{background:transparent;border:0;color:var(--ui-accent-text);font-size:14px;font-weight:600;padding:0 2px}
+body .r124-member-card .r36-date{color:var(--ui-text)}
 body .r124-member-card .r36-status{border:0;padding:0}
 body .r124-member-card .r36-kids{gap:6px 8px}
 body .r124-member-card .training-attendance .pill{outline:none;padding:4px 8px;border:0;border-radius:6px;font-size:12px;font-weight:700;line-height:1.25}
 body .r124-member-card .training-attendance .pill .date-dot{display:none}
-body .r124-member-card .training-icon-line{gap:6px;font-size:15px;font-weight:400;color:#f4f6f5}
+body .r124-member-card .training-icon-line{gap:6px;font-size:15px;font-weight:400;color:var(--ui-text)}
 body .r124-member-card .training-icon-line .line-icon{flex:0 0 16px}
 body.registration-page .r124-member-slide .r36-pair{gap:10px}
-body.registration-page .r124-member-slide .r36-btn{font-weight:700;background:#22352b!important;border:1px solid #869e8f!important}
-body.registration-page .r124-member-slide .r36-btn.is-yes.is-on{background:#1b4932!important;border:2px solid #f5c542!important}
-body.registration-page .r124-member-slide .r36-btn.is-no.is-on{background:#542624!important;border:2px solid #f5c542!important}
+body.registration-page .r124-member-slide .r36-btn{font-weight:700;background:var(--ui-control)!important;border:1px solid var(--ui-outline)!important}
+body.registration-page .r124-member-slide .r36-btn.is-yes.is-on{background:var(--ui-success-strong)!important;border:2px solid #f5c542!important}
+body.registration-page .r124-member-slide .r36-btn.is-no.is-on{background:var(--ui-leave)!important;border:2px solid #f5c542!important}
 body.registration-page main .registration-screen.r31 .r31-kids{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-width:0}
 body.registration-page main .registration-screen.r31 .r31-kids::-webkit-scrollbar{display:none}
 @media(min-width:346px){.r37-roster .r37-name-pair .r37-player-text.is-long{font-size:10px}}
 body.home-page .player-card-head .player-groups{gap:6px;margin:0}
-body.home-page .player-card-head .player-group{font-size:12px;font-weight:600;line-height:1.3;color:#c9d7ce;border:1px solid #657e70;border-radius:6px;padding:2px 7px}
-body.home-page .home-overview .home-important{background:#1b2821}
+body.home-page .player-card-head .player-group{font-size:12px;font-weight:600;line-height:1.3;color:var(--ui-secondary);border:1px solid var(--ui-divider);border-radius:6px;padding:2px 7px}
+body.home-page .home-overview .home-important{background:var(--ui-surface)}
 
 /* Single add affordance, no reflow of the shared logo/brand header. */
 body main .page-add-heading{display:flex;align-items:center;justify-content:space-between;gap:4px}
 body main .page-add-heading h2{margin:0;min-width:0}
-body main button.page-add-glyph{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 44px;width:44px!important;min-width:44px;height:44px;min-height:44px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#f5c542!important;font-size:26px!important;font-weight:600!important;line-height:1!important}
+body main button.page-add-glyph{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 44px;width:44px!important;min-width:44px;height:44px;min-height:44px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--ui-accent-text)!important;font-size:26px!important;font-weight:600!important;line-height:1!important}
 body main button.page-add-glyph[hidden]{display:none!important}
 body:not(.home-page) main .add-block>.page-add-glyph{margin-left:auto!important}
 body.registration-page .registration-schedule-heading:has(.page-add-glyph){flex-wrap:wrap;gap:2px}
@@ -201,18 +201,18 @@ body main .time-picker .time-dash{padding:0;font-size:16px}
 body main .time-range{margin:2px 0 6px}
 
 /* 134: manager roll-call compact layout, match native. */
-body main .staff-attendance .checkin-compact-panel{display:flex;flex-direction:column;gap:10px;padding:14px;margin:12px 0 0;border:2px solid #869e8f;border-radius:16px}
+body main .staff-attendance .checkin-compact-panel{display:flex;flex-direction:column;gap:10px;padding:14px;margin:12px 0 0;border:2px solid var(--ui-outline);border-radius:16px}
 body main .staff-attendance .checkin-compact-panel>*{margin:0;min-width:0}
 body main .checkin-compact-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 body main .checkin-compact-heading h2{margin:0;font-size:18px;font-weight:700}
-body main .checkin-pending-badge{font-size:14px;font-weight:700;color:#f5c542;white-space:nowrap}
+body main .checkin-pending-badge{font-size:14px;font-weight:700;color:var(--ui-accent-text);white-space:nowrap}
 body main .checkin-compact-panel .checkin-tools{display:block;width:100%}
 body main .checkin-compact-panel .checkin-fill{width:100%;max-width:none;min-height:44px;white-space:nowrap;font-size:15px;font-weight:700}
 body main .checkin-compact-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;font-size:13px;font-weight:600}
 body main .checkin-coach-read{display:flex;justify-content:space-between;align-items:center;font-size:14px}
 body main .checkin-progress[hidden],body main .checkin-pending-badge[hidden]{display:none!important}
 
-body main .staff-attendance>section{margin-top:0;border:2px solid #869e8f;border-radius:16px;padding:14px}
+body main .staff-attendance>section{margin-top:0;border:2px solid var(--ui-outline);border-radius:16px;padding:14px}
 body main .staff-attendance .checkin-compact-panel .checkin-player{padding:10px;margin-block:6px}
 body main .staff-attendance .checkin-compact-panel .checkin-planned{display:block;margin:8px 0;font-size:13px}
 
@@ -254,10 +254,10 @@ body main .registration-screen.r31>section.registration-block:has(>.r138-carouse
 body:not(.home-page) main section:has(>.service-rows:last-child),body:not(.home-page) main section.page-add-section:has(>.ann-card:last-child){padding-bottom:calc(var(--ios-section-bottom-frame) - 2px)}
 
 /* 144: reversible announcement unpublish, separated from primary save. */
-body main button.announcement-manual-hide{min-height:46px;background:#542624!important;border:1px solid #ff8884!important;color:#fff!important;font-size:16px;font-weight:700}
+body main button.announcement-manual-hide{min-height:46px;background:var(--ui-leave)!important;border:1px solid var(--ui-status-line)!important;color:#fff!important;font-size:16px;font-weight:700}
 
 /* 147：22px視覺框貼齊18px標題字；按鈕實際44px，不縮小觸控。 */
-body main .registration-screen.r31 button:is(.r38-today,.r31-cal-toggle),body main .roster-browse.r31 button:is(.r38-today,.r31-cal-toggle){position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px!important;height:44px!important;padding:0 6px!important;border:0!important;background:transparent!important;color:#f5c542!important;box-shadow:none!important;border-radius:0;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;white-space:nowrap;line-height:1!important;flex:0 0 auto;isolation:isolate}
+body main .registration-screen.r31 button:is(.r38-today,.r31-cal-toggle),body main .roster-browse.r31 button:is(.r38-today,.r31-cal-toggle){position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px!important;height:44px!important;padding:0 6px!important;border:0!important;background:transparent!important;color:var(--ui-accent-text)!important;box-shadow:none!important;border-radius:0;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;white-space:nowrap;line-height:1!important;flex:0 0 auto;isolation:isolate}
 body main .registration-screen.r31 button:is(.r38-today,.r31-cal-toggle)::before,body main .roster-browse.r31 button:is(.r38-today,.r31-cal-toggle)::before{content:'';position:absolute;inset-inline:0;top:50%;transform:translateY(-50%);height:22px;border:1px solid #e4ac15;border-radius:5px;box-sizing:border-box;pointer-events:none;z-index:-1;mask:none;-webkit-mask:none;background:transparent}
 body main :is(.registration-screen.r31,.roster-browse.r31) button.r38-today{margin-block:-6px!important}
 body main :is(.registration-screen.r31,.roster-browse.r31) button.r38-today[hidden]{display:none!important}
@@ -268,12 +268,12 @@ body main :is(.registration-screen.r31,.roster-browse.r31) button.r38-today[hidd
 body:not(.home-page) main section.admin-module-heading{padding-bottom:calc(var(--ios-section-bottom-frame) - 2px);display:grid;gap:var(--ios-content-gap);grid-template-columns:minmax(0,1fr)}
 body main section.admin-module-heading>h2,body main section.admin-module-heading>.page-add-heading,body main section.admin-module-heading>.module-help-box{margin-block:0}
 
-.camp-report{margin-top:8px}.camp-report-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.camp-report-stat{text-align:center;display:grid;gap:3px;padding:7px 3px;border:1px solid var(--ios-border,#869e8f);border-radius:8px}.camp-report-stat b{font-size:14px;overflow-wrap:anywhere}.camp-report-stat small{color:#c7d7cc}
+.camp-report{margin-top:8px}.camp-report-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.camp-report-stat{text-align:center;display:grid;gap:3px;padding:7px 3px;border:1px solid var(--ios-border,var(--ui-outline));border-radius:8px}.camp-report-stat b{font-size:14px;overflow-wrap:anywhere}.camp-report-stat small{color:var(--ui-secondary-alt)}
 
 /* A header-owned add slot must not occupy a row while closed. */
 body main .header-slot:not(:has(>button:not([hidden]))):not(:has(>.add-body:not([hidden]))){display:none!important;margin:0!important;padding:0!important}
 
-body main button.camp-amount.link{background:transparent!important;border:0!important;box-shadow:none!important;color:#f5c542!important;min-height:32px;padding:0 2px;font-weight:700;font-size:13px;white-space:nowrap;text-decoration:underline} .camp-detail-inline{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+body main button.camp-amount.link{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--ui-accent-text)!important;min-height:32px;padding:0 2px;font-weight:700;font-size:13px;white-space:nowrap;text-decoration:underline} .camp-detail-inline{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 
 /* Shared card: coach stays at trailing edge even if counts are not supplied. */
 .r124-member-card .r123-card-meta .r58-coach{margin-left:auto}
@@ -296,7 +296,7 @@ body main .onsite-row{display:grid;grid-template-columns:minmax(0,1fr) 82px 43px
 body main .onsite-row strong{font-size:16px;font-weight:700;overflow-wrap:anywhere;min-width:0}
 .onsite-amount{font-weight:400;font-size:13px;line-height:1.2;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}
 .onsite-status{font-size:12px;text-align:center;white-space:nowrap}
-body main .onsite-row button{padding:0;line-height:1;min-height:44px;width:44px;border:0;background:none;color:var(--gold);font-size:13px;font-weight:600;display:grid;place-items:center}
+body main .onsite-row button{padding:0;line-height:1;min-height:44px;width:44px;border:0;background:none;color:var(--ui-gold-text);font-size:13px;font-weight:600;display:grid;place-items:center}
 body main .onsite-row .onsite-pay span{border:1px solid var(--gold);border-radius:6px;width:42px;height:28px;display:grid;place-items:center;box-sizing:border-box}
 body main .onsite-row .onsite-cancel{font-size:12px;font-weight:400;color:inherit;opacity:.75}
 @media(max-width:360px){body main .onsite-row{grid-template-columns:minmax(0,1fr) 65px 39px 44px 44px;gap:3px}.onsite-amount{font-size:11px}.onsite-status{font-size:11px}}
