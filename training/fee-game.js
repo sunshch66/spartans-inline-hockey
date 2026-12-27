@@ -259,7 +259,7 @@ function gameAdminPanel(){
  if(feeData.error)return sec('報名管理',el('p',{class:'warn',text:feeData.error}),btn('重新載入',()=>{feeData=null;feeStale=true;render()}));
  // 第五十二批：比賽一層一層點進去（比賽列表 → 一場的隊伍 → 一隊的名單和費用）
  const inGame=b52Check();
- gameSlot=formSlot('新增報名項目（課程、比賽、活動）',()=>gameKindPicker(),{headerOnly:inGame});
+ gameSlot=formSlot('新增報名項目（課程、比賽、活動）',()=>gameKindPicker(),{headerOnly:true});
  if(inGame)return b52View();
  const games=feeData.games.filter(g=>courseFilter==='全部'||KIND_OF(g)===courseFilter);
  const pending=feeData.regs.filter(r=>r.status==='待審核').length;
@@ -338,15 +338,19 @@ function scheduleLines(g){
  if(!g.schedule?.length)return null;
  return el('ul',{class:'schedule-list'},...g.schedule.map(x=>el('li',{text:[x.date.slice(5),x.time,x.place].filter(Boolean).join('　')})));
 }
+function campTeams(rows){
+ const teams=new Map();for(const r of rows){const team=r.team||'未填隊別',key=r.playerId||r.player;let group=teams.get(team);if(!group){group=new Map();teams.set(team,group)}if(!group.has(key))group.set(key,[]);group.get(key).push(r)}
+ return [...teams].map(([name,people])=>({name,people:[...people].map(([key,rows])=>({key,rows}))})).sort((a,b)=>a.name==='斯巴達'?-1:b.name==='斯巴達'?1:b.people.length-a.people.length||a.name.localeCompare(b.name,'zh-Hant'));
+}
 function externalProjectAdminCard(g){
- const rows=Array.isArray(g.projectRegistrations)?g.projectRegistrations:[];
- const amounts=rows.filter(r=>r.amount!==null&&r.amount!==undefined);
- const pending=rows.filter(r=>r.feeStatus==='待核對').length;
- return div('card game-card camp-project-card',div('fee-player-head',el('h3',{},txt(g.type||'課程','course-type'),g.name),feeStatusPill(g.status)),scheduleLines(g),
-  g.note?el('p',{class:'game-note',text:g.note}):null,el('p',{class:'muted',text:'外部報名・專案費用'}),
+ const rows=Array.isArray(g.projectRegistrations)?g.projectRegistrations:[],teams=campTeams(rows);
+ const amounts=rows.filter(r=>r.amount!==null&&r.amount!==undefined),pending=rows.filter(r=>r.feeStatus==='待核對').length;
+ const term=r=>String(r.group||'').includes('高中')?'高中公開':String(r.group||'').includes('國中')?'國中':r.group;
+ const pay=r=>['待確認收款','已核對'].includes(r.feeStatus)&&Number(r.amount)>0?btn('確認收款',()=>run(async()=>{if(!await askConfirm('已實際收到「'+r.player+'」'+feeMoney(r.amount)+' 的營隊費？'))return;await api('feeCampPay',{gameId:g.id,id:r.id,amount:r.amount,confirmReceived:true});await gameReloadQuiet()}),'camp-pay'):el('small',{class:'camp-state muted',text:r.amount==null&&r.feeStatus==='待核對'?'':r.feeStatus});
+ return div('card game-card camp-project-card',div('fee-player-head',el('h3',{},txt(g.type||'課程','course-type'),g.name),feeStatusPill(g.status)),scheduleLines(g),g.note?el('p',{class:'game-note',text:g.note}):null,el('p',{class:'muted',text:'外部報名・專案費用'}),
   btn('同步報名名單',()=>run(async()=>{const result=await api('feeCampSync',{gameId:g.id});msg('已新增 '+result.added+' 筆，共 '+result.total+' 筆');await gameReloadQuiet()}),'primary full'),
-  div('camp-project-line camp-project-summary',el('span',{text:'報名 '+rows.length+' 筆'+(pending?'（'+pending+' 筆待核對）':'')}),el('b',{text:'已核計 '+feeMoney(amounts.reduce((n,r)=>n+Number(r.amount),0))})),
-  ...rows.map(r=>div('game-reg camp-project-row',div('camp-project-line',el('span',{text:r.player+'｜'+r.group}),el('b',{text:r.amount==null?'待核對':feeMoney(r.amount)})),el('small',{class:'muted',text:[r.feeStatus,r.holdReason,r.paidBy?'收款人 '+r.paidBy:''].filter(Boolean).join('｜')}),['待確認收款','已核對'].includes(r.feeStatus)&&Number(r.amount)>0?div('camp-project-payment',btn('確認收款',()=>run(async()=>{if(!await askConfirm('已實際收到「'+r.player+'」'+feeMoney(r.amount)+' 的營隊費？'))return;await api('feeCampPay',{gameId:g.id,id:r.id,amount:r.amount,confirmReceived:true});await gameReloadQuiet()}))):null)));
+  div('camp-project-line camp-project-summary',el('span',{text:teams.reduce((n,t)=>n+t.people.length,0)+' 人／'+rows.length+' 筆'+(pending?'（'+pending+' 筆待核對）':'')}),el('b',{text:'已核計 '+feeMoney(amounts.reduce((n,r)=>n+Number(r.amount),0))})),
+  ...teams.map(t=>div('camp-team',el('h4',{text:t.name+'（'+t.people.length+' 人）'}),...t.people.map(p=>div('camp-person',...p.rows.map((r,i)=>div('camp-person-reg',div('camp-person-line',el('strong',{class:'camp-name',text:i?'':r.player}),el('span',{class:'camp-term',text:term(r)}),el('b',{class:'camp-amount',text:r.amount==null?'待核對':feeMoney(r.amount)}),pay(r)),r.holdReason||r.paidBy?el('small',{class:'muted',text:[r.holdReason,r.paidBy?'收款人 '+r.paidBy:''].filter(Boolean).join('｜')}):null)))))));
 }
 function gameCard(g){
  if(g.mode==='外部報名')return externalProjectAdminCard(g);
