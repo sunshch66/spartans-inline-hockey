@@ -398,7 +398,7 @@ function reg(){
  const head=div('registration-schedule-heading',
   el('span',{class:'r38-head-left'},el('h2',{text:'近期訓練'}),todayBtn),
   el('span',{class:'r31-head-right'},deadline?el('span',{class:'deadline-note'+(deadline==='已截止'?' is-closed':'')},deadline):null,
-   btn(regCal.open?'✕ 關閉月曆':'多選',()=>{regCal.open=!regCal.open;if(regCal.open){regCal.month=(day||todayTaipei()).slice(0,7);regCal.sel=day&&regSessionsForDay(day).length?[day]:[];regCal.msg=null;regNoteReset()}else regCalFlushNow();render()},'r31-cal-toggle'+(regCal.open?' is-on':''),saving)),inlineAdd);
+   btn(regCal.open?'✕ 關閉月曆':'多選',()=>{regCal.open=!regCal.open;if(regCal.open){regCal.month=(day||todayTaipei()).slice(0,7);regCal.sel=day&&regSessionsForDay(day).length?[day]:[];regCal.msg=null;regNoteReset()}else regCalFlushNow();render()},'r31-cal-toggle'+(regCal.open?' is-on':''),saving),inlineAdd));
  const kidSwitch=regKidSwitch(saving);
  const withdraw=!regCal.open&&session?registrationWithdrawButton(session):null;
  const block=el('section',{class:'registration-schedule registration-block'},head,
@@ -412,8 +412,8 @@ function reg(){
  const td=todayTaipei();
  const all=regSessionsAll().filter(s=>s.date>=td&&regVisibleOnSchedule(s,td))
   .sort((a,b)=>a.date.localeCompare(b.date)||(REG_ORDER[a.slot]??9)-(REG_ORDER[b.slot]??9));
- block.append(regCarousel(all,familyMember));
- const dayDots=regDayDots();if(dayDots)block.append(dayDots);
+ const dayDots=regDayDots();
+ block.append(div('r138-carousel-stack',regCarousel(all,familyMember),dayDots));
  if(!session||!child)return root;
  const c0=regCan(session);
  if(data.admin&&(c0.attend||c0.leave)){
@@ -473,6 +473,12 @@ function regCardMeta123(s,coachTag){
  return div('r123-card-meta',hasCounts?el('span',{class:'r36-count',text:'出席 '+(number(counts.attend)+number(counts.trial))+'・請假 '+number(counts.leave)}):null,
   coachTag?el('span',{class:'r58-coach',text:coachTag}):null);
 }
+function regShowClosedHint(session,c,now=Date.now()){
+ if(c.attend||c.leave)return false;
+ const d=String(session?.date||'').replaceAll('/','-');
+ const cutoff=new Date(d+'T00:00:00+08:00').getTime()-60000;
+ return !Number.isFinite(cutoff)||now<cutoff;
+}
 function regSlideCard(s,showNames,isCur,staff=null){
  const {item,note}=trainingContent(s);
  const w='日一二三四五六'[trainingWeekday(s.date)];
@@ -509,11 +515,11 @@ function regSlideCard(s,showNames,isCur,staff=null){
    if(busy===st)b.append(el('span',{class:'btn-spinner','aria-hidden':'true'}),'處理中');else b.append((on?'✓ ':'')+(st==='請假'&&c.lateOnly?'臨時請假':st));
    return b};
   // iOS 一樣：資訊卡與操作鈕分開；保留真實失敗、選中效果以及截止權限，不顯示重複的成功框或替誰登記文字。
-  const actions=div('r36-act',
+  const actions=div('r36-act'+(!c.attend&&!c.leave?' is-closed':''),
    isCur&&regCal.msg?.state==='failed'?regCalStatus():null,
    isCur&&regCal.msg?.state==='saved'?el('span',{class:'r124-sr-status',role:'status',text:regCal.msg.text}):null,
    div('r36-pair',mk('出席'),mk('請假')),
-   !c.attend&&!c.leave?el('p',{class:'r36-hint',text:'這場已截止，不能再改。'}):null);
+   regShowClosedHint(s,c)?el('p',{class:'r36-hint',text:'這場已截止，不能再改。'}):null);
   return div('r124-member-slide',card,actions);
  }
  return div('r124-member-slide',card,el('p',{class:'r36-hint',text:'這個孩子不能登記這個場次'}));

@@ -219,3 +219,11 @@ body main .staff-attendance .checkin-compact-panel .checkin-player{padding:10px;
 body main .staff-attendance .checkin-compact-panel .checkin-planned{display:block;margin:8px 0;font-size:13px}
 
 body main .checkin-compact-counts:empty{display:none}
+
+/* 138: tighter training section and one right-aligned action cluster; no permission changes. */
+body main .registration-screen.r31>section.registration-block{gap:8px;padding-block:10px}
+body main .registration-screen.r31 .registration-schedule-heading{justify-content:flex-start;gap:4px;flex-wrap:wrap}
+body main .registration-screen.r31 .registration-schedule-heading>.r38-head-left{margin-right:auto}
+body main .registration-screen.r31 .registration-schedule-heading>.r31-head-right{margin-left:auto;gap:6px;flex-wrap:nowrap;flex:0 0 auto}
+.r138-carousel-stack{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px}
+body main .r124-member-slide .r36-act.is-closed .r36-btn{min-height:44px;height:44px;padding-block:0}
