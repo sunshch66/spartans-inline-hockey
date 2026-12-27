@@ -227,7 +227,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style><link rel="stylesheet" href="ios-typography.css?v=143"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=115"></script><script src="family-quick.js?v=136"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=140"></script><script src="training-roster.js?v=136"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=137"></script><script src="fee-plan-all.js?v=137"></script><script src="coach-pay.js?v=136"></script><script defer src="fee-receipt.js?v=137"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=103"></script><script src="role-perm.js?v=133"></script><script>
+</style><link rel="stylesheet" href="ios-typography.css?v=144"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=115"></script><script src="family-quick.js?v=144"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=140"></script><script src="training-roster.js?v=136"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=137"></script><script src="fee-plan-all.js?v=137"></script><script src="coach-pay.js?v=136"></script><script defer src="fee-receipt.js?v=137"></script><script src="team-handbook.js?v=2"></script><script src="team-board.js?v=103"></script><script src="role-perm.js?v=133"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -459,7 +459,7 @@ document.addEventListener('visibilitychange',checkDayChange);window.addEventList
 async function refresh(){await reloadState();setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='143';
+const TEST_BUILD='144';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -2219,7 +2219,7 @@ function announcementManager(){
   }),'primary full');
   return sec(r?'✏️ 修改公告':'➕ 新增公告',category.node,el('label',{},'標題',titleInput,counter),el('label',{},'內容',body),scope.node,
    el('label',{},'自動下架日期（選填，過了這天就不顯示；空白＝一直顯示）',expire),
-   el('label',{class:'check-line'},important,' 重要公告（首頁排在最上面）'),save);
+   el('label',{class:'check-line'},important,' 重要公告（首頁排在最上面）'),save,r&&r[4]!=='下架'&&canEdit(r)?btn('手動下架',()=>setStatus(r,'hideAnnouncement','確定下架「'+r[1]+'」？下架後大家就看不到，之後可以重新上架。'),'danger full announcement-manual-hide'):null);
  };
  const slotForm=formSlot('新增公告',()=>edit());
  slotForm.node.classList.add('announcement-add-block');
@@ -2234,7 +2234,7 @@ function announcementManager(){
   if(launch.add||row)slotForm.edit(edit(row||null));
  }
  const sorted=list=>list.slice().sort((x,y)=>String(y.r[5]||'').localeCompare(String(x.r[5]||'')));
- const setStatus=(r,act,question)=>run(async()=>{if(question&&!await askConfirm(question))return;await api(act,{id:r[0]});msg(act==='hideAnnouncement'?'已下架':'已重新上架');await reloadAdminAndState()});
+ const setStatus=(r,act,question)=>run(async()=>{const owner=admin,scope=roleRequestScope();if(question&&!await askConfirm(question,{ok:'下架'}))return;if(owner!==admin||scope!==roleRequestScope()||!canEdit(r))throw Error('公告權限已變更，請重新整理');const result=await api(act,{id:r[0]});if(result!==true)throw Error('未能確認公告狀態，請重新整理核對');msg(act==='hideAnnouncement'?'已下架':'已重新上架');await reloadAdminAndState()});
  const card=({r})=>div('card announcement-card',
   el('strong',{text:annTitle({title:r[1],category:r[6]})}),
   el('div',{class:'muted',text:[r[10]==='重要'?'重要':'',ANN_SCOPE_LABELS[annScopeName(r[3])]||r[3],(r[5]||'').slice(0,10),r[8]?'已修改':'',r[9]?(r[9]<todayTaipei()?'已過下架日 '+r[9]:r[9]+' 自動下架'):''].filter(Boolean).join('・')}),

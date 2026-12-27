@@ -3,6 +3,8 @@ function familyQuickCan(kind,item,d=data){
  if(d?.parentView!==true||previewAs()||!grants?.allowed?.includes(kind))return false;
  return !item||(typeof item.id==='string'&&grants.edits?.[kind]?.includes(item.id)===true);
 }
+function familyQuickHideAllowed(kind,id,result,allowed){return allowed&&kind==='announcement'&&typeof id==='string'&&!!id&&result?.id===id&&result.canHide===true}
+function familyQuickHideReceipt(receipt,id){return !!id&&receipt?.saved===true&&receipt.hidden===true&&receipt.kind==='announcement'&&receipt.id===id}
 // All edit intents preserve the current page until the final form is ready.
 let editOpenPending=null, editOpenGeneration=0;
 function editOpenCancel(){
@@ -103,7 +105,7 @@ function familyQuickOpen(kind,item=null){
    }
   }else return;
   const status=el('p',{role:'status',class:'muted'});
-  let saving=false,uncertain=false;
+  let saving=false,uncertain=false,hide=null;
   const save=btn(kind==='announcement'&&!id?'發布公告':'儲存',async()=>{
    if(!current()||saving||uncertain)return;
    const payload={...Object.fromEntries(Object.entries(f).map(([k,x])=>[k,String(x.get()||'')])),kind,id};
@@ -112,7 +114,8 @@ function familyQuickOpen(kind,item=null){
    if(kind==='tournament'){payload.revision=result.revision||'';payload.open=open.filter(x=>x.box.checked).map(x=>x.type);}
    if(kind==='training'&&!f.time.valid()){status.textContent='結束時間要晚於開始時間。';return}
    if(kind==='announcement'&&!await askConfirm(id?'確定儲存公告修改？':'確定在官方網站發布這則公告？'))return;
-   saving=true;save.disabled=true;close.disabled=true;status.textContent='儲存中…';
+   if(!current()||saving||uncertain)return;
+   saving=true;save.disabled=true;if(hide)hide.disabled=true;close.disabled=true;status.textContent='儲存中…';
    try{
     // 只改上課教練／本場收費、場次本身沒改：不用再存場次（已開訓的場次也能補填教練）
     const same=kind==='training'&&id&&['date','slot','type','time','location','note'].every(k=>String(payload[k]||'').replaceAll('-','/').trim()===String(result[k]||'').replaceAll('-','/').trim());
@@ -125,10 +128,23 @@ function familyQuickOpen(kind,item=null){
     status.textContent='已儲存。';uncertain=true;msg('已儲存');
     try{await reloadState()}catch{status.textContent='已儲存，請重新整理查看。'}
    }catch(e){if(e?.server){status.textContent='沒有儲存：'+e.message;msg(e.message,true)}else{uncertain=true;status.textContent='未能確認是否儲存，請重新整理確認後再操作。'}}
-   finally{saving=false;save.disabled=uncertain;close.disabled=false}
+   finally{saving=false;save.disabled=uncertain;if(hide)hide.disabled=uncertain;close.disabled=false}
   },'primary full');
+  if(familyQuickHideAllowed(kind,id,result,familyQuickCan(kind,item)))hide=btn('手動下架',async()=>{
+   if(!current()||saving||uncertain||!familyQuickHideAllowed(kind,id,result,true))return;
+   if(!await askConfirm('確定手動下架公告？下架後隊員將看不到，之後可從公告管理重新上架。',{ok:'下架'}))return;
+   if(!current()||saving||uncertain)return;
+   saving=true;save.disabled=true;hide.disabled=true;close.disabled=true;status.textContent='下架中…';
+   try{
+    const receipt=await api('familyQuickSave',{kind:'announcement',id,hide:true});
+    if(!familyQuickHideReceipt(receipt,id))throw Error('unknown');
+    uncertain=true;status.textContent='已下架。';
+    if(scopeCurrent()){msg('已下架，可從公告管理重新上架');try{await reloadState();if(panel.isConnected)panel.remove()}catch{status.textContent='已下架，請重新整理查看。'}}
+   }catch(e){if(e?.server){status.textContent='沒有下架：'+e.message;msg(e.message,true)}else{uncertain=true;status.textContent='未能確認是否下架，請重新整理確認後再操作。';try{await reloadState()}catch{}}}
+   finally{saving=false;save.disabled=uncertain;hide.disabled=uncertain;close.disabled=false}
+  },'danger full announcement-manual-hide');
   const feeLock=kind==='training'&&id&&typeof feeLockGuard==='function'?feeLockGuard(id,[f.type?.node,coachField?.node]):null;
-  area.replaceChildren(...(feeLock?[feeLock]:[]),...Object.values(f).map(v=>v.node),...(coachField?[coachField.node]:[]),...(important?[el('label',{class:'check-line'},important,' 重要公告')]:[]),...(open.length?[txt('新盃賽先不開放報名，不設定費用。','muted'),...open.map(x=>el('label',{class:'check-line'},x.box,x.type))]:[]),save,status);
+  area.replaceChildren(...(feeLock?[feeLock]:[]),...Object.values(f).map(v=>v.node),...(coachField?[coachField.node]:[]),...(important?[el('label',{class:'check-line'},important,' 重要公告')]:[]),...(open.length?[txt('新盃賽先不開放報名，不設定費用。','muted'),...open.map(x=>el('label',{class:'check-line'},x.box,x.type))]:[]),save,...(hide?[hide]:[]),status);
   if(!scopeCurrent())return;
   ticket=++familyQuickTicket;
   const prior=root.querySelector('.family-quick-panel');

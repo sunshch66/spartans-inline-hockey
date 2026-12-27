@@ -253,3 +253,6 @@ body.registration-page main .r124-member-slide{gap:10px}
 /* 143: optical edge alignment; preserve 24px dot hit area and full 52px actions. */
 body main .registration-screen.r31>section.registration-block:has(>.r138-carousel-stack:last-child>.r36-dots){padding-bottom:calc(var(--ios-section-bottom-dots) - 2px)}
 body:not(.home-page) main section:has(>.service-rows:last-child),body:not(.home-page) main section.page-add-section:has(>.ann-card:last-child){padding-bottom:calc(var(--ios-section-bottom-frame) - 2px)}
+
+/* 144: reversible announcement unpublish, separated from primary save. */
+body main button.announcement-manual-hide{min-height:46px;background:#542624!important;border:1px solid #ff8884!important;color:#fff!important;font-size:16px;font-weight:700}
