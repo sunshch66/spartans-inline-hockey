@@ -154,7 +154,7 @@ function roster(){
     copyNote.replaceChildren('無法自動複製，請長按下面文字複製：',box);box.select()}
   },'full'),lineShareLink(unregisteredText()),copyNote));
  }
- if(record.counts.trial)root.append(el('p',{class:'muted',text:'另有 '+record.counts.trial+' 位試訓球員登記出席'}));
+ if(staff&&record.counts.trial)root.append(el('p',{class:'muted',text:'另有 '+record.counts.trial+' 位試訓球員登記出席'}));
  const list=record.list.filter(p=>!selectedFilter||
   (p.category!=='臨時試訓'&&(p.status||'尚未登記')===selectedFilter));
  if(!list.length)root.append(el('p',{class:'muted',text:selectedFilter?'此場次沒有符合篩選的球員':'目前沒有可顯示的球員'}));
@@ -164,7 +164,7 @@ function roster(){
   const cls='r37-group is-'+({出席:'yes',請假:'no',尚未登記:'pending'}[value]||'pending');
   const title=[value?dotFor(value):null,label+' '+members.length+' 人',value==='請假'&&members.some(p=>p.late)?el('small',{class:'r39-late-note',text:'橘色＝臨時請假'}):null];
   shortBody.append(el('details',{class:cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...orderPlayers(members).map(p=>
-   el('span',{class:'r37-name'+(p.category==='臨時試訓'?' is-trial':'')+(value==='請假'&&p.late?' is-late':''),...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
+   el('span',{class:'r37-name'+(staff&&p.category==='臨時試訓'?' is-trial':'')+(value==='請假'&&p.late?' is-late':''),...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
     el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text'+(String(p.name||'').trim().length>4?' is-long':''),text:String(p.name||'').trim()})))))));
  };
  if(!selectedFilter){

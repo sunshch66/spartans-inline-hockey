@@ -172,7 +172,7 @@ function registrationRosterPeek(session,autoFit=false){
   const cls='r37-group is-'+({出席:'yes',請假:'no',尚未登記:'pending'}[value]);
   const title=[dotFor(value),label+' '+list.length+' 人',value==='請假'&&list.some(p=>p.late)?el('small',{class:'r39-late-note',text:'橘色＝臨時請假'}):null];
   if(!list.length){body.append(div(cls,div('r37-empty-title',...title)));continue}
-  const names=el('div',{class:'r37-names'},...list.map(p=>el('span',{class:'r37-name'+(catName(p.category)==='臨時試訓'?' is-trial':'')+(value==='請假'&&p.late?' is-late':''),
+  const names=el('div',{class:'r37-names'},...list.map(p=>el('span',{class:'r37-name'+(value==='請假'&&p.late?' is-late':''),
    ...(value==='請假'&&p.late?{title:'臨時請假'}:{})},
    el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text'+(String(p.name||'').trim().length>4?' is-long':''),text:String(p.name||'').trim()})))));
   const d=el('details',{class:cls},el('summary',{},...title),names);
@@ -412,7 +412,7 @@ function reg(){
  const root=div(session?'registration-screen r31':'registration-screen registration-empty r31');
  const inlineAdd=trainingFamilyAdd();
  const deadline=registrationDeadline();
- const todayBtn=el('button',{type:'button',class:'r38-today nav-left',hidden:true,'aria-label':'回到最早一個近期場次'},'回近期');
+ const todayBtn=el('button',{type:'button',class:'r38-today',hidden:true,'aria-label':'回到最早一個近期場次'},'回近期');
  const head=div('registration-schedule-heading',
   el('span',{class:'r38-head-left'},el('h2',{text:'近期訓練'}),todayBtn),
   el('span',{class:'r31-head-right'},deadline?el('span',{class:'deadline-note'+(deadline==='已截止'?' is-closed':'')},deadline):null,

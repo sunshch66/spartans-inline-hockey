@@ -30,6 +30,8 @@ function feeDueText(list){
 function campMemberFees(d,pid){const ids=new Set((d.games||[]).filter(g=>g.mode==='外部報名').map(g=>g.id));return (d.regs||[]).filter(r=>r.playerId===pid&&ids.has(r.gameId)&&r.status==='已核准'&&r.amount!=null&&['待確認收款','已核對','已收款'].includes(r.feeStatus)).map(r=>({id:r.id,playerId:pid,amount:r.amount,status:r.feeStatus==='已收款'?'已繳':'未繳'}))}
 function feeDueTag(list){const d=feeDueText(list);return txt(d.text,d.clear?'fee-clear':d.due?'fee-due':'fee-tbd')}
 const COURSE_TYPES=['比賽','精英班特訓','守門員特訓','外部教練課程'],MEMBER_TYPES=['正式球員','合訓球員','一般球員'];
+// Member presentation only: raw group names and IDs still drive pricing and qualification.
+function memberCourseGroupLabel(name){return ['正式球員','本隊球員','合訓球員','聯訓球員','外隊合訓','一般球員','外隊球員','自由球員','野馬球員','臨時試訓','試訓球員'].includes(String(name||'').trim())?'報名項目':name||''}
 const courseDefaultOpen=t=>t==='比賽'?['正式球員','合訓球員']:MEMBER_TYPES.slice();
 const courseWord=g=>g?.type==='比賽'?'比賽':'課程';
 const feeStatusPill=s=>txt(s,'pill fee-pill '+({'已繳':'att','未繳':'leave','作廢':'neutral','已核准':'att','待審核':'pending','不符資格':'leave','已取消':'neutral','金額待定':'pending'}[s]||'neutral'));
@@ -314,7 +316,7 @@ function gameForm(g,kind=KIND_OF(g)){
  const addRow=(x={})=>{
   const used=x.id&&regs.some(r=>r.groupId===x.id);
   if(isGame){list.append(b49TeamRow(x,g,used));return}
-  const gname=el('input',{placeholder:isGame?'組別名稱（例如女子組）':'班別或身分（例如正式球員）','aria-label':'組別名稱'});gname.value=x.name||'';
+  const gname=el('input',{placeholder:isGame?'組別名稱（例如女子組）':'班別或身分','aria-label':'組別名稱'});gname.value=x.name||'';
   const fee=el('input',{type:'number',inputmode:'numeric',min:'0',step:'1',placeholder:'費用（還不知道可空白）','aria-label':'費用'});fee.value=x.fee??'';
   const rule=el('input',{placeholder:'資格說明（例如 2010 年後出生）','aria-label':'資格說明'});rule.value=x.rule||'';
   const row=div('card game-group-row',grid(2,gname,fee),rule,used?el('small',{class:'muted',text:'已經有人報名，不能刪除'}):btn('刪除這一項',()=>row.remove(),'danger'));
@@ -342,7 +344,7 @@ function gameForm(g,kind=KIND_OF(g)){
   el('h3',{text:'誰可以報名'}),div('open-boxes',...openBoxes.map(x=>x.row)),
   isAct?null:el('h3',{text:isGame?'隊伍與比賽費':'班別與費用'}),
   isGame?b49DivisionList():null,
-  isAct?null:el('p',{class:'muted',text:isGame?'一個組別可以開好幾隊（例如青年組併帕克、青年組併野馬）。每一隊各收報名費和帶隊費：報名費總額等名單確定後，依我們加上併隊對方的總人數平均分攤（無條件進位）；帶隊費每人每天，比完賽按「帶隊費結算」才記。':'依身分不同價：每個身分一項，名稱寫「正式球員」「合訓球員」「一般球員」（「一般球員」就是外隊球員），家長只能報自己身分的那一項。'}),
+  isAct?null:el('p',{class:'muted',text:isGame?'一個組別可以開好幾隊（例如青年組併帕克、青年組併野馬）。每一隊各收報名費和帶隊費：報名費總額等名單確定後，依我們加上併隊對方的總人數平均分攤（無條件進位）；帶隊費每人每天，比完賽按「帶隊費結算」才記。':'不同身分可設定不同費用；本隊、聯訓及外隊的報名資格依既有設定，家長只會看到自己可報名的項目。'}),
   isAct?null:list,isAct?null:btn(isGame?'＋ 新增一隊':'＋ 新增一項',()=>addRow(),'full'),byRole,save);
 }
 function scheduleLines(g){
@@ -456,7 +458,7 @@ function gameRegisterForm(g,players,regs,after,help='',opt={}){
    &&(opt.admin||!MEMBER_TYPES.includes(x.name)||!pp.category||catName(pp.category)===x.name));
   if(full){boxes.replaceChildren(el('p',{class:'warn',text:'名額已滿（'+g.cap+' 人）'}));send.hidden=true;note.hidden=true;return}
   boxes.replaceChildren(...(open.length?open.map(x=>el('label',{class:'game-check'},el('input',{type:'checkbox',value:x.id}),
-   el('span',{class:'game-check-text'},el('b',{text:x.name}),x.rule?el('small',{class:'muted',text:x.rule}):null),feeMoneyTag(x.fee))):[el('p',{class:'muted',text:'這位球員每一組都報名了。'})]));
+   el('span',{class:'game-check-text'},el('b',{text:opt.admin?x.name:memberCourseGroupLabel(x.name)}),x.rule?el('small',{class:'muted',text:x.rule}):null),feeMoneyTag(x.fee))):[el('p',{class:'muted',text:'這位球員每一組都報名了。'})]));
   send.hidden=!open.length;note.hidden=!open.length;
  };
  const note=el('input',{placeholder:'備註（選填）','aria-label':'報名備註'});
@@ -469,7 +471,7 @@ function gameRegisterForm(g,players,regs,after,help='',opt={}){
  who.addEventListener('change',()=>{draw0();fillLine();lineBox.hidden=send.hidden});draw();fillLine();lineBox.hidden=send.hidden;
  send.addEventListener('click',()=>run(async()=>{const groupIds=[...boxes.querySelectorAll('input:checked')].map(b=>b.value);if(!groupIds.length)throw Error('請至少勾一個組別');
    const lid=lineId.value.trim();if(needLine&&!lid)throw Error('請填上課者的 LINE ID');
-   if(opt.admin&&!await askConfirm('確認代為報名「'+(players.find(p=>p.id===who.value)?.name||'球員')+'」？\n'+g.name+'：'+g.groups.filter(x=>groupIds.includes(x.id)).map(x=>x.name+' '+feeMoney(x.fee)).join('、')+'\n核准後可能產生費用。'))return;const out=await api('gameRegister',{gameId:g.id,playerId:who.value,groupIds,note:note.value,lineId:lid});msg('已報名：'+out.groups.join('、'));await after()}));
+   if(opt.admin&&!await askConfirm('確認代為報名「'+(players.find(p=>p.id===who.value)?.name||'球員')+'」？\n'+g.name+'：'+g.groups.filter(x=>groupIds.includes(x.id)).map(x=>x.name+' '+feeMoney(x.fee)).join('、')+'\n核准後可能產生費用。'))return;const out=await api('gameRegister',{gameId:g.id,playerId:who.value,groupIds,note:note.value,lineId:lid});msg('已報名：'+out.groups.map(x=>opt.admin?x:memberCourseGroupLabel(x)).join('、'));await after()}));
  // 只有一位球員時，名字已經在頁面最上面，不再重複
  const showName=players.length===1&&typeof data!=='undefined'&&data&&data.bound&&data.bound.length>1;
  return div('game-register',players.length>1?el('label',{},'球員',who):showName?el('p',{},el('b',{text:players[0].name})):null,boxes,lineBox,note,help?el('p',{class:'muted',text:help}):null,send);
@@ -564,7 +566,7 @@ function campMemberRegistrationRows(players,eligible,liveRegs,g,regRow){
 function gameMineBody(d){
  const out=[el('h2',{text:d.players.length?'報名專區':'課程資訊'})];
  const mine=d.players.filter(p=>p.canRegister);
- if(!d.players.length)out.push(el('p',{class:'hint',text:'這裡可以先看課程、比賽和活動。要報名，請先綁定球員（加入球隊或成為外隊球員），管理員審核後就能報名。'}));
+ if(!d.players.length)out.push(el('p',{class:'hint',text:'這裡可以先看課程、比賽和活動。要報名，請先綁定球員，管理員審核後就能報名。'}));
  const kinds=['課程','比賽','活動'];
  const visibleGames=d.games.filter(g=>!archivedMemberGame(g));
  const count=k=>visibleGames.filter(g=>KIND_OF(g)===k).length;
@@ -582,20 +584,20 @@ function gameMineBody(d){
   const regs=d.regs.filter(r=>r.gameId===g.id);
   const meta=[g.schedule?.length?'':g.date,g.schedule?.length?'':g.location,g.deadline?'報名截止 '+g.deadline:'',g.cap!==null&&g.cap!==undefined?'名額 '+g.cap+'（剩 '+Math.max(0,g.cap-g.taken)+'）':''].filter(Boolean).join('｜');
   const liveRegs=regs.filter(r=>r.status!=='已取消');
-  const regRow=(r,showPlayer=true)=>div('game-reg',div('fee-item',el('span',{text:(showPlayer?r.player+'｜':'')+(isAct?(r.status==='不參加'?'不參加':'參加 '+(r.count||1)+' 人'):r.group)}),external?(r.amount!=null?div('camp-detail-inline',campDetailAmount(r),el('small',{class:'muted',text:r.feeStatus||'待確認收款'})):el('small',{class:'muted',text:r.amount==null?(r.status==='待審核'?'等待管理員確認報名':'營隊費待核對'):'營隊費 '+feeMoney(r.amount)+'｜'+(r.feeStatus||'待確認收款')})):!isAct&&g.mode==='管理員指定'?el('small',{class:'muted',text:'比賽費 '+feeMoney(g.groups.find(x=>x.id===r.groupId)?.fee)}):null),isAct?null:external&&r.status==='待審核'?el('span',{class:'camp-player-pending',text:'待確認報名'}):feeStatusPill(external&&r.status==='已核准'?'已報名':r.status),
+  const regRow=(r,showPlayer=true)=>div('game-reg',div('fee-item',el('span',{text:(showPlayer?r.player+'｜':'')+(isAct?(r.status==='不參加'?'不參加':'參加 '+(r.count||1)+' 人'):memberCourseGroupLabel(r.group))}),external?(r.amount!=null?div('camp-detail-inline',campDetailAmount(r),el('small',{class:'muted',text:r.feeStatus||'待確認收款'})):el('small',{class:'muted',text:r.amount==null?(r.status==='待審核'?'等待管理員確認報名':'營隊費待核對'):'營隊費 '+feeMoney(r.amount)+'｜'+(r.feeStatus||'待確認收款')})):!isAct&&g.mode==='管理員指定'?el('small',{class:'muted',text:'比賽費 '+feeMoney(g.groups.find(x=>x.id===r.groupId)?.fee)}):null),isAct?null:external&&r.status==='待審核'?el('span',{class:'camp-player-pending',text:'待確認報名'}):feeStatusPill(external&&r.status==='已核准'?'已報名':r.status),
    (!external&&(r.status==='待審核'&&g.mode!=='管理員指定'||(isAct&&g.open)))?div('fee-actions',btn('取消報名',()=>run(async()=>{if(!await askConfirm('取消「'+r.player+'」的報名？'))return;await api('gameCancel',{id:r.id});msg('已取消報名');await reload()}))):null);
   const regMine=external&&d.players.length?campMemberRegistrationRows(d.players,ps,liveRegs,g,regRow):liveRegs.map(r=>regRow(r));
   const can=g.open&&ps.length;
   const state=g.open?(g.cap!==null&&g.cap!==undefined&&g.taken>=g.cap?'已額滿':'報名中'):g.status==='報名中'?'截止報名':g.status;
   out.push(div('card game-card',div('fee-player-head',el('h3',{},txt(isAct?'活動':g.type||'比賽','course-type'),g.name),feeStatusPill(state)),
-   scheduleLines(g),meta?el('p',{class:'muted',text:meta}):null,isAct?null:el('p',{class:'course-open',text:'可報名：'+open.join('、')}),g.note?el('p',{class:'game-note',text:g.note}):null,
+   scheduleLines(g),meta?el('p',{class:'muted',text:meta}):null,g.note?el('p',{class:'game-note',text:g.note}):null,
    isAct&&g.groups?.[0]?.fee?el('p',{class:'muted',text:'每人 '+feeMoney(g.groups[0].fee)}):null,
    regMine.length?div('game-section',el('h3',{text:'我的報名'}),...regMine):null,
    external?(g.open&&externalURL?div('game-section',el('a',{class:'button-link external-course-link',href:externalURL,target:'_blank',rel:'noopener noreferrer',text:'前往線上報名'}),el('p',{class:'muted',text:'每位球員請分別填寫一份表單；已報名的同一梯次不必重複填寫。'})):el('p',{class:'muted',text:g.open?'報名連結暫不可用，請聯絡管理員。':'已截止報名，若需更改請聯絡管理員。'}))
    :g.teams&&!isAct?b49MemberTeams(g,can,ps,regs,reload)
    :g.mode==='管理員指定'&&!isAct?gameAssignedView(g)
    :can?(isAct?activityForm(g,ps,regs,reload):gameRegisterForm(g,ps,regs,reload))
-    :el('p',{class:'muted',text:!g.open?'已截止報名，要更改請聯絡管理員。':mine.length?'這個'+courseZoneTab+'只開放'+open.join('、')+'報名。':'綁定球員後才能報名。'})));
+    :el('p',{class:'muted',text:!g.open?'已截止報名，要更改請聯絡管理員。':mine.length?'目前不符合本項報名資格，請聯絡管理員。':'綁定球員後才能報名。'})));
  });
  return out;
 }

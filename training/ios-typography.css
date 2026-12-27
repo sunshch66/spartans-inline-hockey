@@ -155,8 +155,6 @@ body.registration-page .registration-screen.r31 .r31-kids{gap:8px}
 body.registration-page .registration-screen.r31 .r31-kids button{flex:0 0 auto;min-height:38px;padding:0 14px;font-size:15px;font-weight:400;opacity:1;border-radius:10px;background:#22352b;color:#f4f6f5}
 body.registration-page .registration-screen.r31 .r31-kids button.selected{background:#f5c542;border-color:#f5c542;color:#102419;font-weight:700}
 body.registration-page .registration-screen.r31 .reg-withdraw{background:transparent;border:0;color:#f5c542;font-size:14px;font-weight:600;padding:0 2px}
-body.registration-page .registration-screen.r31 button.r31-cal-toggle{background:transparent!important;color:#f5c542!important;border:1px solid #e4ac15!important;border-radius:6px;font-size:13px;font-weight:600;letter-spacing:0;padding:7px 6px;min-height:30px}
-body.registration-page .registration-screen.r31 button.r38-today{background:transparent!important;border:0!important;color:#f5c542!important;font-size:12px;font-weight:600;padding:0 2px;border-radius:0}
 body .r124-member-card .r36-date{color:#f4f6f5}
 body .r124-member-card .r36-status{border:0;padding:0}
 body .r124-member-card .r36-kids{gap:6px 8px}
@@ -247,7 +245,8 @@ body.home-page .home-overview section.player-cards-section{gap:var(--ios-content
 body.home-page .home-overview .player-cards-section>h2{padding-inline:var(--ios-section-padding);padding-top:var(--ios-section-y);min-height:calc(var(--ios-heading-height) + var(--ios-section-y));margin-block:0;display:flex;align-items:center;font-size:var(--ios-title);font-weight:700;line-height:1.3}
 
 /* 140: two transitions in the member training screen only; keep common page rhythm. */
-body.registration-page main .registration-screen.r31 .registration-block>.r31-strip-wrap{margin-bottom:4px!important}
+/* 159: add breathing room between the date strip and the shared training card in both LINE roles. */
+body main .registration-screen.r31 .registration-block>.r31-strip-wrap{margin-bottom:6px!important}
 body.registration-page main .r124-member-slide{gap:10px}
 
 /* 143: optical edge alignment; preserve 24px dot hit area and full 52px actions. */
@@ -258,8 +257,8 @@ body:not(.home-page) main section:has(>.service-rows:last-child),body:not(.home-
 body main button.announcement-manual-hide{min-height:46px;background:#542624!important;border:1px solid #ff8884!important;color:#fff!important;font-size:16px;font-weight:700}
 
 /* 147：22px視覺框貼齊18px標題字；按鈕實際44px，不縮小觸控。 */
-body.registration-page main .registration-screen.r31 button:is(.r38-today,.r31-cal-toggle),body main .roster-browse.r31 button:is(.r38-today,.r31-cal-toggle){position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px!important;height:44px!important;padding:0 6px!important;border:0!important;background:transparent!important;color:#f5c542!important;box-shadow:none!important;border-radius:0;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;white-space:nowrap;line-height:1!important;flex:0 0 auto;isolation:isolate}
-body.registration-page main .registration-screen.r31 button:is(.r38-today,.r31-cal-toggle)::before,body main .roster-browse.r31 button:is(.r38-today,.r31-cal-toggle)::before{content:'';position:absolute;inset-inline:0;top:50%;transform:translateY(-50%);height:22px;border:1px solid #e4ac15;border-radius:5px;box-sizing:border-box;pointer-events:none;z-index:-1}
+body main .registration-screen.r31 button:is(.r38-today,.r31-cal-toggle),body main .roster-browse.r31 button:is(.r38-today,.r31-cal-toggle){position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px!important;height:44px!important;padding:0 6px!important;border:0!important;background:transparent!important;color:#f5c542!important;box-shadow:none!important;border-radius:0;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;white-space:nowrap;line-height:1!important;flex:0 0 auto;isolation:isolate}
+body main .registration-screen.r31 button:is(.r38-today,.r31-cal-toggle)::before,body main .roster-browse.r31 button:is(.r38-today,.r31-cal-toggle)::before{content:'';position:absolute;inset-inline:0;top:50%;transform:translateY(-50%);height:22px;border:1px solid #e4ac15;border-radius:5px;box-sizing:border-box;pointer-events:none;z-index:-1;mask:none;-webkit-mask:none;background:transparent}
 body main :is(.registration-screen.r31,.roster-browse.r31) button.r38-today{margin-block:-6px!important}
 body main :is(.registration-screen.r31,.roster-browse.r31) button.r38-today[hidden]{display:none!important}
 
