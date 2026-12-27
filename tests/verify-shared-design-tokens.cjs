@@ -4,8 +4,8 @@ const root=path.resolve(__dirname,'../training');
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'design-tokens.json'),'utf8'));
 const css=fs.readFileSync(path.join(root,'adaptive-theme.css'),'utf8');
 const swift=fs.readFileSync(path.join(process.argv[2]||'.','Spartans/Views/Theme.swift'),'utf8');
-const before=css.slice(0,css.indexOf('@media (prefers-color-scheme: light)'));
-const after=css.slice(css.indexOf('@media (prefers-color-scheme: light)'),css.indexOf('body > header.team-header'));
+const before=css.slice(0,css.indexOf('/* System appearance is updated from the browser media query. */'));
+const after=css.slice(css.indexOf('/* System appearance is updated from the browser media query. */'),css.indexOf(':where(:root[data-system-appearance="light"]) body > header.team-header'));
 const value=(c,key)=>c.match(new RegExp('--ui-'+key+':(#[0-9a-f]{6})','i'))?.[1]?.toLowerCase();
 for(const [role,m] of Object.entries(manifest.shared)){
   const v=swift.match(new RegExp('(?:let|,)\\s*'+m.swift+'\\s*=\\s*adaptive\\(0x([a-f0-9]{6}),\\s*0x([a-f0-9]{6})\\)','i'));

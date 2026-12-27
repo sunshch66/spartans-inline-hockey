@@ -77,8 +77,8 @@
  --ui-dot:#c9d7ce66;
  --ui-overview-ink:#c9d7ce;
 }
-@media (prefers-color-scheme: light){
-:root{color-scheme:light;--ui-gold-text:#755000;--bg:var(--ui-page);--green:#245d39;--deep:#1d3929;--gold:#e4ac15;--pale:var(--ui-saving);--mint:var(--ui-header);--red:var(--ui-red-text);--ink:var(--ui-text);--muted:var(--ui-muted);--line:var(--ui-line);
+/* System appearance is updated from the browser media query. */
+:root:where([data-system-appearance="light"]){color-scheme:light;--ui-gold-text:#755000;--bg:var(--ui-page);--green:#245d39;--deep:#1d3929;--gold:#e4ac15;--pale:var(--ui-saving);--mint:var(--ui-header);--red:var(--ui-red-text);--ink:var(--ui-text);--muted:var(--ui-muted);--line:var(--ui-line);
  --ui-text:#193629;
  --ui-muted:#4d6254;
  --ui-secondary:#4d6254;
@@ -156,7 +156,7 @@
  --ui-dot:#657f6b66;
  --ui-overview-ink:#4f6558;
 }
-body > header.team-header,.tabbar,.preview-bar{--ink:#f4f6f5;--deep:#f4f6f5;--muted:#aabbaf;--overview-muted:#c9d7ce;--overview-border:#869e8f;--overview-divider:#657e70;--line:#304237;
+:where(:root[data-system-appearance="light"]) body > header.team-header, :where(:root[data-system-appearance="light"]) .tabbar, :where(:root[data-system-appearance="light"]) .preview-bar{--ink:#f4f6f5;--deep:#f4f6f5;--muted:#aabbaf;--overview-muted:#c9d7ce;--overview-border:#869e8f;--overview-divider:#657e70;--line:#304237;
  --ui-text:#f4f6f5;
  --ui-muted:#aabbaf;
  --ui-secondary:#c9d7ce;
@@ -234,17 +234,16 @@ body > header.team-header,.tabbar,.preview-bar{--ink:#f4f6f5;--deep:#f4f6f5;--mu
  --ui-dot:#c9d7ce66;
  --ui-overview-ink:#c9d7ce;
 }
-.preview-banner button{color:#f5c542}
-main .r36-slot.is-morning{--session-slot-color:#245883;background:#e0effa}
-main .r36-slot.is-afternoon{--session-slot-color:#92501a;background:#fff0df}
-main .r36-slot.is-evening{--session-slot-color:#6b4390;background:#f4eafa}
-main .r31-cal-cell .r31-cal-num,main .r32-cell .r32-num{color:var(--ink)}
-main .r31-cal-cell.is-today .r31-cal-num,main .r32-cell.is-today .r32-num{color:#102419}
-main .r31-cal-cell.is-holiday .r31-cal-num,main .r32-cell .r32-num.is-holiday{color:var(--ui-red-text)}
-main .fee-tbd{color:#795500}
-body main button.announcement-manual-hide{color:#9e1b1a!important}
-.app-toast.error{color:#9e1b1a}
-}
+:where(:root[data-system-appearance="light"]) .preview-banner button{color:#f5c542}
+:where(:root[data-system-appearance="light"]) main .r36-slot.is-morning{--session-slot-color:#245883;background:#e0effa}
+:where(:root[data-system-appearance="light"]) main .r36-slot.is-afternoon{--session-slot-color:#92501a;background:#fff0df}
+:where(:root[data-system-appearance="light"]) main .r36-slot.is-evening{--session-slot-color:#6b4390;background:#f4eafa}
+:where(:root[data-system-appearance="light"]) main .r31-cal-cell .r31-cal-num, :where(:root[data-system-appearance="light"]) main .r32-cell .r32-num{color:var(--ink)}
+:where(:root[data-system-appearance="light"]) main .r31-cal-cell.is-today .r31-cal-num, :where(:root[data-system-appearance="light"]) main .r32-cell.is-today .r32-num{color:#102419}
+:where(:root[data-system-appearance="light"]) main .r31-cal-cell.is-holiday .r31-cal-num, :where(:root[data-system-appearance="light"]) main .r32-cell .r32-num.is-holiday{color:var(--ui-red-text)}
+:where(:root[data-system-appearance="light"]) main .fee-tbd{color:#795500}
+:where(:root[data-system-appearance="light"]) body main button.announcement-manual-hide{color:#9e1b1a!important}
+:where(:root[data-system-appearance="light"]) .app-toast.error{color:#9e1b1a}
 
 /* 金額待定是提醒文字；原暗色 2.92:1 不可讀，兩種配色皆提高對比。 */
 .fee-tbd{color:var(--ui-accent-text)}
