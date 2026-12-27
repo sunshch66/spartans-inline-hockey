@@ -211,7 +211,7 @@ function staffAttendance(manage=true){
  const loadButton={disabled:false};
  const selectInput=selected.node.querySelector('select');
  if(typeof attendanceWant==='string'&&attendanceWant&&selected.get()===attendanceWant)attendanceWant='';
- const root=div('staff-attendance',sec(title,el('p',{class:'module-help',text:manage?'開訓後由管理員點名並確認實際教練，7 天內可確認或修正。次繳球員實到、遲到才收費；改為請假或缺席會作廢。':'選了場次就會帶出名單。訓練開始後才能點名，點完按「儲存已點名」。管理員確認後才算出席；繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node),content);
+ const root=div('staff-attendance',sec(title,fold('使用說明',txt('選擇場次後自動帶入名單；開訓後由管理員點名並確認實際教練，7 天內可確認或修正。次繳球員實到、遲到才收費；已收付款須依帳務保護規則更正。','module-help')),selected.node),content);
  // 前幾天的場次晚一點才載入：只補下拉選單，不重畫，正在點的名單和未存的勾選都保留
  if(manage&&attendanceRecent)attendanceRecent.refresh=()=>{
   if(!root.isConnected||!choices.length){render();return}

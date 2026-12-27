@@ -9,9 +9,12 @@ const cpSum=L=>L.reduce((s,x)=>s+(x.amount||0),0);
 let cpShowAll=false;
 function coachPayPage(){
  const title=data.admin?'教練鐘點費':'我的鐘點費';
- const box=sec(title,el('p',{class:'muted',role:'status',text:'正在載入…'}));
- api('coachPayView').then(d=>{if(box.isConnected)box.replaceChildren(h(title),...(d.admin?cpAdminBody(d):cpCoachBody(d)))})
-  .catch(e=>{if(box.isConnected)box.replaceChildren(h(title),el('p',{class:'warn',text:'載入失敗：'+e.message}),btn('重新載入',()=>render()))});
+ const help=data.admin?'球隊付給教練的鐘點費與球員收費分開。按＋新增鐘點費設定，填教練姓名與每堂金額再儲存，不會新增教練帳號權限。管理員確認點名後依實際上課教練記費；標成已付後由教練確認收到。':'查看自己的鐘點費。管理員標成已付後，實際收到款項再按確認收到。';
+ const box=div('',adminModuleHeading(title,help),el('section',{},el('p',{class:'muted',role:'status',text:'正在載入…'})));
+ api('coachPayView').then(d=>{if(box.isConnected){const settings=d.admin?cpSettings(d):null;
+  const add=d.admin&&manageMode()?pageAdd('新增教練鐘點費設定',()=>settings.openAdd()):null;
+  box.replaceChildren(adminModuleHeading(title,help,add),el('section',{},...(d.admin?cpAdminBody(d,settings):cpCoachBody(d))))}})
+  .catch(e=>{if(box.isConnected)box.replaceChildren(adminModuleHeading(title,help),el('section',{},el('p',{class:'warn',text:'載入失敗：'+e.message}),btn('重新載入',()=>render())))});
  return box;
 }
 async function cpAct(action,ids,ask,done){
@@ -35,7 +38,7 @@ function cpLines(L,admin){
  return [...open.map(x=>cpLine(x,admin)),...shown.map(x=>cpLine(x,admin)),
   done.length>shown.length?btn('顯示更早的 '+(done.length-shown.length)+' 堂',()=>{cpShowAll=true;render()},'full'):null];
 }
-function cpAdminBody(d){
+function cpAdminBody(d,settings=cpSettings(d)){
  const L=d.lines.filter(x=>x.status!=='作廢'||cpShowAll);
  const due=d.lines.filter(x=>x.status==='待付'),wait=d.lines.filter(x=>x.status==='待教練確認');
  const out=[el('p',{class:'muted',text:'球隊付給教練的鐘點費，跟球員收費分開。管理員確認點名後，每堂記一筆待付給場次填的上課教練；請填實際上課教練，不以點名管理員推算。'}),
@@ -49,7 +52,7 @@ function cpAdminBody(d){
    ...cpLines(list,true)));
  });
  out.push(sessionCoachPastPanel58());
- out.push(cpSettings(d));
+ out.push(settings);
  return out;
 }
 function cpSettings(d){
@@ -68,21 +71,23 @@ function cpSettings(d){
   const n=newName.value.trim();
   if(!n){msg('請輸入教練姓名',true);return}
   if(rows.some(r=>r.s.name===n)){msg(n+' 已經在名單裡了',true);return}
-  addRow({uid:'',name:n,amount:d.defaultAmount,active:true,bound:false});newName.value='';
+  addRow({uid:'',name:n,amount:d.defaultAmount,active:true,bound:false});newName.value='';addPanel.hidden=true;
  });
  const save=async()=>{
   try{await api('coachPaySettings',{from:from.value.replaceAll('-','/'),items:rows.map(r=>({uid:r.s.uid||'',name:r.s.name,active:r.on.checked,amount:r.amt.value}))});toast('鐘點費設定已儲存');render()}
   catch(e){msg(e.message,true)}
  };
+ const addPanel=div('cp-set-add',newName,add);addPanel.hidden=true;
  const card=div('card cp-settings',el('h3',{text:'鐘點費設定'}),
   el('p',{class:'muted',text:'勾選要付鐘點費的教練、填每位的每堂金額。早上、下午各算一堂；起算日以前的場次不記。教練不用先綁 LINE 也能加；要在 App 看自己的鐘點費、按確認收到，才需要綁定。'}),
   d.settingsSaved===false?el('p',{class:'warn',text:'設定還沒儲存，按「儲存設定」後才會開始記鐘點費。'}):null,
   el('label',{class:'cp-set-from'},txt('起算日'),from),
   list,
-  div('cp-set-add',newName,add),
+  addPanel,
   btn('儲存設定',save,'primary full'));
  // 存過鐘點費設定就鎖住，按「修改」才能改
- if(typeof settingsLockBar==='function'&&d.settingsSaved!==false){const bar=settingsLockBar(card,'鐘點費設定已存好，要改請按「修改」。');card.insertBefore(bar,card.children[2]||null);bar.lockNow()}
+ let bar=null;if(typeof settingsLockBar==='function'&&d.settingsSaved!==false){bar=settingsLockBar(card,'鐘點費設定已存好，要改請按「修改」。');card.insertBefore(bar,card.children[2]||null);bar.lockNow()}
+ card.openAdd=()=>{bar?.unlockNow?.();addPanel.hidden=false;card.scrollIntoView({behavior:'smooth',block:'start'});newName.focus({preventScroll:true})};
  return card;
 }
 // 第五十八批：上課教練（管理員填，一堂一位）

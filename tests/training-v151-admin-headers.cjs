@@ -8,7 +8,7 @@ const adds=x=>list(x).filter(x=>x.p?.class==='page-add');
 const c=vm.createContext({el:n,div,sec,btn,txt,h:t=>n('h2',{text:t}),grid:(count,...x)=>div('grid',...x),fold:sec,roleChip:txt,
 adminModuleHeading:(title,help,add)=>n('section',{title},add),pageAdd:(label,click)=>n('button',{class:'page-add',label,click}),
 formSlot:(label,build)=>{const s={node:div('slot'),add(){s.node.kids=[build()]},edit(x){s.node.kids=[x]},swap(x){s.node.kids=[x]}};return s},
-data:{superAdmin:true},roleInfo:{people:[{name:'示範管理員',roles:['管理員'],kids:[],admin:true}],funcs:[],roles:[],log:[]},
+data:{superAdmin:true},manageMode:()=>true,roleRequestScope:()=>'test',roleInfoScope:'test',roleLoadError:'',roleInfo:{people:[{name:'示範管理員',roles:['管理員'],kids:[],admin:true}],funcs:[],roles:[],log:[]},
 moduleHelp:{},ROLE_NOTES:{},roleAssignForm:()=>n('section',{title:'新增人員'}),feeEnter:()=>{},feeData:{charges:[]},feeTab:'收費總覽',feePlanDirty:false,feeOverviewPage:()=>sec('收費總覽'),feeMustangPanel:()=>null,feeAddForm:()=>sec('新增其他費用'),feePlansPage:()=>sec('繳費方式'),
 admin:{coaches:[],staffList:[],audits:[]},a:{coaches:[],staffList:[],audits:[]},canEditGlobalRoles:()=>true,hasPerm:()=>false,staffSection:()=>sec('領隊／球隊管理'),
 form:(t)=>sec(t),field:()=>({}),dropdown:()=>({}),annTitle:x=>x.title});

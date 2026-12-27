@@ -2,7 +2,10 @@
 // 第十七批：管理中心「角色與權限」（只有總管理員看得到）
 // 指派角色：在 LINE 裡直接設定誰是管理員、教練、領隊、球隊管理、財務（一個人可以有多個角色）
 // 角色功能：每個角色一張卡，每個功能一個開關；「比照管理員」「恢復原設定」；異動都有紀錄
-let roleInfo=null,roleLoading=null;
+let roleInfo=null,roleLoading=null,roleInfoScope="",roleInfoAt=0,roleLoadError="";
+function rolePageInvalidate(){roleInfoAt=0}
+function rolePageEnter(){if(roleInfoScope!==roleRequestScope()||Date.now()-roleInfoAt>=30000){roleInfo=null;roleLoadError=""}}
+function roleAccept(value){roleInfo=value;roleInfoScope=roleRequestScope();roleInfoAt=Date.now();roleLoadError="";return value}
 const ROLE_NOTES={
  總管理員:'全部功能固定開啟，不能關。這一頁只有總管理員能用；系統管理給管理員和總管理員。',
  管理員:'管理中心的主要功能。',
@@ -12,10 +15,13 @@ const ROLE_NOTES={
  財務:'收費管理：看費用、勾已付、發繳費提醒。'
 };
 function loadRoleInfo(){
- if(roleLoading)return roleLoading;
- roleLoading=api('roleData').then(d=>{roleInfo=d;if(view==='admin'&&module==='角色與權限')render()})
-  .catch(e=>{msg(e.message,true);toast(e.message,'error')}).finally(()=>{roleLoading=null});
- return roleLoading;
+ const scope=roleRequestScope();
+ if(!manageMode()||!data.superAdmin)return Promise.resolve(null);
+ if(roleLoading?.scope===scope)return roleLoading.request;
+ const request=api('roleData').then(d=>{if(scope!==roleRequestScope()||!manageMode()||!data.superAdmin)return;roleAccept(d);if(view==='admin'&&module==='角色與權限')render()})
+  .catch(e=>{if(scope!==roleRequestScope())return;roleInfo=null;roleLoadError=e.message;if(view==='admin'&&module==='角色與權限')render();})
+  .finally(()=>{if(roleLoading?.request===request)roleLoading=null});
+ roleLoading={scope,request};return request;
 }
 function roleChip(t,tone=''){return el('span',{class:'role-chip'+(tone?' '+tone:''),text:t})}
 function sameSet(x,y){return x.length===y.length&&x.every(v=>y.includes(v))}
@@ -30,7 +36,7 @@ function roleAssignForm(person,slot){
  const staff=dropdown('職務',[['','無'],['領隊','領隊'],['球隊管理','球隊管理']],p.staff||'');
  const save=btn(isNew?'確認新增':'儲存角色',()=>run(async()=>{
   const body={uid:isNew?uid.get().trim():p.uid,name:name.get().trim(),admin:adminBox.get(),coach:coachBox.get(),staff:staff.get(),finance:financeBox.get()};
-  roleInfo=await api('roleAssign',body);slot.close();msg('已更新 '+(body.name||p.name)+' 的角色');render();
+  roleAccept(await api('roleAssign',body));slot.close();msg('已更新 '+(body.name||p.name)+' 的角色');render();
  }),'primary full');
  return sec(isNew?'新增人員':'設定 '+p.name+' 的角色',
   uid?uid.node:null,
@@ -61,7 +67,7 @@ function roleCard(r){
  const changed=!sameSet(r.perms,r.original);
  const picked=()=>boxes.filter(b=>b.n.checked).map(b=>b.f);
  const status=el('p',{class:'muted role-state',text:changed?'已調整（原設定：'+(r.original.join('、')||'無')+'）':'原設定'});
- const save=btn('儲存開關',()=>run(async()=>{roleInfo=await api('roleSave',{role:r.role,perms:picked()});msg('已更新「'+r.role+'」的功能');render()}),'primary full');
+ const save=btn('儲存開關',()=>run(async()=>{roleAccept(await api('roleSave',{role:r.role,perms:picked()}));msg('已更新「'+r.role+'」的功能');render()}),'primary full');
  save.disabled=true;
  boxes.forEach(b=>b.n.addEventListener('change',()=>{save.disabled=sameSet(picked(),r.perms)}));
  return div('card role-card'+(changed?' is-changed':''),
@@ -72,8 +78,8 @@ function roleCard(r){
   r.updated?el('small',{class:'muted',text:'最後修改：'+String(r.updated).slice(0,16)+(r.by?'　'+r.by:'')}):null,
   save,
   div('role-actions',
-   r.role==='管理員'?null:btn('比照管理員',()=>run(async()=>{if(!await askConfirm('「'+r.role+'」改成和管理員相同的功能？'))return;roleInfo=await api('roleCopyAdmin',{role:r.role});msg('「'+r.role+'」已比照管理員');render()})),
-   btn('恢復原設定',()=>run(async()=>{if(!await askConfirm('「'+r.role+'」恢復成原設定？'))return;roleInfo=await api('roleReset',{role:r.role});msg('「'+r.role+'」已恢復原設定');render()}),'',!changed)));
+   r.role==='管理員'?null:btn('比照管理員',()=>run(async()=>{if(!await askConfirm('「'+r.role+'」改成和管理員相同的功能？'))return;roleAccept(await api('roleCopyAdmin',{role:r.role}));msg('「'+r.role+'」已比照管理員');render()})),
+   btn('恢復原設定',()=>run(async()=>{if(!await askConfirm('「'+r.role+'」恢復成原設定？'))return;roleAccept(await api('roleReset',{role:r.role}));msg('「'+r.role+'」已恢復原設定');render()}),'',!changed)));
 }
 function roleFuncSection(){
  const funcs=roleInfo.funcs||[];
@@ -88,8 +94,9 @@ function roleLogSection(){
  return fold('異動紀錄（最新 30 筆）',...(log.length?log.map(x=>div('card role-log',el('strong',{text:x.target+'｜'+x.how}),el('p',{text:x.detail}),el('small',{class:'muted',text:String(x.time).slice(0,16)+'　'+x.by}))):[txt('目前沒有異動','muted')]));
 }
 function rolePermPage(){
- if(!data.superAdmin)return el('section',{},txt('只有總管理員可以設定角色與權限。','muted'));
- if(!roleInfo){loadRoleInfo();return div('',adminModuleHeading('角色與權限',moduleHelp['角色與權限']),el('section',{},el('p',{class:'muted',role:'status',text:'正在載入角色與權限…'})))}
+ if(!manageMode()||!data.superAdmin)return el('section',{},txt('只有總管理員可以設定角色與權限。','muted'));
+ if(roleInfoScope!==roleRequestScope()){roleInfo=null;roleLoadError='';roleInfoScope=roleRequestScope();roleInfoAt=0}
+ if(!roleInfo){if(!roleLoadError)loadRoleInfo();return div('',adminModuleHeading('角色與權限',moduleHelp['角色與權限']),el('section',{},roleLoadError?el('p',{class:'warn',text:roleLoadError}):el('p',{class:'muted',role:'status',text:'正在載入角色與權限…'}),roleLoadError?btn('重新載入',()=>{roleLoadError='';render()}):null))}
  const slot=formSlot('新增人員',()=>roleAssignForm(null,slot),{headerOnly:true});
  return div('role-perm',adminModuleHeading('角色與權限',moduleHelp['角色與權限'],pageAdd('新增人員',slot.add)),slot.node,rolePeopleSection(slot),roleFuncSection(),roleLogSection());
 }

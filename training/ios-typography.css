@@ -282,3 +282,6 @@ body main button.camp-amount.link{background:transparent!important;border:0!impo
 /* Management-only metadata and actions stay visible when the shared announcement body is folded. */
 body main .ann-card.folded .admin-ann-meta{display:block!important}
 body main .ann-card .family-actions{margin-top:0}
+
+/* A hidden coach-pay add editor must not consume a row. */
+body main .cp-set-add[hidden]{display:none!important}

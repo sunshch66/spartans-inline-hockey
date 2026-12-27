@@ -1,0 +1,31 @@
+'use strict';
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),path=require('path');
+const base=path.join(__dirname,'../training'),role=fs.readFileSync(base+'/role-perm.js','utf8'),coach=fs.readFileSync(base+'/coach-pay.js','utf8'),h=fs.readFileSync(base+'/index.html','utf8'),roster=fs.readFileSync(base+'/training-roster.js','utf8');
+(async()=>{
+ let scope='A',now=1000,requests=[],renders=0,authorized=true;
+ const c=vm.createContext({roleRequestScope:()=>scope,manageMode:()=>authorized,data:{superAdmin:true},module:'角色與權限',view:'admin',Date:{now:()=>now},render:()=>renders++,api:a=>new Promise(resolve=>requests.push({a,resolve}))});
+ vm.runInContext(role.slice(0,role.indexOf('function roleChip')),c);
+ const p=vm.runInContext('loadRoleInfo()',c),q=vm.runInContext('loadRoleInfo()',c);assert.equal(p,q);assert.equal(requests.length,1);
+ scope='B'; const b=vm.runInContext('loadRoleInfo()',c);assert.equal(requests.length,2);
+ requests[0].resolve({old:true});await p;assert.equal(vm.runInContext('roleInfo',c),null);
+ requests[1].resolve({new:true});await b;assert.equal(vm.runInContext('roleInfo.new',c),true);
+ vm.runInContext('rolePageEnter()',c);assert.equal(vm.runInContext('roleInfo.new',c),true);
+ now+=30001;vm.runInContext('rolePageEnter()',c);assert.equal(vm.runInContext('roleInfo',c),null);
+ authorized=false;await vm.runInContext('loadRoleInfo()',c);assert.equal(requests.length,2);
+ assert(h.includes('if(directFeeModule()||directRoleModule())return Promise.resolve(null)'));
+ assert(h.includes('if(directRoleModule()){root.append(rolePermPage());return root;}'));
+ // Existing settings are staged locally; the new + opens the input and does not call the API.
+ const n=(tag,p={},...kids)=>({tag,p,kids:kids.filter(x=>x!=null),get children(){return this.kids},value:p.value??'',hidden:!!p.hidden,checked:false,append(...x){this.kids.push(...x.filter(y=>y!=null))},insertBefore(x){this.kids.splice(2,0,x)},scrollIntoView(){},focus(){}});
+ const div=(cl,...kids)=>n('div',{class:cl},...kids),txt=(t,cl)=>n('span',{text:t,class:cl}),btn=(t,click,cl)=>n('button',{text:t,click,class:cl});
+ const all=x=>x&&typeof x==='object'?[x,...(x.kids||[]).flatMap(all)]:[];
+ let saved=[],locked=false;
+ const d={settings:[{uid:'fake1',name:'測試教練甲',amount:600,active:true,bound:true},{uid:'fake2',name:'測試教練乙',amount:500,active:true,bound:true}],defaultAmount:500,from:'2027/01/01',settingsSaved:true};
+ const k=vm.createContext({el:n,div,txt,btn,msg:()=>{},toast:()=>{},render:()=>{},api:async(a,p)=>saved.push({a,p}),settingsLockBar:()=>({lockNow(){locked=true},unlockNow(){locked=false}}),d});
+ vm.runInContext(coach.slice(coach.indexOf('function cpSettings('),coach.indexOf('// 第五十八批')),k);
+ const card=vm.runInContext('cpSettings(d)',k),panel=all(card).find(x=>x.p?.class==='cp-set-add');
+ assert(locked&&panel.hidden);card.openAdd();assert(!locked&&!panel.hidden);assert.equal(saved.length,0);
+ const input=panel.kids[0],add=panel.kids[1];input.value='測試教練丙';add.p.click();assert(panel.hidden);assert.equal(saved.length,0);
+ const save=all(card).find(x=>x.p?.text==='儲存設定');await save.p.click();assert.equal(saved.length,1);assert.equal(saved[0].a,'coachPaySettings');assert.equal(saved[0].p.items.length,3);assert.equal(saved[0].p.items[2].uid,'');assert.equal(saved[0].p.items[0].amount,600);
+ for(const expr of [h.includes("adminModuleHeading('賽事行程'"),h.includes("fold('使用說明',txt('選日期並左右滑動場次卡"),h.includes("sec('歷史訓練',fold('使用說明'"),roster.includes("sec(title,fold('使用說明'"),coach.includes("adminModuleHeading(title,help,add)")])assert(expr);
+ console.log('PASS: scoped role dedupe/expiry, direct role page, stale response discarded, coach plus local draft and explicit save, five help sections');
+})().catch(e=>{console.error(e);process.exitCode=1});
