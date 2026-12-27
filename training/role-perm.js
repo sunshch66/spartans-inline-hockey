@@ -89,7 +89,7 @@ function roleLogSection(){
  return fold('異動紀錄（最新 30 筆）',...(log.length?log.map(x=>div('card role-log',el('strong',{text:x.target+'｜'+x.how}),el('p',{text:x.detail}),el('small',{class:'muted',text:String(x.time).slice(0,16)+'　'+x.by}))):[txt('目前沒有異動','muted')]));
 }
 function rolePermPage(){
- if(!data.superAdmin)return sec('角色與權限',txt('只有總管理員可以設定角色與權限。','muted'));
- if(!roleInfo){loadRoleInfo();return sec('角色與權限',el('p',{class:'muted',role:'status',text:'正在載入角色與權限…'}))}
+ if(!data.superAdmin)return el('section',{},txt('只有總管理員可以設定角色與權限。','muted'));
+ if(!roleInfo){loadRoleInfo();return el('section',{},el('p',{class:'muted',role:'status',text:'正在載入角色與權限…'}))}
  return div('role-perm',rolePeopleSection(),roleFuncSection(),roleLogSection());
 }

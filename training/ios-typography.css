@@ -264,3 +264,7 @@ body main :is(.registration-screen.r31,.roster-browse.r31) button.r38-today{marg
 body main :is(.registration-screen.r31,.roster-browse.r31) button.r38-today[hidden]{display:none!important}
 
 .camp-name{display:flex;align-items:center;gap:3px;min-width:0}.camp-jersey{flex:0 0 25px;text-align:right;font-size:11px}
+
+/* Management subpages use the same framed page-title geometry as team service. */
+body:not(.home-page) main section.admin-module-heading{padding-bottom:calc(var(--ios-section-bottom-frame) - 2px);display:grid;gap:var(--ios-content-gap);grid-template-columns:minmax(0,1fr)}
+body main section.admin-module-heading>h2,body main section.admin-module-heading>.page-add-heading,body main section.admin-module-heading>.module-help-box{margin-block:0}

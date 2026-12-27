@@ -93,8 +93,8 @@ function feeSortedPlayers(all=false){return orderPlayers((feeData.players||[]).f
 // ===== 管理員：收費管理 =====
 function feeAdminPanel(){
  feeEnter();
- if(!feeData){return sec('收費管理',el('p',{class:'muted',role:'status',text:'正在載入收費資料…'}))}
- if(feeData.error)return sec('收費管理',el('p',{class:'warn',text:feeData.error}),btn('重新載入',()=>{feeData=null;feeStale=true;render()}));
+ if(!feeData){return el('section',{},el('p',{class:'muted',role:'status',text:'正在載入收費資料…'}))}
+ if(feeData.error)return el('section',{},el('p',{class:'warn',text:feeData.error}),btn('重新載入',()=>{feeData=null;feeStale=true;render()}));
  const tabs=grid(3,...['收費總覽','繳費方式','收費標準'].map(t=>el('button',{type:'button',class:feeTab===t?'selected':'','aria-pressed':String(feeTab===t),text:t,click:async()=>{if(feeTab!==t&&feePlanDirty&&feeTab==='繳費方式'&&!(await askConfirm('繳費方式還沒儲存，確定要離開嗎？',{ok:'離開',cancel:'留下'})))return;feePlanDirty=false;feeTab=t;render()}})));
  tabs.classList.add('fee-tabs');
  const warn=feeData.sync?.warning?el('p',{class:'warn',text:feeData.sync.warning}):null;
@@ -256,8 +256,8 @@ const COURSE_SUBTYPES=['精英班特訓','守門員特訓','外部教練課程']
 const KIND_HELP={課程:'精英班、守門員特訓、外部教練課程這類額外的課。可依身分不同價、可設名額。',比賽:'正式比賽。多天的比賽（例如中正杯七天）開成一個比賽，每天列日期、時間、地點；報名一次、比賽費收一次。',活動:'聚餐、球隊活動。家長填參加或不參加、幾個人，不用審核；有填每人費用就照人數記帳。'};
 function gameAdminPanel(){
  feeEnter();
- if(!feeData){return sec('報名管理',el('p',{class:'muted',role:'status',text:'正在載入報名資料…'}))}
- if(feeData.error)return sec('報名管理',el('p',{class:'warn',text:feeData.error}),btn('重新載入',()=>{feeData=null;feeStale=true;render()}));
+ if(!feeData){return el('section',{},el('p',{class:'muted',role:'status',text:'正在載入報名資料…'}))}
+ if(feeData.error)return el('section',{},el('p',{class:'warn',text:feeData.error}),btn('重新載入',()=>{feeData=null;feeStale=true;render()}));
  // 第五十二批：比賽一層一層點進去（比賽列表 → 一場的隊伍 → 一隊的名單和費用）
  const inGame=b52Check();
  gameSlot=formSlot('新增報名項目（課程、比賽、活動）',()=>gameKindPicker(),{headerOnly:true});
