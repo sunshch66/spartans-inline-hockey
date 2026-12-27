@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),p=require('node:path');
+const read=f=>fs.readFileSync(p.join(__dirname,'../training',f),'utf8');
+const h=read('index.html'),v=JSON.parse(read('version.json')),css=read('ios-typography.css');
+assert.equal(h.match(/const TEST_BUILD='(\d+)'/)[1],v.build);
+assert.match(css,/\.training-note\.training-icon-line\{align-items:flex-start\}/);
+assert.match(css,/\.training-note\.training-icon-line \.training-meta-icon\{align-self:flex-start;margin-top:3px\}/);
+const store=new Map();let replaced=[];
+const c=vm.createContext({URL,URLSearchParams,TEST_BUILD:'158',IS_TEST:false,busy:false,data:null,LIFF_ID:'fake',fetch:async()=>({json:async()=>v}),sessionStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},location:{pathname:'/training/',origin:'https://example.invalid',search:'?view=courses',replace:u=>replaced.push(u)}});
+vm.runInContext(h.slice(h.indexOf('function newerAppBuild('),h.indexOf("$('env-tag').hidden"))+h.slice(h.indexOf('async function checkNewBuild('),h.indexOf('\n}',h.indexOf('async function checkNewBuild('))+2),c);
+(async()=>{assert.equal(await c.checkNewBuild(),true);assert.equal(replaced.length,1);assert.match(replaced[0],/view=courses.*b=160/);assert.equal(await c.checkNewBuild(),false);assert.equal(replaced.length,1);store.clear();c.busy=true;assert.equal(await c.checkNewBuild(),false);assert.equal(replaced.length,1);console.log('PASS: version marker matches build, old page auto-reloads once, busy page protected, first-line note icon');})().catch(e=>{console.error(e);process.exitCode=1});
