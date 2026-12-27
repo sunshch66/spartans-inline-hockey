@@ -8,8 +8,7 @@ let rosterFilter='';
 // 舊資料維持相容鍵；呈現名稱由 rosterDisplayCategory 決定。
 function catName(c){return c==='外隊合訓'?'合訓球員':c}
 function rosterDisplayCategory(p){
- const k=rosterKind(p);
- return ({regular:'正式球員',joint:'聯訓球員',legacy:'聯訓球員',free:'自由球員',general:'外隊球員',trial:'試訓球員'})[k]||'其他球員';
+ return rosterKindLabel(rosterDisplayKind(typeof playerInfo==='function'?playerInfo(p):p));
 }
 function todayTaipei(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}).replaceAll('-','/')}
 // 第三十九批：場次結束了沒有（過了結束時間才算，例如 09:00-12:00 的早上場，12:00 後才進歷史）；沒寫結束時間就算到當天結束
@@ -210,6 +209,8 @@ function staffAttendance(manage=true){
  // 2026-12-26 Brian：拿掉「載入本場名單」，選了場次就自動帶出名單
  const loadButton={disabled:false};
  const selectInput=selected.node.querySelector('select');
+ selectInput.classList.add('attendance-session-select');
+ selected.node.classList.add('attendance-session-field');
  if(typeof attendanceWant==='string'&&attendanceWant&&selected.get()===attendanceWant)attendanceWant='';
  const root=div('staff-attendance',sec(title,fold('使用說明',txt('選擇場次後自動帶入名單；開訓後由管理員點名並確認實際教練，7 天內可確認或修正。次繳球員實到、遲到才收費；已收付款須依帳務保護規則更正。','module-help')),selected.node),content);
  // 前幾天的場次晚一點才載入：只補下拉選單，不重畫，正在點的名單和未存的勾選都保留
@@ -265,6 +266,12 @@ function staffAttendance(manage=true){
   records=records||[];
   const start=attendanceStart(session);
   const hasStarted=started??start.started;
+  if(hasStarted&&!correction){
+   session.review=finalized?'已確認':(review||'');
+   session.marked=records.filter(p=>p.actual).length;
+   const opt=[...selectInput.options].find(o=>o.value===session.id);
+   if(opt)opt.textContent=session.date+' '+session.slot+reviewTag(session);
+  }
   const time=startTime??start.time;
   const changes=new Map();
   if(priorMarks&&priorActual)for(const p of records)if(priorActual.has(p.id)&&priorActual.get(p.id)===(p.actual||'')&&priorMarks.has(p.id))changes.set(p.id,priorMarks.get(p.id));
@@ -434,16 +441,48 @@ function staffAttendance(manage=true){
    rosterBody.open=attendanceFoldStates.get(foldKey)!==false;
    rosterBody.addEventListener('toggle',()=>{if(rosterBody.isConnected)attendanceFoldStates.set(foldKey,rosterBody.open)});
   }
-  const coachBox=coachField&&canEdit0&&(!finalized||!locked)?coachField.node:div('checkin-coach-read',txt('實際上課教練','muted'),txt(coachV1?(sessionCoach||'未指定'):'請重新載入教練資料'));
+  const coachBox=coachField&&canEdit0&&!locked?coachField.node:div('checkin-coach-read',txt('實際上課教練','muted'),txt(coachV1?(sessionCoach||'未指定'):'請重新載入教練資料'));
   const correctionNotice=correction?div('checkin-tools',txt('教練更正尚未儲存，請核對異動球員再一起確認。','muted'),btn('取消更正',load,'full')):null;
+  const onsite=res?.onsiteV1===true?onsiteAttendancePanel(session,res.onsiteRows||[],hasStarted&&!expired&&!correction&&admin):null;
   const panel=el('section',{class:'checkin-compact-panel'},div('checkin-compact-heading',el('h2',{text:'出缺狀況'}),badge),coachBox,correctionNotice,progress,summary,
-   unlockBtn,hasStarted&&records.length&&fillAll?div('checkin-tools',fillAll):null,fillHelp,rosterBody,
+   unlockBtn,hasStarted&&records.length&&fillAll?div('checkin-tools',fillAll):null,fillHelp,rosterBody,onsite,
    canEdit&&(draftAllowed||finalized&&confirmAllowed)&&(!reviewOnly||finalized)?save:null,confirm);
   content.replaceChildren(panel);
  }
  selected.node.addEventListener('change',load);
  queueMicrotask(()=>{if(root.isConnected&&selected.get())load()});
  return root;
+}
+
+
+function onsiteAttendancePanel(session,initial,editable){
+ const panel=div('onsite-panel'),list=div('onsite-list'),form=div('onsite-form');
+ let rows=initial,opened=false,busy=false,requestId='';
+ const title=div('onsite-heading',el('h3',{text:'現場登記'}),editable?pageAdd('新增現場登記',()=>{if(busy)return;opened=!opened;drawForm()}):null);
+ const help=txt('只記本場臨時球員及收款，不加入名冊、不產生確認單。','module-help');
+ const name=el('input',{placeholder:'姓名',maxlength:'40','aria-label':'現場球員姓名'}),amount=el('input',{type:'number',min:'0',max:'1000000',step:'1',inputmode:'numeric',placeholder:'費用','aria-label':'現場登記費用'});
+ const refresh=()=>{list.replaceChildren(...rows.map(r=>{
+  const paid=r.status==='已收款',free=r.status==='免收';
+  const pay=editable&&!paid&&!free?btn('確認收款',()=>run(async()=>{if(busy)return;if(!await askConfirm('確認已收到 NT$ '+r.amount+'？'))return;await mutate('onsitePay',{id:r.id,amount:r.amount,confirmReceived:true});}),'good'):null;
+  const remove=editable&&!paid?btn('取消',()=>run(async()=>{if(busy)return;if(!await askConfirm('取消這筆現場登記？'))return;await mutate('onsiteVoid',{id:r.id,confirmVoid:true});})):null;
+  return div('onsite-row',el('strong',{text:r.name}),txt('NT$ '+r.amount),txt(r.status,paid?'good-text':'muted'),pay,remove);
+ }));if(!rows.length)list.append(txt('本場尚無現場登記','muted'));};
+ async function mutate(action,params){
+  if(busy||!editable||!panel.isConnected)return false;
+  busy=true;panel.inert=true;
+  try{const out=await api(action,{sessionId:session.id,...params});if(out?.ok!==true||out.sessionId!==session.id||!Array.isArray(out.rows))throw Error('結果未能確認，請重新載入本場');rows=out.rows;refresh();if(typeof feeLockCache!=='undefined')feeLockCache=null;if(typeof feeReadEpoch!=='undefined')feeReadEpoch++;if(typeof feeStale!=='undefined')feeStale=true;msg('現場登記已更新');return true}
+  finally{busy=false;panel.inert=false}
+ }
+ function drawForm(){
+  form.replaceChildren();if(!opened)return;
+  form.append(div('onsite-fields',name,amount),btn('儲存',()=>run(async()=>{
+   const n=name.value.trim(),a=amount.value;
+   if(!n||a===''||!Number.isSafeInteger(Number(a))||Number(a)<0)throw Error('請填姓名及有效費用');
+   if(!requestId)requestId=crypto.randomUUID();
+   if(await mutate('onsiteAdd',{id:requestId,name:n,amount:Number(a)})){opened=false;requestId='';name.value='';amount.value='';drawForm();}
+  }),'primary'),btn('收合',()=>{opened=false;drawForm()}));
+ }
+ panel.append(title,help,form,list);refresh();return panel;
 }
 
 function previewAttendance(action,p,demo,record){

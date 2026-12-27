@@ -285,3 +285,12 @@ body main .ann-card .family-actions{margin-top:0}
 
 /* A hidden coach-pay add editor must not consume a row. */
 body main .cp-set-add[hidden]{display:none!important}
+
+/* Full field is a native select target, not only its label. */
+.staff-attendance select.attendance-session-select{display:block;width:100%;min-height:44px;box-sizing:border-box;cursor:pointer;}
+
+.onsite-panel{border:1px solid var(--line,#e0dccf);padding:10px;border-radius:10px;margin-top:8px}
+.onsite-heading,.onsite-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between}
+.onsite-heading h3{margin:0;font-size:16px}.onsite-row{border-top:1px solid var(--line,#e0dccf);padding:8px 0}
+.onsite-row strong{flex:1 1 75px;overflow-wrap:anywhere}.onsite-row button{padding:6px 8px;min-height:36px}
+.onsite-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,100px);gap:8px}.onsite-fields input{min-width:0;width:100%}
