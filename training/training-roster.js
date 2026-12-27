@@ -211,8 +211,7 @@ function staffAttendance(manage=true){
  const loadButton={disabled:false};
  const selectInput=selected.node.querySelector('select');
  if(typeof attendanceWant==='string'&&attendanceWant&&selected.get()===attendanceWant)attendanceWant='';
- const root=sec(title,el('p',{class:'module-help',text:manage?'選了場次就會帶出名單。訓練開始後由管理員直接點名，點齊即可按「確認本場點名」，訓練後 7 天內都能確認或修正。確認後，「次繳」的球員會自動記一筆費用（實到、遲到才收），改成請假或缺席會自動作廢。':'選了場次就會帶出名單。訓練開始後才能點名，點完按「儲存已點名」。管理員確認後才算出席；繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node,content);
- root.classList.add('staff-attendance');
+ const root=div('staff-attendance',sec(title,el('p',{class:'module-help',text:manage?'開訓後由管理員點名並確認實際教練，7 天內可確認或修正。次繳球員實到、遲到才收費；改為請假或缺席會作廢。':'選了場次就會帶出名單。訓練開始後才能點名，點完按「儲存已點名」。管理員確認後才算出席；繳費方式是「次繳」的球員會自動記一筆費用（實到、遲到才收）。'}),selected.node),content);
  // 前幾天的場次晚一點才載入：只補下拉選單，不重畫，正在點的名單和未存的勾選都保留
  if(manage&&attendanceRecent)attendanceRecent.refresh=()=>{
   if(!root.isConnected||!choices.length){render();return}
@@ -261,22 +260,30 @@ function staffAttendance(manage=true){
    }finally{lockControls(false)}
   });
  }
-  function showSession(session,res,unlocked=false){
+  function showSession(session,res,unlocked=false,priorMarks=null,priorActual=null){
   let {records,finalized,started,startTime,review,canConfirm,canDraft,reviewOnly,waitingForCoach}=res||{};
   records=records||[];
   const start=attendanceStart(session);
   const hasStarted=started??start.started;
   const time=startTime??start.time;
   const changes=new Map();
+  if(priorMarks&&priorActual)for(const p of records)if(priorActual.has(p.id)&&priorActual.get(p.id)===(p.actual||'')&&priorMarks.has(p.id))changes.set(p.id,priorMarks.get(p.id));
   const statusOf=p=>changes.get(p.id)||p.actual;
   const pending=()=>records.reduce((n,p)=>n+Number(!statusOf(p)),0);
-  const summary=div('');
-  const progress=el('p',{role:'status'});
+  const summary=div('checkin-compact-counts');
+  const progress=el('p',{role:'status',class:'checkin-progress'});
+  const badge=el('span',{class:'checkin-pending-badge'});
   const list=div('');
   // 2026-12-25 Brian：拿掉「只看缺席」和搜尋；確認後縮成短名單，按「修改點名」才展開
   const search=null;
   {const rank=new Map(orderPlayers(records).map((p,i)=>[p,i]));records=[...records].sort((a,b)=>(plannedOrder[a.planned||'尚未登記']??3)-(plannedOrder[b.planned||'尚未登記']??3)||rank.get(a)-rank.get(b));}
-  const sessionCoach=String(session.coach||'').trim().slice(0,12);
+  const sessionCoach=String(res?.actualCoach||'').trim().slice(0,12);
+  const coachV1=res?.coachConfirmationV1===true;
+  const coachRecorded=res?.coachRecorded===true;
+  const presetCoach=sessionCoach||(coachRecorded?'__attendance_no_coach':String(session.coach||session.coaching?.actualName||session.coaching?.plannedName||'').trim());
+  const coachField=coachV1?sessionCoachField58(presetCoach,true):null;
+  const pickedCoach=()=>{const p=coachField?.peek();return p==='__attendance_no_coach'?'':typeof p==='string'&&p.trim()&&[...p.trim()].length<=12?p.trim():null};
+  const coachChanged=()=>pickedCoach()!==null&&(pickedCoach()!==sessionCoach||!coachRecorded);
   const admin=!!data.admin;
   const confirmAllowed=canConfirm??admin;
   const draftAllowed=canDraft??true;
@@ -297,7 +304,7 @@ function staffAttendance(manage=true){
    for(const p of records)if(!statusOf(p))changes.set(p.id,p.planned==='請假'?'請假':p.planned==='出席'?'實到':'缺席');
    drawPlayers();updateProgress();
   },'checkin-fill full'):null;
-  const fillHelp=canEdit?el('p',{class:'module-help',text:'一鍵帶入：登記出席→實到、請假→請假、未登記→缺席。晚到的人帶入後再改成遲到。帶入後記得按儲存。'}):null;
+  const fillHelp=canEdit?el('p',{class:'module-help',text:'依登記帶入實到、請假、缺席；遲到者再調整。'}):null;
   const save=btn(admin&&finalized?'儲存修正':'儲存已點名',()=>commit(finalized?'confirm':'draft'),'primary full',true);
   const confirm=confirmAllowed&&canEdit0&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
   const waiting=!finalized&&(review==='草稿'||records.some(p=>p.actual));
@@ -307,9 +314,12 @@ function staffAttendance(manage=true){
     ?(time?'本場 '+time+' 開始，目前可查看名單，開訓後可儲存點名。':'本場未設定有效開始時間，目前可查看名單。')
     :locked?(finalized?'本場點名已確認，已鎖定；要改請按「修改點名」':'本場點名已存好，已鎖定；要改請按「修改點名」'+(confirm&&!left?'，或直接按「確認本場點名」':''))
     :finalized?'本場點名已確認':left?'還有 '+left+' 人待點名':admin?'本場已點齊，請按「確認本場點名」':waiting&&!changes.size?'已存好，待管理員確認':'本場已點齊，按「儲存已點名」後交給管理員確認';
-   if(hasStarted&&records.length)summary.replaceChildren(rosterCheckInSummary(records.map(p=>({actual:statusOf(p)}))));
-   save.disabled=!changes.size;
-   if(confirm)confirm.disabled=left>0||!records.length;
+   badge.textContent=finalized?'已確認':hasStarted&&left>0?'待點名 '+left+' 人':'';
+   badge.hidden=!badge.textContent;
+   progress.hidden=hasStarted&&!finalized&&left>0&&!locked&&!expired&&!waitingForCoach;
+   if(hasStarted&&records.some(p=>statusOf(p)))summary.replaceChildren(...['實到','遲到','請假','缺席'].map(st=>el('span',{text:st+' '+records.filter(p=>statusOf(p)===st).length})));else summary.replaceChildren();
+   save.disabled=(!changes.size&&!(finalized&&coachChanged()))||(finalized&&pickedCoach()===null);
+   if(confirm)confirm.disabled=left>0||!records.length||pickedCoach()===null||!coachV1;
   }
   function drawPlayers(){
    const query=search?.value.trim().toLowerCase()||'';
@@ -322,27 +332,40 @@ function staffAttendance(manage=true){
       buttons.forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-pressed',String(j===i))});
       updateProgress();
      }}));
-    return div('card checkin-player'+(statusOf(p)?'':' checkin-pending'),el('strong',{text:(p.number?p.number+' ':'')+p.name}),
+    return div('card checkin-player'+(statusOf(p)?'':' checkin-pending'),el('strong',{text:(String(p.number??'').trim()?'#'+String(p.number).trim().replace(/^#/,'')+' ':'')+p.name}),
      el('span',{class:'checkin-planned'},dotFor(p.planned||'尚未登記'),'事前：'+(p.planned==='尚未登記'||!p.planned?'未登記':p.planned)),
      hasStarted?grid(4,...buttons):null);
    }));
    if(records.length&&!matches.length)list.append(txt(onlyAbsent?'目前沒有缺席的人 ✓':'沒有符合的球員','muted'));
    // 這堂的上課教練：排最下面、標「教練」，不用點名，不算缺席
-   if(sessionCoach&&!onlyAbsent&&(!query||sessionCoach.toLowerCase().includes(query)))list.append(div('card checkin-player checkin-coach',
-    el('strong',{text:sessionCoach}),el('span',{class:'checkin-planned'},el('span',{class:'coach-tag',text:'教練'}),'本堂上課教練，不用點名')));
   }
   function commit(mode){
    return run(async()=>{
     const items=records.filter(p=>mode==='confirm'||changes.has(p.id))
      .map(p=>({id:p.id,status:statusOf(p),previous:p.actual||''}));
     if(!root.isConnected||content.inert||selected.get()!==session.id||!(mode==='confirm'?confirmAllowed&&canEdit0:draftAllowed&&!reviewOnly&&canEdit)||(!items.length&&mode!=='confirm'))return;
-    if(mode==='confirm'&&(pending()||!records.length))return;
+    if(mode==='confirm'&&(pending()||!records.length||!coachV1||pickedCoach()===null))return;
     lockControls(true);
     content.inert=true;
     try{
      let receipt, feeNotice;
      try {
-      receipt=await api('attendanceSave',{sessionId:session.id,mode,items,includeSavedProgress:true,...(mode==='confirm'?{includeBillingHint:true}:{})});
+      const chosen=pickedCoach();
+      if(mode==='confirm')coachField?.get();
+      if(mode==='confirm'&&coachChanged()){
+       const before=new Map(records.map(p=>[p.id,p.actual||'']));const marks=new Map(changes);
+       const coachReceipt=await api('sessionCoachSave',{sessionId:session.id,coach:chosen,expectedCoach:sessionCoach,fromAttendance:true});
+       if(coachReceipt?.saved!==true||coachReceipt.sessionId!==session.id||coachReceipt.coach!==chosen)throw Error('上課教練更新未能確認');
+       session.coach=chosen;sessionCoachPatch58(session.id,chosen);
+       const fresh=await api('attendanceView',{sessionId:session.id,includeProgress:true});
+       if(fresh?.coachConfirmationV1!==true||fresh.actualCoach!==chosen||!Array.isArray(fresh.records))throw Error('上課教練或名單已變更');
+       const same=fresh.records.length===records.length&&new Set(fresh.records.map(p=>p.id)).size===records.length&&fresh.records.every(p=>before.has(p.id)&&before.get(p.id)===(p.actual||''));
+       if(!same){
+        if(root.isConnected&&selected.get()===session.id){showSession(session,fresh,true,marks,before);msg('已更新實際教練與名單；請核對異動球員後確認點名。');}
+        return;
+       }
+      }
+      receipt=await api('attendanceSave',{sessionId:session.id,mode,items,includeSavedProgress:true,...(mode==='confirm'?{includeBillingHint:true,expectedAttendanceCoach:chosen}:{})});
       feeNotice=attendanceReceiptNotice_(mode,receipt);
      } catch(error) {
       // A timeout or incomplete response can occur after the write. Do not
@@ -361,7 +384,9 @@ function staffAttendance(manage=true){
      const success=okText+(feeNotice==='needs_review'?'；費用未完整同步，請核對帳務，不必重送點名。':
       feeNotice==='unverified'?'；費用同步未能確認，請先核對帳務，不必重送點名。':'');
      try{
-      const updated=confirmedAttendanceProgress_(receipt,session.id,mode,records,items)||await api('attendanceView',{sessionId:session.id,includeProgress:true});
+      let updated=confirmedAttendanceProgress_(receipt,session.id,mode,records,items);
+      if(mode==='confirm'&&updated&&(!updated.coachConfirmationV1||!updated.coachRecorded||updated.actualCoach!==pickedCoach()))updated=null;
+      if(!updated)updated=await api('attendanceView',{sessionId:session.id,includeProgress:true});
       if(root.isConnected&&selected.get()===session.id){
        showSession(session,updated);
        if(feeNotice==='needs_review'||feeNotice==='unverified')content.prepend(el('p',{role:'status',text:success}));
@@ -376,6 +401,8 @@ function staffAttendance(manage=true){
     }finally{content.inert=false;lockControls(false)}
    });
   }
+  if(coachField)coachField.node.addEventListener('input',updateProgress);
+  if(coachField)coachField.node.addEventListener('change',updateProgress);
   updateProgress();
   drawPlayers();
   const foldKey=(typeof stateCacheKey==='string'?stateCacheKey:'')+'|'+(manage?'admin':'coach')+'|'+session.id;
@@ -389,7 +416,6 @@ function staffAttendance(manage=true){
     body.append(el('details',{class:'r37-group '+cls,open:''},el('summary',{},...title),el('div',{class:'r37-names'},...orderPlayers(ps).map(p=>el('span',{class:'r37-name'},
      el('span',{class:'r37-name-pair'},el('b',{class:'r127-number',text:String(p.number??'').trim()?'#'+String(p.number).trim():'','aria-hidden':String(p.number??'').trim()?null:'true'}),el('span',{class:'r37-player-text'+(String(p.name||'').trim().length>4?' is-long':''),text:String(p.name||'').trim()})))))));
    }
-   if(sessionCoach)body.append(div('r37-group is-yes',div('r37-empty-title',el('span',{class:'coach-tag',text:'教練'}),sessionCoach)));
    return body;
   };
   if(short&&records.length)list.replaceChildren(shortList());
@@ -398,9 +424,11 @@ function staffAttendance(manage=true){
    rosterBody.open=attendanceFoldStates.get(foldKey)!==false;
    rosterBody.addEventListener('toggle',()=>{if(rosterBody.isConnected)attendanceFoldStates.set(foldKey,rosterBody.open)});
   }
-  content.replaceChildren(sec('出缺狀況',txt(session.date+' '+session.slot),progress,summary,
+  const coachBox=coachField&&canEdit0&&(!finalized||!locked)?coachField.node:div('checkin-coach-read',txt('實際上課教練','muted'),txt(coachV1?(sessionCoach||'未指定'):'請重新載入教練資料'));
+  const panel=el('section',{class:'checkin-compact-panel'},div('checkin-compact-heading',el('h2',{text:'出缺狀況'}),badge),coachBox,progress,summary,
    unlockBtn,hasStarted&&records.length&&fillAll?div('checkin-tools',fillAll):null,fillHelp,rosterBody,
-   canEdit&&(draftAllowed||finalized&&confirmAllowed)&&(!reviewOnly||finalized)?save:null,confirm));
+   canEdit&&(draftAllowed||finalized&&confirmAllowed)&&(!reviewOnly||finalized)?save:null,confirm);
+  content.replaceChildren(panel);
  }
  selected.node.addEventListener('change',load);
  queueMicrotask(()=>{if(root.isConnected&&selected.get())load()});

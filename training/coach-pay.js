@@ -93,7 +93,7 @@ function sessionCoachChoices58(){
  return (typeof data!=='undefined'&&data&&data.sessionCoachChoices)||(typeof admin!=='undefined'&&admin&&admin.sessionCoachChoices)||null;
 }
 function sessionCoachCan58(){return !!sessionCoachChoices58()}
-function sessionCoachField58(value){
+function sessionCoachField58(value,attendanceConfirm=false){
  const c=sessionCoachChoices58()||{fixed:[],proxies:[],used:[]};
  const fixed=[...new Set(c.fixed||[])],proxies=[...new Set(c.proxies||[])].filter(n=>!fixed.includes(n));
  const known=new Set([...fixed,...proxies]);
@@ -104,24 +104,24 @@ function sessionCoachField58(value){
  // 沒選時空白、灰字「選擇教練」；最下面「清除」只在已選教練時出現
  const ph=el('option',{value:'',text:'選擇教練',disabled:true});
  const clear=el('option',{value:'__clear',text:'清除'});
- const select=el('select',{'aria-label':'上課教練'},ph,
+ const select=el('select',{'aria-label':attendanceConfirm?'實際上課教練':'上課教練'},ph,
   ...fixed.map(n=>el('option',{value:n,text:n})),
   ...proxies.map(n=>el('option',{value:n,text:n+SC_PROXY_TAG})),
   ...custom.map(n=>el('option',{value:n,text:n})),
-  el('option',{value:'__other',text:CHOICE_CUSTOM}));
+  el('option',{value:'__other',text:CHOICE_CUSTOM}),attendanceConfirm?el('option',{value:'__attendance_no_coach',text:'本場無上課教練'}):null);
  const other=el('input',{type:'text',placeholder:'輸入教練姓名',maxlength:'12',hidden:''});
  const all=new Set([...known,...custom]);
  const paint=()=>{
   select.classList.toggle('sc-empty',select.value==='');
-  if(select.value===''){if(clear.parentNode)clear.remove()}else if(!clear.parentNode)select.append(clear);
+  if(attendanceConfirm||select.value===''){if(clear.parentNode)clear.remove()}else if(!clear.parentNode)select.append(clear);
  };
- if(value&&!all.has(value)){select.value='__other';other.value=value;other.hidden=false}else select.value=value||'';
+ if(attendanceConfirm&&value==='__attendance_no_coach')select.value=value;else if(value&&!all.has(value)){select.value='__other';other.value=value;other.hidden=false}else select.value=value||'';
  paint();
  select.addEventListener('change',()=>{
   if(select.value==='__clear'){select.value='';other.value=''}
   other.hidden=select.value!=='__other';paint();if(!other.hidden)other.focus()});
  let kept='';
- return {node:el('label',{},'上課教練（選填）',select,other),get:()=>{
+ return {node:el('label',{},attendanceConfirm?'實際上課教練':'上課教練（選填）',select,other),peek:()=>select.value==='__other'?other.value.trim():select.value,get:()=>{
   if(select.value==='__clear')return '';
   if(select.value!=='__other')return select.value;
   const v=other.value.trim();if(v&&v!==kept){choiceRemember('上課教練',v);kept=v}return v}};
@@ -129,7 +129,7 @@ function sessionCoachField58(value){
 function sessionCoachLabel58(s){
  if(!s||s.status==='取消')return '';
  const c=s.coaching||{},clean=v=>typeof v==='string'?v.trim().slice(0,12):'';
- const n=clean(s.coach)||clean(c.actualName)||clean(c.plannedName);
+ const n=Object.prototype.hasOwnProperty.call(s,'coach')?clean(s.coach):clean(c.actualName)||clean(c.plannedName);
  return n?'教練：'+n:'';
 }
 // 選到的人如果在原本的點名代理名單裡，就同時設成這堂的點名代理；選別人或不填就取消原本的代理
