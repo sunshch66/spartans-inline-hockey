@@ -115,6 +115,8 @@ function receiptConfirmForm(charges,seed=''){
   if(receiptScope!==roleRequestScope()||parentView()||previewAs()||!hasPerm('收費管理')){status.textContent='身分已切換，請重新開啟收款。';return;}
   const signature=JSON.stringify([method.value,[...selected].sort(),total()]);
   if(retry&&retry.signature!==signature){status.textContent='上一筆結果未確認，請保留原勾選與付款方式重試。';return}
+  if(!await feeWriteConfirm_(chosen().map(c=>c.player+'｜'+c.item+' '+feeMoney(c.amount)).join('\n')+'\n未繳 → 已繳（'+method.value+'）｜'+feeMoney(total())+'？'))return;
+  if(pending||signature!==JSON.stringify([method.value,[...selected].sort(),total()]))return;
   if(!retry)retry={signature,requestId:crypto.randomUUID(),method:method.value,chargeIds:[...selected],total:total(),amounts:chosen().map(c=>({id:c.id,amount:c.amount}))};
   pending=true;pop.dataset.pending='true';update();status.textContent='正在儲存…';
   try{
@@ -164,6 +166,8 @@ function receiptVoidForm(r){
   const why=reason.value.trim();if(pending||!why||why.length>120)return;
   if(retryReason!==null&&why!==retryReason){status.textContent='作廢結果未核對，請保留原原因重試。';return;}
   if(scope!==roleRequestScope()||parentView()||previewAs()||!hasPerm('收費管理')){status.textContent='身分已切換，請重新開啟確認單。';return;}
+  if(!await feeWriteConfirm_(r.items.map(x=>x.player+'｜'+x.item+' '+feeMoney(x.amount)).join('\n')+'\n已收款 → 作廢（原款恢復未繳）｜'+feeMoney(r.total)+'\n原因：'+why))return;
+  if(pending||why!==reason.value.trim())return;
   retryReason=why;pending=true;pop.dataset.pending='true';update();status.textContent='正在作廢…';
   try{
    const result=await api('feeReceiptVoid',{id:r.id,reason:why});
@@ -221,6 +225,8 @@ function prepayForm(seed=''){
   const items=chosen().map(c=>({category:c.category,count:counts[c.category],from:c.periods[0].period}));
   const signature=JSON.stringify([view.playerId,method.value,items,total()]);
   if(retry&&retry.signature!==signature){status.textContent='上一筆結果還沒確認，請保留原本的選擇再按一次收款。';return}
+  if(!await feeWriteConfirm_(feePlayerName(view.playerId)+'\n'+chosen().map(c=>c.category+'｜'+prepayPeriodText(c,counts[c.category])).join('\n')+'\n收款 '+feeMoney(total())+'（'+method.value+'）？'))return;
+  if(pending||signature!==JSON.stringify([view.playerId,method.value,chosen().map(c=>({category:c.category,count:counts[c.category],from:c.periods[0].period})),total()]))return;
   if(!retry)retry={signature,requestId:crypto.randomUUID(),playerId:view.playerId,method:method.value,items,total:total()};
   pending=true;pop.dataset.pending='true';update();status.textContent='正在收款…';
   try{

@@ -290,7 +290,9 @@ function staffAttendance(manage=true){
   const presetCoach=sessionCoach||(coachRecorded?'__attendance_no_coach':String(session.coach||session.coaching?.actualName||session.coaching?.plannedName||'').trim());
   const coachField=coachV1?sessionCoachField58(presetCoach,true):null;
   if(correction&&coachField)coachField.node.querySelectorAll("select,input,button").forEach(e=>e.disabled=true);
-  const pickedCoach=()=>{const p=coachField?.peek();return p==='__attendance_no_coach'?'':typeof p==='string'&&p.trim()&&[...p.trim()].length<=12?p.trim():null};
+  const parseCoach=field=>{const p=field?.peek();return p==='__attendance_no_coach'?'':typeof p==='string'&&p.trim()&&[...p.trim()].length<=12?p.trim():null};
+  let approvedCoach=parseCoach(coachField),coachDraftOpen=false;
+  const pickedCoach=()=>saved?approvedCoach:parseCoach(coachField);
   const coachChanged=()=>pickedCoach()!==null&&(pickedCoach()!==sessionCoach||!coachRecorded);
   const admin=!!data.admin;
   const confirmAllowed=canConfirm??admin;
@@ -302,16 +304,19 @@ function staffAttendance(manage=true){
   const saved=!!finalized||review==='草稿'||records.some(p=>p.actual);
   const locked=canEdit0&&saved&&!unlocked;
   const canEdit=canEdit0&&!locked;
-  const unlockBtn=locked?btn('修改點名',()=>run(async()=>{
-   if(finalized&&!(await askConfirm('這場已確認，修改會影響費用，確定要改嗎？',{ok:'要修改',cancel:'不改'})))return;
+  const unlockBtn=locked?btn('修改點名',()=>{
    if(root.isConnected&&selected.get()===session.id)showSession(session,res,true);
-  }),'checkin-unlock full'):null;
+  },'checkin-unlock full'):null;
+  const stillHere=()=>root.isConnected&&selected.get()===session.id&&!content.inert;
   const onlyAbsent=false;
   const short=!!finalized&&!unlocked;
-  const fillAll=canEdit?btn('一鍵帶入未點名',()=>{
+  const fillAll=canEdit?btn('一鍵帶入未點名',()=>run(async()=>{
+   const count=pending();if(!count)return;
+   if(saved&&!await askConfirm('確定帶入尚未點名的 '+count+' 人？不變更已點名狀態。',{ok:'確認',cancel:'取消'}))return;
+   if(!stillHere())return;
    for(const p of records)if(!statusOf(p))changes.set(p.id,p.planned==='請假'?'請假':p.planned==='出席'?'實到':'缺席');
    drawPlayers();updateProgress();
-  },'checkin-fill full'):null;
+  }),'checkin-fill full'):null;
   const fillHelp=canEdit?el('p',{class:'module-help',text:'依登記帶入實到、請假、缺席；遲到者再調整。'}):null;
   const save=btn(admin&&finalized?'儲存修正':'儲存已點名',()=>commit(finalized?'confirm':'draft'),'primary full',true);
   const confirm=confirmAllowed&&canEdit0&&!finalized?btn('確認本場點名',()=>commit('confirm'),'primary full',true):null;
@@ -326,8 +331,8 @@ function staffAttendance(manage=true){
    badge.hidden=!badge.textContent;
    progress.hidden=hasStarted&&!finalized&&left>0&&!locked&&!expired&&!waitingForCoach;
    if(hasStarted&&records.some(p=>statusOf(p)))summary.replaceChildren(...['實到','遲到','請假','缺席'].map(st=>el('span',{text:st+' '+records.filter(p=>statusOf(p)===st).length})));else summary.replaceChildren();
-   save.disabled=(!changes.size&&!(finalized&&coachChanged()))||(finalized&&pickedCoach()===null);
-   if(confirm)confirm.disabled=left>0||!records.length||pickedCoach()===null||!coachV1;
+   save.disabled=coachDraftOpen||(!changes.size&&!(finalized&&coachChanged()))||(finalized&&pickedCoach()===null);
+   if(confirm)confirm.disabled=coachDraftOpen||left>0||!records.length||pickedCoach()===null||!coachV1;
   }
   function drawPlayers(){
    const query=search?.value.trim().toLowerCase()||'';
@@ -335,11 +340,14 @@ function staffAttendance(manage=true){
    list.replaceChildren(...matches.map(p=>{
     const buttons=attendanceChoices.map((status,i)=>el('button',{type:'button',text:status,disabled:!canEdit,
      class:'checkin-choice tone-'+['attend','late','leave','absent'][i]+(statusOf(p)===status?' selected':''),'aria-pressed':String(statusOf(p)===status),
-     click:()=>{
+     click:()=>run(async()=>{
+      const before=statusOf(p)||'';if(!canEdit||before===status||!stillHere())return;
+      if(saved&&!await askConfirm('確定修改點名？\n'+p.name+'\n原本：'+(before||'未點名')+'\n變更：'+status,{ok:'確認',cancel:'取消'}))return;
+      if(!stillHere()||(statusOf(p)||'')!==before)return;
       if(status===p.actual)changes.delete(p.id);else changes.set(p.id,status);
       buttons.forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-pressed',String(j===i))});
       updateProgress();
-     }}));
+     })}));
     return div('card checkin-player'+(statusOf(p)?'':' checkin-pending'),el('strong',{text:(String(p.number??'').trim()?'#'+String(p.number).trim().replace(/^#/,'')+' ':'')+p.name}),
      el('span',{class:'checkin-planned'},dotFor(p.planned||'尚未登記'),'事前：'+(p.planned==='尚未登記'||!p.planned?'未登記':p.planned)),
      hasStarted?grid(4,...buttons):null);
@@ -352,14 +360,20 @@ function staffAttendance(manage=true){
     const items=records.filter(p=>mode==='confirm'||changes.has(p.id))
      .map(p=>({id:p.id,status:statusOf(p),previous:p.actual||''}));
     if(!root.isConnected||content.inert||selected.get()!==session.id||!(mode==='confirm'?confirmAllowed&&canEdit0:draftAllowed&&!reviewOnly&&canEdit)||(!items.length&&mode!=='confirm'))return;
-    if(mode==='confirm'&&(pending()||!records.length||!coachV1||pickedCoach()===null))return;
+    if(coachDraftOpen||mode==='confirm'&&(pending()||!records.length||!coachV1||pickedCoach()===null))return;
+    if(mode==='confirm'){
+     const coach=pickedCoach()||'本場無上課教練';
+     const detail=finalized?'本場異動 '+changes.size+' 人'+(coachChanged()?'，含實際教練更正':'')+'。可能影響本場費用，已收付仍受保護。':'名單 '+records.length+' 人，教練：'+coach+'。將依本場點名產生相關費用。';
+     if(!await askConfirm((finalized?'確定儲存修正？':'確定本場點名？')+'\n'+detail,{ok:'確認',cancel:'取消'}))return;
+     if(!stillHere()||coachDraftOpen)return;
+    }
     lockControls(true);
     content.inert=true;
     try{
      let receipt, feeNotice, coachFeeWarning;
      try {
       const chosen=pickedCoach();
-      if(mode==='confirm')coachField?.get();
+      if(mode==='confirm'&&!saved)coachField?.get();
       if(mode==='confirm'&&!correction&&coachChanged()){
        const before=new Map(records.map(p=>[p.id,p.actual||'']));const marks=new Map(changes);
        const coachReceipt=await api('sessionCoachSave',{sessionId:session.id,coach:chosen,expectedCoach:sessionCoach,fromAttendance:true,coachCorrectionV1:true,includeAttendanceProgress:true});
@@ -441,11 +455,27 @@ function staffAttendance(manage=true){
    rosterBody.open=attendanceFoldStates.get(foldKey)!==false;
    rosterBody.addEventListener('toggle',()=>{if(rosterBody.isConnected)attendanceFoldStates.set(foldKey,rosterBody.open)});
   }
-  const coachBox=coachField&&canEdit0&&!locked?coachField.node:div('checkin-coach-read',txt('實際上課教練','muted'),txt(coachV1?(sessionCoach||'未指定'):'請重新載入教練資料'));
+  const coachBox=div('checkin-coach-protected');
+  function drawCoach(){
+   if(coachField&&canEdit&&!saved&&!correction){coachBox.replaceChildren(coachField.node);return;}
+   const current=pickedCoach();
+   coachBox.replaceChildren(div('checkin-coach-read',txt('實際上課教練','muted'),txt(coachV1?(current===null?'未指定':current||'本場無上課教練'):'請重新載入教練資料')));
+   if(!coachField||!canEdit||!saved||correction)return;
+   const open=btn('修改教練',()=>{if(!stillHere())return;coachDraftOpen=true;drawCoach();updateProgress();});
+   if(!coachDraftOpen){coachBox.append(open);return;}
+   const draft=sessionCoachField58(current===null?'':current||'__attendance_no_coach',true);
+   coachBox.append(draft.node,div('checkin-tools',btn('取消',()=>{coachDraftOpen=false;drawCoach();updateProgress()}),btn('確認教練更正',()=>run(async()=>{
+    const next=parseCoach(draft),old=pickedCoach();if(next===null)throw Error('請先選擇教練');
+    if(next!==old&&!await askConfirm('確定修改上課教練？\n原本：'+(old||'未指定')+'\n變更：'+(next||'本場無上課教練')+'\n將於確認點名時儲存。',{ok:'確認',cancel:'取消'}))return;
+    if(!stillHere())return;
+    draft.get();approvedCoach=next;coachDraftOpen=false;drawCoach();updateProgress();
+   }))));
+  }
+  drawCoach();
   const correctionNotice=correction?div('checkin-tools',txt('教練更正尚未儲存，請核對異動球員再一起確認。','muted'),btn('取消更正',load,'full')):null;
   const onsite=res?.onsiteV1===true?onsiteAttendancePanel(session,res.onsiteRows||[],hasStarted&&!expired&&!correction&&admin):null;
   const panel=el('section',{class:'checkin-compact-panel'},div('checkin-compact-heading',el('h2',{text:'出缺狀況'}),badge),coachBox,correctionNotice,progress,summary,
-   unlockBtn,hasStarted&&records.length&&fillAll?div('checkin-tools',fillAll):null,fillHelp,rosterBody,onsite,
+   unlockBtn,saved&&canEdit?txt('更正模式：每筆異動需先確認，最後再儲存。','module-help'):null,hasStarted&&records.length&&fillAll?div('checkin-tools',fillAll):null,fillHelp,rosterBody,onsite,
    canEdit&&(draftAllowed||finalized&&confirmAllowed)&&(!reviewOnly||finalized)?save:null,confirm);
   content.replaceChildren(panel);
  }
@@ -465,8 +495,8 @@ function onsiteAttendancePanel(session,initial,editable){
  amount.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();amount.blur()}});
  const refresh=()=>{list.replaceChildren(...rows.map(r=>{
   const paid=r.status==='已收款',free=r.status==='免收';
-  const pay=editable&&!paid&&!free?el('button',{type:'button',class:'onsite-pay','aria-label':'確認收款',click:()=>run(async()=>{if(busy)return;if(!await askConfirm('確認已收到 NT$ '+r.amount+'？'))return;await mutate('onsitePay',{id:r.id,amount:r.amount,confirmReceived:true});})},el('span',{text:'收款'})):el('span',{'aria-hidden':'true'});
-  const remove=editable&&!paid?el('button',{type:'button',class:'onsite-cancel',text:'取消','aria-label':'取消登記',click:()=>run(async()=>{if(busy)return;if(!await askConfirm('取消這筆現場登記？'))return;await mutate('onsiteVoid',{id:r.id,confirmVoid:true});})}):el('span',{'aria-hidden':'true'});
+  const pay=editable&&!paid&&!free?el('button',{type:'button',class:'onsite-pay','aria-label':'確認收款',click:()=>run(async()=>{if(busy)return;if(!await askConfirm('確認已收到「'+r.name+'」NT$ '+r.amount+' 的現場登記費？'))return;await mutate('onsitePay',{id:r.id,amount:r.amount,confirmReceived:true});})},el('span',{text:'收款'})):el('span',{'aria-hidden':'true'});
+  const remove=editable&&!paid?el('button',{type:'button',class:'onsite-cancel',text:'取消','aria-label':'取消登記',click:()=>run(async()=>{if(busy)return;if(!await askConfirm('取消「'+r.name+'」NT$ '+r.amount+' 的現場登記？'))return;await mutate('onsiteVoid',{id:r.id,confirmVoid:true});})}):el('span',{'aria-hidden':'true'});
   return div('onsite-row',el('strong',{text:r.name}),txt('NT$ '+Number(r.amount).toLocaleString('zh-TW'),'onsite-amount'),txt(r.status,'onsite-status '+(paid?'good-text':'muted')),pay,remove);
  }));if(!rows.length)list.append(txt('本場尚無現場登記','muted'));};
  async function mutate(action,params){

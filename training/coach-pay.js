@@ -17,18 +17,24 @@ function coachPayPage(){
   .catch(e=>{if(box.isConnected)box.replaceChildren(adminModuleHeading(title,help),el('section',{},el('p',{class:'warn',text:'載入失敗：'+e.message}),btn('重新載入',()=>render())))});
  return box;
 }
+let cpWriting=false;
 async function cpAct(action,ids,ask,done){
- if(ask&&!(await askConfirm(ask)))return;
- try{await api(action,{ids});toast(done);render()}catch(e){msg(e.message,true)}
+ if(cpWriting)return;cpWriting=true;
+ const scope=roleRequestScope();
+ try{
+  if(!ask||!await askConfirm(ask,{ok:'確認',cancel:'取消'}))return;
+  if(scope!==roleRequestScope()||parentView()||previewAs())return;
+  await api(action,{ids});toast(done);render();
+ }catch(e){msg(e.message,true)}finally{cpWriting=false}
 }
 function cpLine(x,admin){
  const info=[cpDate(x.date)+' '+x.slot,cpMoney(x.amount)];
  const sub=x.status==='已結清'?'教練已確認收到 '+String(x.confirmedAt||'').slice(5,16)+(x.payer?'｜'+x.payer+' 付':'')
   :x.status==='待教練確認'?(admin?'已付，待教練確認':'管理員已付')+(x.paidAt?' '+String(x.paidAt).slice(5,16):'')+(x.payer?'｜'+x.payer:''):'';
  const acts=[];
- if(admin&&x.status==='待付'){acts.push(btn('已付',()=>cpAct('coachPayPaid',[x.id],x.coach+' '+cpDate(x.date)+' '+x.slot+' '+cpMoney(x.amount)+' 標成已付？\n教練會看到確認單。','已標已付，等教練確認'),'primary'));acts.push(btn('作廢',()=>cpAct('coachPayVoid',[x.id],'這一堂不用付，作廢？','已作廢')))}
- if(admin&&x.status==='待教練確認')acts.push(btn('改回待付',()=>cpAct('coachPayUndo',[x.id],'改回待付？教練那邊的確認單會收回。','已改回待付')));
- if(!admin&&x.status==='待教練確認')acts.push(btn('確認收到',()=>cpAct('coachPayConfirm',[x.id],'確認收到 '+cpDate(x.date)+' '+x.slot+' '+cpMoney(x.amount)+'？','已確認收到'),'primary'));
+ if(admin&&x.status==='待付'){acts.push(btn('已付',()=>cpAct('coachPayPaid',[x.id],x.coach+' '+cpDate(x.date)+' '+x.slot+' '+cpMoney(x.amount)+' 標成已付？\n教練會看到確認單。','已標已付，等教練確認'),'primary'));acts.push(btn('作廢',()=>cpAct('coachPayVoid',[x.id],x.coach+' '+info.join('｜')+'｜待付 → 作廢？','已作廢')))}
+ if(admin&&x.status==='待教練確認')acts.push(btn('改回待付',()=>cpAct('coachPayUndo',[x.id],x.coach+' '+info.join('｜')+'｜待教練確認 → 待付？教練確認單會收回。','已改回待付')));
+ if(!admin&&x.status==='待教練確認')acts.push(btn('確認收到',()=>cpAct('coachPayConfirm',[x.id],x.coach+' 確認收到 '+cpDate(x.date)+' '+x.slot+' '+cpMoney(x.amount)+'？','已確認收到'),'primary'));
  return div('cp-line',div('cp-line-main',el('b',{text:info.join('｜')}),cpPill(x.status)),sub?el('small',{class:'muted',text:sub}):null,acts.length?div('cp-line-acts',...acts):null);
 }
 function cpLines(L,admin){
@@ -48,7 +54,7 @@ function cpAdminBody(d,settings=cpSettings(d)){
  by.forEach(list=>{
   const due1=list.filter(x=>x.status==='待付');
   out.push(div('card cp-coach',div('cp-coach-head',el('h3',{text:list[0].coach}),due1.length?el('small',{class:'muted',text:'待付 '+due1.length+' 堂 '+cpMoney(cpSum(due1))}):null),
-   due1.length>1?btn('全部 '+due1.length+' 堂標已付（'+cpMoney(cpSum(due1))+'）',()=>cpAct('coachPayPaid',due1.map(x=>x.id),list[0].coach+' 待付 '+due1.length+' 堂共 '+cpMoney(cpSum(due1))+' 標成已付？\n教練會看到確認單。','已標已付，等教練確認'),'full'):null,
+   due1.length>1?btn('全部 '+due1.length+' 堂標已付（'+cpMoney(cpSum(due1))+'）',()=>cpAct('coachPayPaid',due1.map(x=>x.id),list[0].coach+' 待付 '+due1.length+' 堂共 '+cpMoney(cpSum(due1))+' 標成已付？\n'+due1.map(x=>cpDate(x.date)+' '+x.slot+' '+cpMoney(x.amount)).join('\n')+'\n教練會看到確認單。','已標已付，等教練確認'),'full'):null,
    ...cpLines(list,true)));
  });
  out.push(sessionCoachPastPanel58());
@@ -74,8 +80,12 @@ function cpSettings(d){
   addRow({uid:'',name:n,amount:d.defaultAmount,active:true,bound:false});newName.value='';addPanel.hidden=true;
  });
  const save=async()=>{
-  try{await api('coachPaySettings',{from:from.value.replaceAll('-','/'),items:rows.map(r=>({uid:r.s.uid||'',name:r.s.name,active:r.on.checked,amount:r.amt.value}))});toast('鐘點費設定已儲存');render()}
-  catch(e){msg(e.message,true)}
+  if(cpWriting)return;cpWriting=true;
+  const scope=roleRequestScope(),date=from.value.replaceAll('-','/'),items=rows.map(r=>({uid:r.s.uid||'',name:r.s.name,active:r.on.checked,amount:r.amt.value}));
+  const summary=items.flatMap(r=>{const old=(d.settings||[]).find(s=>s.name===r.name);const show=x=>(x.active?'啟用':'停用')+' NT$ '+x.amount+'/堂';return !old?[r.name+'：新增 '+show(r)]:!!old.active===r.active&&Number(old.amount??d.defaultAmount)===Number(r.amount)?[]:[r.name+'：'+show({...old,amount:old.amount??d.defaultAmount})+' → '+show(r)]});
+  if(String(d.from||'').replaceAll('-','/')!==date)summary.push('起算日：'+(d.from||'未設定')+' → '+date);
+  try{if(!await askConfirm('確認鐘點費設定？\n'+(summary.join('\n')||'沒有變動'),{ok:'確認',cancel:'取消'}))return;if(scope!==roleRequestScope()||!manageMode()||parentView()||previewAs())return;await api('coachPaySettings',{from:date,items});toast('鐘點費設定已儲存');render()}
+  catch(e){msg(e.message,true)}finally{cpWriting=false}
  };
  const addPanel=div('cp-set-add',newName,add);addPanel.hidden=true;
  const card=div('card cp-settings',el('h3',{text:'鐘點費設定'}),
@@ -196,7 +206,7 @@ function cpCoachBody(d){
  const out=[el('p',{class:'muted',text:'管理員確認點名後，你上的每一堂會記一筆鐘點費。管理員付了之後，請在這裡按「確認收到」。'})];
  if(wait.length)out.push(div('card cp-receipt',el('h3',{text:'鐘點費確認單'}),
   el('p',{text:'管理員已付 '+wait.length+' 堂，共 '+cpMoney(cpSum(wait))+'。'}),
-  btn('全部確認收到',()=>cpAct('coachPayConfirm',wait.map(x=>x.id),'確認收到 '+wait.length+' 堂共 '+cpMoney(cpSum(wait))+'？','已確認收到'),'primary full')));
+  btn('全部確認收到',()=>cpAct('coachPayConfirm',wait.map(x=>x.id),(wait[0]?.coach||'教練')+' 確認收到 '+wait.length+' 堂共 '+cpMoney(cpSum(wait))+'？\n'+wait.map(x=>cpDate(x.date)+' '+x.slot+' '+cpMoney(x.amount)).join('\n'),'已確認收到'),'primary full')));
  const L=d.lines.filter(x=>x.status!=='作廢');
  if(!L.length)out.push(emptyState('👛','還沒有鐘點費紀錄。'));
  else out.push(div('card cp-coach',...cpLines(L,false)));

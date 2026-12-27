@@ -18,14 +18,14 @@ const base=path.join(__dirname,'../training'),role=fs.readFileSync(base+'/role-p
  const n=(tag,p={},...kids)=>({tag,p,kids:kids.filter(x=>x!=null),get children(){return this.kids},value:p.value??'',hidden:!!p.hidden,checked:false,append(...x){this.kids.push(...x.filter(y=>y!=null))},insertBefore(x){this.kids.splice(2,0,x)},scrollIntoView(){},focus(){}});
  const div=(cl,...kids)=>n('div',{class:cl},...kids),txt=(t,cl)=>n('span',{text:t,class:cl}),btn=(t,click,cl)=>n('button',{text:t,click,class:cl});
  const all=x=>x&&typeof x==='object'?[x,...(x.kids||[]).flatMap(all)]:[];
- let saved=[],locked=false;
+ let saved=[],locked=false,approve=false,questions=[];
  const d={settings:[{uid:'fake1',name:'測試教練甲',amount:600,active:true,bound:true},{uid:'fake2',name:'測試教練乙',amount:500,active:true,bound:true}],defaultAmount:500,from:'2027/01/01',settingsSaved:true};
- const k=vm.createContext({el:n,div,txt,btn,msg:()=>{},toast:()=>{},render:()=>{},api:async(a,p)=>saved.push({a,p}),settingsLockBar:()=>({lockNow(){locked=true},unlockNow(){locked=false}}),d});
+ const k=vm.createContext({cpWriting:false,roleRequestScope:()=>scope,manageMode:()=>true,parentView:()=>false,previewAs:()=>false,askConfirm:async s=>{questions.push(s);return approve},el:n,div,txt,btn,msg:()=>{},toast:()=>{},render:()=>{},api:async(a,p)=>saved.push({a,p}),settingsLockBar:()=>({lockNow(){locked=true},unlockNow(){locked=false}}),d});
  vm.runInContext(coach.slice(coach.indexOf('function cpSettings('),coach.indexOf('// 第五十八批')),k);
  const card=vm.runInContext('cpSettings(d)',k),panel=all(card).find(x=>x.p?.class==='cp-set-add');
  assert(locked&&panel.hidden);card.openAdd();assert(!locked&&!panel.hidden);assert.equal(saved.length,0);
  const input=panel.kids[0],add=panel.kids[1];input.value='測試教練丙';add.p.click();assert(panel.hidden);assert.equal(saved.length,0);
- const save=all(card).find(x=>x.p?.text==='儲存設定');await save.p.click();assert.equal(saved.length,1);assert.equal(saved[0].a,'coachPaySettings');assert.equal(saved[0].p.items.length,3);assert.equal(saved[0].p.items[2].uid,'');assert.equal(saved[0].p.items[0].amount,600);
+ const save=all(card).find(x=>x.p?.text==='儲存設定');await save.p.click();assert.equal(saved.length,0);assert(questions[0].includes('測試教練丙'));approve=true;await save.p.click();assert.equal(saved.length,1);assert.equal(saved[0].a,'coachPaySettings');assert.equal(saved[0].p.items.length,3);assert.equal(saved[0].p.items[2].uid,'');assert.equal(saved[0].p.items[0].amount,600);
  for(const expr of [h.includes("adminModuleHeading('賽事行程'"),h.includes("fold('使用說明',txt('選日期並左右滑動場次卡"),h.includes("sec('歷史訓練',fold('使用說明'"),roster.includes("sec(title,fold('使用說明'"),coach.includes("adminModuleHeading(title,help,add)")])assert(expr);
  console.log('PASS: scoped role dedupe/expiry, direct role page, stale response discarded, coach plus local draft and explicit save, five help sections');
 })().catch(e=>{console.error(e);process.exitCode=1});

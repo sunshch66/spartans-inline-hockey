@@ -8,7 +8,7 @@ const changes=new Map([['fake-a','實到'],['fake-b','請假']]);
 let calls=[],rendered=[],notices=[],reply,readFails=false,saveFails=false,selection='fake-session';
 let hold,holdSave=false;
 const content={inert:false,replaceChildren:(...x)=>rendered.push(x),prepend:(...x)=>rendered.push(x)};
-const c=vm.createContext({records:prior,changes,statusOf:p=>changes.get(p.id)||p.actual,session:{id:'fake-session'},
+const c=vm.createContext({coachDraftOpen:false,saved:false,finalized:false,askConfirm:async()=>true,stillHere:()=>selection==='fake-session'&&!content.inert,records:prior,changes,statusOf:p=>changes.get(p.id)||p.actual,session:{id:'fake-session'},
  selected:{get:()=>selection},root:{isConnected:true},content,admin:true,canEdit0:true,canEdit:true,confirmAllowed:true,draftAllowed:true,reviewOnly:false,
  correction:null,coachV1:true,coachField:{get:()=> '假教練'},pickedCoach:()=> '假教練',coachChanged:()=>false,
  pending:()=>prior.filter(p=>!(changes.get(p.id)||p.actual)).length,run:f=>f(),lockControls:()=>{},msg:x=>notices.push(x),

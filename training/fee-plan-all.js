@@ -81,7 +81,8 @@ function feeHistoryPlanPanel(){
    return {kind:cancel?'cancel':'next',category,intent:{method:sel.value,amount:expected,effective:feeHistoryTargetDate(view.nextEffective)},req:{playerId:p.id,category,method:sel.value,amount,cancel,expectedRevision:revision,expectedEffective:feeHistoryTargetDate(view.nextEffective)}};
   };
   box.append(head,sel,amt,note);
-  return {node:box,changed,check,job,value,lock:on=>{lockedNow=on;sync()},set on(f){onChange=f}};
+  const summary=()=>category+'：'+base.method+' '+(base.amount||feeMoney(feeHistoryExpected(category,base.method,'',rates)))+' → '+sel.value+' '+feeMoney(feeHistoryExpected(category,sel.value,amt.value.trim(),rates))+'｜'+note.textContent;
+  return {node:box,changed,check,job,value,summary,lock:on=>{lockedNow=on;sync()},set on(f){onChange=f}};
  };
  const makeRow=(p0,res)=>{
   const p={id:p0.id,label:rosterRowCaption(p0)};
@@ -115,6 +116,10 @@ function feeHistoryPlanPanel(){
   if(bad.length)throw Error(bad[0]);
   const changedRows=rows.filter(r=>r.changed());
   if(!changedRows.length)return;
+  const summary=changedRows.flatMap(r=>r.cats.filter(c=>c.changed()).map(c=>r.label+'｜'+c.summary())).join('\n');
+  if(!await feeWriteConfirm_('確認儲存繳費方式？\n'+summary))return;
+  if(roleScope!==roleRequestScope()||!list.isConnected||parentView()||previewAs()||!hasPerm('收費管理'))return;
+  if(summary!==changedRows.flatMap(r=>r.cats.filter(c=>c.changed()).map(c=>r.label+'｜'+c.summary())).join('\n'))throw Error('資料已變，請重新確認');
   const fails=[];let done=0;
   if(preset?.enabled){
    // 起算日以前：一次存，寫進繳費方式
