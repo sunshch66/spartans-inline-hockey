@@ -230,7 +230,7 @@ body main .registration-screen.r31 .registration-schedule-heading>.r31-head-righ
 body main .r124-member-slide .r36-btn{min-height:52px;height:52px;padding-block:0}
 
 /* Shared page rhythm: same title y-position on every main page, independent of +. */
-:root{--ios-section-y:6px;--ios-section-bottom:12px;--ios-content-gap:6px;--ios-heading-height:32px;--ios-heading-inset:-6px}
+:root{--ios-section-y:6px;--ios-section-bottom:12px;--ios-section-bottom-dots:6px;--ios-section-bottom-frame:15px;--ios-content-gap:6px;--ios-heading-height:32px;--ios-heading-inset:-6px}
 /* HTML border consumes 2px, native SectionBox stroke is an overlay. Compensate so actual text origin matches. */
 body:not(.home-page) main section,body.home-page .home-overview section:not(.player-cards-section){padding-block:calc(var(--ios-section-y) - 2px) calc(var(--ios-section-bottom) - 2px);padding-inline:calc(var(--ios-section-padding) - 2px)}
 body main .staff-attendance>section{padding-block:calc(var(--ios-section-y) - 2px) calc(var(--ios-section-bottom) - 2px);padding-inline:calc(var(--ios-section-padding) - 2px)}
@@ -249,3 +249,7 @@ body.home-page .home-overview .player-cards-section>h2{padding-inline:var(--ios-
 /* 140: two transitions in the member training screen only; keep common page rhythm. */
 body.registration-page main .registration-screen.r31 .registration-block>.r31-strip-wrap{margin-bottom:4px!important}
 body.registration-page main .r124-member-slide{gap:10px}
+
+/* 143: optical edge alignment; preserve 24px dot hit area and full 52px actions. */
+body main .registration-screen.r31>section.registration-block:has(>.r138-carousel-stack:last-child>.r36-dots){padding-bottom:calc(var(--ios-section-bottom-dots) - 2px)}
+body:not(.home-page) main section:has(>.service-rows:last-child),body:not(.home-page) main section.page-add-section:has(>.ann-card:last-child){padding-bottom:calc(var(--ios-section-bottom-frame) - 2px)}
