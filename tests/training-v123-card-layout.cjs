@@ -8,6 +8,6 @@ const s={id:'fake-session'};
 let row=c.regCardMeta123(s,'教練：示範教練');assert.equal(row.props.class,'r123-card-meta');assert.equal(row.children[0].props.text,'出席 10・請假 5');assert.equal(row.children[1].props.text,'教練：示範教練');
 counts.attend=8;assert.equal(c.regCardMeta123(s,'').children[0].props.text,'出席 9・請假 5');
 counts=undefined;row=c.regCardMeta123(s,'教練：示範教練');assert.equal(row.children.length,1);assert.equal(row.children[0].props.class,'r58-coach');assert.equal(c.regCardMeta123(s,''),null);
-assert.match(js,/if\(staff\)\{parts.push\(sessionCoachRow\(s,''\)\);return[^\n]*\}\n const meta=regCardMeta123\(s,coachTag\)/);
+assert.match(js,/const meta=regCardMeta123\(s,coachTag\);if\(meta\)parts.push\(meta\);\s*const card=div\([^\n]+\);\s*if\(staff\)return card;/);
 assert.match(css,/\.r123-card-meta\{[^}]*justify-content:space-between/);new vm.Script(js);
 console.log('PASS: counts left, coach right, updated counts, absent count/coach, staff unchanged, JS syntax');

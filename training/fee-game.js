@@ -44,14 +44,20 @@ async function feeReload(){feeReadEpoch++;const scope=feeReadScope(),fresh=await
 // 同一登入身分、同一讀取重疊時共用請求，不共用寫入或寫入後的強制更新。
 const feeReads=new Map();
 // 第四十八批：「我的費用」1 分鐘內讀過就直接用剛讀到的（回首頁不再每次重讀）；寫入後的更新照舊直接讀
-let feeMineAt=0,feeMineAtScope='';
+let feeMineAt=0,feeMineAtScope='',feeMineAtData=null,feeMemberEntryEpoch=0,feeMemberEntrySeen=-1;
+function noteFeeMineRead_(d){feeMineAt=Date.now();feeMineAtScope=feeReadScope();feeMineAtData=d}
+function feeMineFresh_(){return !!(verifiedAuthScope&&feeMemberData&&feeMemberData===feeMineAtData&&feeMineAtScope===feeReadScope()&&Date.now()-feeMineAt<60000)}
+function invalidateFeeReadsAfterWrite_(){
+ feeReadEpoch++;feeMineAt=0;feeMineAtScope='';feeMineAtData=null;feeMemberData=null;feeStale=true;
+ if(typeof feeCacheClear==='function')feeCacheClear();
+}
 function readFeeOnce(action,{fresh=false}={}){
  const scope=feeReadScope();
  if(!stateCacheKey)return api(action);
- if(!fresh&&action==='feeMine'&&feeMemberData&&feeMineAtScope===scope&&Date.now()-feeMineAt<60000)return Promise.resolve(feeMemberData);
+ if(!fresh&&action==='feeMine'&&feeMineFresh_())return Promise.resolve(feeMemberData);
  const key=action+'|'+scope;
  if(feeReads.has(key))return feeReads.get(key);
- const pending=api(action).then(d=>{if(scope!==feeReadScope())throw roleScopeError();if(action==='feeMine'){feeMineAt=Date.now();feeMineAtScope=scope}return d}).finally(()=>feeReads.delete(key));
+ const pending=api(action).then(d=>{if(scope!==feeReadScope())throw roleScopeError();if(action==='feeMine')noteFeeMineRead_(d);return d}).finally(()=>feeReads.delete(key));
  feeReads.set(key,pending);return pending;
 }
 async function reloadAfterFeeWrite(){
@@ -77,11 +83,21 @@ function feeLoad(){
   .then(changed=>{if(feeLoading!==request)return;feeLoading=null;const shown=feeShowedUpdating;feeShowedUpdating=false;if(scope===feeReadScope()&&(changed||shown)&&((view==='admin'&&['收費管理','課程報名','報名管理'].includes(module))||view==='events'))render()});
  feeLoading=request;
 }
-// 第三十二批：比賽、費用資料記在手機（同一天、同一個身分），進頁面先顯示上次內容，背景再更新
+// Fee snapshots are private: short-lived, verified, tab-memory only. No local/session storage.
 let feeFromCache=false;
-function feeCacheKey(a,key=stateCacheKey){return 'spartans-fee:'+a+':'+key}
-function feeCacheRead(a){try{if(!stateCacheKey||!verifiedAuthScope||(a==='feeAdmin'&&!hasPerm('收費管理')))return null;const c=JSON.parse(localStorage.getItem(feeCacheKey(a))||'null');return c&&c.authScope===verifiedAuthScope&&c.day===todayTaipei()&&Date.now()-c.t<12*3600000?c.data:null}catch{return null}}
-function feeCacheSave(a,d,key=stateCacheKey){try{if(key&&key===stateCacheKey&&verifiedAuthScope&&d&&typeof d==='object'&&!d.error&&(a!=='feeAdmin'||hasPerm('收費管理')))localStorage.setItem(feeCacheKey(a,key),JSON.stringify({authScope:verifiedAuthScope,t:Date.now(),day:todayTaipei(),data:d}))}catch{}}
+const feeMemoryCache=new Map(),FEE_MEMORY_TTL_MS=60000;
+function feeCacheClear(){feeMemoryCache.clear()}
+function feeCacheScope(){return stateCacheKey&&verifiedAuthScope.startsWith(stateCacheKey+'|')?feeReadScope()+'|'+verifiedAuthScope:''}
+function feeCacheRead(a){
+ const scope=feeCacheScope(),c=feeMemoryCache.get(a);
+ if(!scope||!c||c.scope!==scope||c.day!==todayTaipei()||Date.now()-c.t>=FEE_MEMORY_TTL_MS||(a==='feeAdmin'&&!hasPerm('收費管理'))){feeMemoryCache.delete(a);return null}
+ return c.data;
+}
+function feeCacheSave(a,d,key=stateCacheKey){
+ const scope=feeCacheScope();
+ if(!['feeAdmin','feeMine'].includes(a)||!scope||key!==stateCacheKey||!d||typeof d!=='object'||d.error||(a==='feeAdmin'&&!hasPerm('收費管理')))return;
+ feeMemoryCache.set(a,{scope,t:Date.now(),day:todayTaipei(),data:d});
+}
 function feeMineHydrate(){if(!feeMemberData){const c=feeCacheRead('feeMine');if(c)feeMemberData=c}return feeMemberData}
 function feeEnter(){
  if(!feeData){const c=feeCacheRead('feeAdmin');if(c){feeData=c;feeFromCache=true}}
@@ -511,7 +527,10 @@ function feeMemberSections(only){
  const fill=d=>{feeMemberData=d;box.replaceChildren(...(isFee?feeMineBody(d):gameMineBody(d)));document.dispatchEvent(new CustomEvent('fee-member-data'))};
  if(feeMemberData)fill(feeMemberData);
  const scope=feeReadScope();
- readFeeOnce('feeMine',{fresh:true}).then(d=>{if(scope!==feeReadScope())return;if(box.isConnected||!feeMemberData)fill(d);else feeMemberData=d}).catch(e=>{if(scope!==feeReadScope()||e.name==='RoleScopeChanged')return;if(!feeMemberData)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',()=>render()));else if(box.isConnected&&!box.querySelector('.b42-stale')){const h=box.querySelector('h2');const note=div('hint b42-stale',el('span',{text:'暫時無法更新，下面顯示的是上次的資料。'}),btn('重新載入',()=>render()));h?h.after(note):box.prepend(note)}});
+ const first=feeMemberEntrySeen!==feeMemberEntryEpoch;feeMemberEntrySeen=feeMemberEntryEpoch;
+ if(!first&&feeMineFresh_())return [box];
+ const retry=()=>{invalidateFeeReadsAfterWrite_();render()};
+ readFeeOnce('feeMine',{fresh:first}).then(d=>{if(scope!==feeReadScope())return;if(box.isConnected||!feeMemberData)fill(d);else feeMemberData=d}).catch(e=>{if(scope!==feeReadScope()||e.name==='RoleScopeChanged')return;if(!feeMemberData)box.replaceChildren(el('h2',{text:title}),el('p',{class:'muted',text:(isFee?'費用':'報名資料')+'載入失敗，請稍後再試。'}),btn('重新載入',retry));else if(box.isConnected&&!box.querySelector('.b42-stale')){const h=box.querySelector('h2');const note=div('hint b42-stale',el('span',{text:'暫時無法更新，下面顯示的是上次的資料。'}),btn('重新載入',retry));h?h.after(note):box.prepend(note)}});
  return [box];
 }
 function feeExternalTrainingCounts(d){

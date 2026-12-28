@@ -11,7 +11,7 @@ assert.equal(head.children[2].props.text,'長桿訓練');assert.equal(head.child
 quick=false;assert.equal(c.regSlideCard(s,true,true).children[0].children[0].children.length,3);
 assert.match(css,/--ios-title:18px/);assert.match(css,/--ios-body:15px/);assert.match(css,/--ios-pill:12px/);assert.match(css,/\.r126-member-head \.r126-item\{margin:0/);
 assert.match(base,/details>summary::after\{[^}]*rotate\(90deg\)/);assert.match(base,/details\[open\]>summary::after,\.collapse-arrow::after\{transform:rotate\(-90deg\)/);assert.match(base,/\.nav-left::before\{transform:rotate\(180deg\)/);
-assert.match(html,/ios-typography\.css\?v=126/);
+assert.match(html,/ios-typography\.css\?v=\d{3}/);assert(Number(html.match(/ios-typography\.css\?v=(\d+)/)[1])>=126);
 console.log('PASS: separate left training name and right authorized edit, no edit for ordinary member, shared type tokens, down/up/back arrow semantics');
 if(process.env.PREVIEW){
  const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');

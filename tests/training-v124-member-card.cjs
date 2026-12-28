@@ -13,6 +13,6 @@ assert.equal(att.props.disabled,true);assert.equal(leave.props.disabled,false);a
 assert.doesNotMatch(JSON.stringify(actions),/已過登記截止時間只能|替.*登記|r38-saved/);
 assert.equal(c.regDayDots([s]),null);
 assert.match(js,/const dayDots=regDayDots\(\);\s*block.append\(div\('r138-carousel-stack',regCarousel\(all,familyMember\),dayDots\)\)/);
-assert.match(html,/if\(x.date\)box.append/);
+assert.match(html,/const meta=metadata\|\|String\(x.date\|\|''\)\.slice\(0,10\);[\s\S]*?if\(meta\)box.append/);
 assert.match(css,/\.r124-member-slide\{display:grid/);
 new vm.Script(js);console.log('PASS: separated card and actions, late leave only, selected state, no duplicate box, null dots and date guarded, JS syntax');

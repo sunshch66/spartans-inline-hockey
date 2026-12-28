@@ -13,16 +13,21 @@ const spec=()=>vm.runInContext('quickAddSpec()',c);
 for(const admin of [{admin:true},{admin:true,superAdmin:true}]){
  c.data={...admin,perms:['場次管理','課程報名','球隊公告']};
  for(const [page,label] of [['announcements','新增公告'],['train-admin','新增場次'],['events','新增盃賽']]){
-  c.view=page;assert.equal(spec().label,label);
-  vm.runInContext('syncHeaderQuickAdd()',c);assert.equal(n.hidden,false);assert.equal(n.attrs['aria-label'],label);
+  c.view=page;assert.equal(spec(),null);
+  vm.runInContext('syncHeaderQuickAdd()',c);assert.equal(n.hidden,true);assert.match(h,new RegExp('pageAdd\\('+JSON.stringify(label==='新增盃賽'?'新增比賽':label).replaceAll('"',"'")));
  }
  c.data={...c.data,parentView:true};assert.equal(spec(),null);
 }
-c.data={staff:'領隊',perms:['球隊公告']};c.view='announcements';assert.equal(spec().label,'新增公告');spec().action();assert.deepEqual(calls,[null]);
+c.data={staff:'領隊',perms:['球隊公告']};c.view='announcements';assert.equal(spec(),null);assert.match(h,/const canPost=!!\(data&&!data.parentView&&hasPerm\('球隊公告'\)/);assert.match(h,/inlineAdd=\(canPost\|\|canFamilyPost\)\?pageAdd\('新增公告'/);
 for(const view of ['train-admin','events','home']){c.view=view;assert.equal(spec(),null);}
 c.data={bound:[{id:'A'}]};c.view='announcements';assert.equal(spec(),null);
-assert.match(h,/regCarousel\(selectFrom,true,\{edit:s=>slotForm.edit\(edit\(s\)\),kids\}\)/);
+assert.match(h,/regCarousel\(selectFrom,true,\{edit:s=>openTrainingEditor\(s,slotForm,edit\),kids\}\)/);
 assert.match(h,/cardManagementMenu\(g.name,\[\['修改',\(\)=>gameSlot.edit\(gameForm\(g,'比賽'\)\)/);
-assert.match(h,/gameSlot=formSlot\('新增盃賽',\(\)=>gameForm\(null,'比賽'\),\{headerOnly:true\}\)/);
-assert.match(h,/#header-add:not[^{}]+\{[^}]+border:0;[^}]+font-weight:800/);
-console.log('PASS: one header control, route and role gating, and existing training/tournament forms');
+assert.match(h,/gameSlot=formSlot\('新增比賽',\(\)=>gameForm\(null,'比賽'\),\{headerOnly:true\}\)/);
+assert.match(h,/function pageAdd\(label,action,extra=''\)\{\s*return el\('button',\{type:'button',class:'page-add-glyph '\+extra,'aria-label':label,title:label,text:'\+',click:action/);
+const fq=fs.readFileSync(require('path').join(__dirname,'../training/family-quick.js'),'utf8');
+ c.previewAs=()=>false;vm.runInContext(fq.slice(0,fq.indexOf('// All edit intents')),c);
+ const granted={parentView:true,familyQuick:{allowed:['training','announcement','tournament'],edits:{training:['s'],announcement:['a'],tournament:['g']}}};
+ for(const [kind,id] of [['training','s'],['announcement','a'],['tournament','g']]){assert.equal(c.familyQuickCan(kind,null,granted),true);assert.equal(c.familyQuickCan(kind,{id},granted),true);assert.equal(c.familyQuickCan(kind,{id:'other'},granted),false);assert.equal(c.familyQuickCan(kind,null,{parentView:true}),false);assert.equal(c.familyQuickCan(kind,null,{...granted,parentView:false}),false)}
+ c.previewAs=()=>true;assert.equal(c.familyQuickCan('training',null,granted),false);
+ console.log('PASS: obsolete header controls hidden, accessible page-add glyph, exact family grant/preview scope, and existing training/tournament forms');

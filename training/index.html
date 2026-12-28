@@ -225,7 +225,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .cp-home{display:grid;gap:6px;margin:0 0 12px}
 .reg-remind-card{display:grid;gap:6px;border-color:#06c755}
 .line-share-btn{background:#06c755;color:#fff;border-color:#06c755;font-weight:800}
-</style><link rel="stylesheet" href="home-overview.css?v=163"><link rel="stylesheet" href="fee-game.css?v=163"><link rel="stylesheet" href="reg31.css?v=163"><style>
+</style><link rel="stylesheet" href="home-overview.css?v=168"><link rel="stylesheet" href="fee-game.css?v=163"><link rel="stylesheet" href="reg31.css?v=163"><style>
 .add-body>.admin-form-tools{display:flex;justify-content:flex-end;margin-block:0 4px}
 .form-collapse-tools{display:flex;justify-content:flex-end;margin-block:0 4px}.form-collapse-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
 .add-body>.admin-form-tools>.collapse-arrow{position:static;min-width:52px;min-height:40px}
@@ -237,7 +237,7 @@ select.sc-empty{color:var(--muted)}select.sc-empty option{color:var(--ink)}
 .management-content-head>.collapse-arrow{flex:0 0 40px;min-width:40px;min-height:40px}
 .management-content-head>.collapse-arrow[aria-expanded="false"]::after{transform:rotate(90deg)}
 .management-content-body[hidden]{display:none!important}
-</style><link rel="stylesheet" href="ios-typography.css?v=164"><link rel="stylesheet" href="adaptive-theme.css?v=167"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=157"></script><script src="family-quick.js?v=144"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=159"></script><script src="training-roster.js?v=159"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=161"></script><script src="fee-plan-all.js?v=137"></script><script src="coach-pay.js?v=156"></script><script defer src="fee-receipt.js?v=137"></script><script src="team-handbook.js?v=158"></script><script src="team-board.js?v=161"></script><script src="role-perm.js?v=156"></script><script>
+</style><link rel="stylesheet" href="ios-typography.css?v=164"><link rel="stylesheet" href="adaptive-theme.css?v=167"></head><body><header class="team-header shared-team-header"><button id="team-home-logo" class="team-crest" type="button" aria-label="回上一頁" title="回上一頁" disabled><img src="spartans-header-192.webp" alt=""></button><div class="team-brand"><h1>Spartans Inline Hockey<span id="env-tag" class="env-tag" hidden>測試環境</span></h1></div><div class="team-meta"><div id="team-role"><small class="team-role-label">訪客</small></div></div><button id="header-add" type="button" aria-label="新增" hidden>＋</button><button id="header-week" type="button" hidden>本週總覽</button><button id="role-preview" type="button" hidden>切換測試身分</button></header><dialog id="preview-dialog" aria-label="角色測試"><div class="preview-bar"><button id="preview-close" type="button">返回正式管理</button> <button id="preview-switch" type="button">換測試身分</button></div><iframe id="preview-frame" title="角色測試" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe></dialog><main><div id="status" role="status">正在開啟球隊服務…</div><div id="app"></div></main><nav id="tabbar" class="tabbar" aria-label="主要功能"></nav><script src="home-overview.js?v=157"></script><script src="family-quick.js?v=144"></script><script src="session-coach.js?v=101"></script><script src="training-registration.js?v=159"></script><script src="training-roster.js?v=159"></script><script src="fee-period-display.js?v=91-period2"></script><script src="fee-game.js?v=168"></script><script src="fee-plan-all.js?v=137"></script><script src="coach-pay.js?v=156"></script><script defer src="fee-receipt.js?v=137"></script><script src="team-handbook.js?v=158"></script><script src="team-board.js?v=161"></script><script src="role-perm.js?v=156"></script><script>
 'use strict';
 // 測試版放在 training/test/，與正式版共用同一份程式，只換 LINE 登入與後端。
 const IS_TEST=/\/training\/test\//.test(location.pathname);
@@ -324,24 +324,36 @@ function takeSession63(data){if(data&&typeof data==='object'&&!Array.isArray(dat
 async function apiRequest(action,p={},opt={}){
  const scope=roleRequestScope(),cacheKey=stateCacheKey,feeScope=typeof feeReadScope==='function'?feeReadScope():scope;
  const isMutation=IN_FLIGHT_MUTATIONS.has(action)&&!(action==='batchSessions'&&p.preview);
- const scopeChanged=()=>apiScopeMismatch_(scope,roleRequestScope(),feeScope,typeof feeReadScope==='function'?feeReadScope():roleRequestScope(),action);
- const scopeError=()=>{const e=roleScopeError();if(isMutation)e.message='身分已切換，原操作可能已儲存，請回原身分核對，不要重送。';return e;};
+ const affectsReadCaches=isMutation||extraCacheMutation(action);
+ const adminEpoch=adminReadEpoch;
+ const scopeChanged=()=>action==='admin'&&adminEpoch!==adminReadEpoch||apiScopeMismatch_(scope,roleRequestScope(),feeScope,typeof feeReadScope==='function'?feeReadScope():roleRequestScope(),action);
+ const scopeError=()=>{const e=roleScopeError();if(affectsReadCaches)e.message='身分已切換，原操作可能已儲存，請回原身分核對，不要重送。';return e;};
  apiCount++;if(busy&&!quietReload)toast('處理中…','busy');if(!API.startsWith('https://script.google.com/'))throw Error('請先設定測試 GAS 部署網址');const token=apiToken63();if(!token)throw Error('請設定 openid 權限並重新登入');
- const send=tk=>apiTransport_(API,JSON.stringify({action,token:tk,...p,...(previewAs()?{previewAs:previewAs()}:parentView()?{asParent:true}:{})}),opt);
+ const requestPreview=previewAs(),requestParent=parentView(),initialLineToken=typeof liff!=='undefined'&&typeof liff.getIDToken==='function'?liff.getIDToken():null;
+ const send=tk=>apiTransport_(API,JSON.stringify({...p,action,token:tk,...(requestPreview?{previewAs:requestPreview}:requestParent?{asParent:true}:{})}),opt);
  let r;
  try{r=await send(token);
   // 第六十三批：使用憑證失效（例如金鑰換過）而 LINE 憑證還有效，就用 LINE 憑證再送一次；驗證沒過的請求不會寫入任何資料
-  if(!r.ok&&r.error==='LINE 登入已失效'&&token!==liff.getIDToken()&&idTokenValid63()){session63=null;r=await send(liff.getIDToken())}}
- catch(e){if(scopeChanged())throw scopeError();throw Error(apiUncertainMessage_(e,isMutation))}
+  if(!r.ok&&r.error==='LINE 登入已失效'&&initialLineToken&&token!==initialLineToken){if(scopeChanged()||previewAs()!==requestPreview||parentView()!==requestParent)throw scopeError();if(liff.getIDToken()!==initialLineToken||!idTokenValid63())throw Error('登入狀態已變更，請重新驗證後確認資料。');if(session63?.t===token)session63=null;r=await send(initialLineToken)}}
+ catch(e){if(scopeChanged())throw scopeError();if(affectsReadCaches)invalidateReadCachesAfterWrite_();throw Error(apiUncertainMessage_(e,affectsReadCaches))}
  if(scopeChanged())throw scopeError();
  if(!r.ok){const e=Error(r.error||'操作失敗');e.server=true;throw e}
  takeSession63(r.data);
+ if(affectsReadCaches)invalidateReadCachesAfterWrite_();
+ if(action==='admin')noteAdminRead_(r.data);
+ if(action==='feeMine')noteFeeMineRead_(r.data);
  if(isMutation&&typeof rolePageInvalidate==='function'&&!['roleAssign','roleSave','roleCopyAdmin','roleReset'].includes(action))rolePageInvalidate();
  if((action==='feeAdmin'||action==='feeMine')&&typeof feeCacheSave==='function')feeCacheSave(action,r.data,cacheKey);return r.data;
 }
 // One in-flight mutation per identical payload and current role; never suppress a later deliberate action.
 const IN_FLIGHT_MUTATIONS=new Set(['onsiteAdd','onsitePay','onsiteVoid','sessionCoachSave','coachPaySettings','coachPayPaid','coachPayUndo','coachPayVoid','coachPayConfirm','registerMany','register','withdrawTrainingRsvp','attendanceSave','feeReceiptConfirm','feeReceiptVoid','feePay','feeAdd','feeEdit','feePlans','feeRates','gameSave','gameRegister','gameMatchReply','gameReview','gameAssign','gameMatches','gameResult','gameCancel','bindApply','bindApprove','bindReturn','familyRequest','familyReapply','trial','unbind','saveSession','batchSessions','deleteSession','announcement','hideAnnouncement','showAnnouncement','saveSessionNote','sessionCoachSet','familyQuickSave','bind','familySet','familyReview','familyRemove','familyInvite','reviewTrial','savePlayer','saveRosterPlayerV1','addCoach','addStaff','removeStaff','roleAssign','roleSave','roleCopyAdmin','roleReset','syncMenu','feeSync','feeRemind','sendNotice','feeCycleFirstConfirm','feeCycleSchedule','mustangSettlementConfirm']);
 const inFlightMutations=new Map();
+// Existing API writes that are not in the identical-payload dedupe list also invalidate read freshness.
+function extraCacheMutation(action){return ['feeCampApprove','feeCampPay','feeCampSync','feePlanPreset','feePrepay','feeReceiptAck','gameDelete','gameTeamConfirm','gameLeadSettle','sessionFeeSave','reviewAttendance'].includes(action)}
+function invalidateReadCachesAfterWrite_(){
+ adminReadEpoch++;adminReadStamp=null;adminAt=0;adminLoading=null;adminLoadingScope='';
+ invalidateFeeReadsAfterWrite_();
+}
 function mutationKeyValue(v){
  if(Array.isArray(v))return v.map(mutationKeyValue);
  if(v&&Object.getPrototypeOf(v)===Object.prototype)return Object.fromEntries(Object.keys(v).sort().map(k=>[k,mutationKeyValue(v[k])]));
@@ -421,8 +433,8 @@ function pickTier(p){const k=rosterKind(p),team=String(p?.externalTeamName??'').
  if(k==='joint'||k==='free'||k==='legacy'||k==='general')return [2,team||(k==='free'?'自由球員':k==='general'?'外隊球員':'合訓球員')];
  return [3,''];}
 // 第七十六批：名單本身沒帶隊名時，從管理員名冊或 state 的 playerTeams 補上
-function playerInfo(x){if(!x||x.externalKind||!x.id)return x||{};const a=typeof admin!=='undefined'&&admin&&Array.isArray(admin.players)?admin.players.find(p=>p.id===x.id):null;if(a&&(a.externalKind||a.externalTeamName))return {...x,category:a.category||x.category,externalKind:a.externalKind,externalTeamName:a.externalTeamName};const t=typeof data!=='undefined'&&data&&data.playerTeams&&data.playerTeams[x.id];if(Array.isArray(t)){const kind=String(t[0]||''),team=String(t[1]||'').trim();return {...x,externalKind:team==='野馬'?'mustang':kind==='自由球員'?'free':'joint',externalTeamName:team}}return x}
-function orderPlayers(list){const info=(list||[]).map(x=>{const [t,team]=pickTier(playerInfo(x));const n=parseInt(x?.number,10);return{x,t,team,n:Number.isFinite(n)?n:1e9,name:String(x?.name||'')}});
+function playerInfo(x,adminById=null){if(!x||x.externalKind||!x.id)return x||{};const a=adminById?adminById.get(x.id):typeof admin!=='undefined'&&admin&&Array.isArray(admin.players)?admin.players.find(p=>p.id===x.id):null;if(a&&(a.externalKind||a.externalTeamName))return {...x,category:a.category||x.category,externalKind:a.externalKind,externalTeamName:a.externalTeamName};const t=typeof data!=='undefined'&&data&&data.playerTeams&&data.playerTeams[x.id];if(Array.isArray(t)){const kind=String(t[0]||''),team=String(t[1]||'').trim();return {...x,externalKind:team==='野馬'?'mustang':kind==='自由球員'?'free':'joint',externalTeamName:team}}return x}
+function orderPlayers(list){const index=new Map();if(typeof admin!=='undefined'&&admin&&Array.isArray(admin.players))for(const p of admin.players){if(!index.has(p.id))index.set(p.id,p)}const info=(list||[]).map(x=>{const [t,team]=pickTier(playerInfo(x,index));const n=parseInt(x?.number,10);return{x,t,team,n:Number.isFinite(n)?n:1e9,name:String(x?.name||'')}});
  const size={};info.forEach(i=>{if(i.t===2)size[i.team]=(size[i.team]||0)+1});
  return info.sort((a,b)=>a.t-b.t||(a.t===2?(size[b.team]-size[a.team])||a.team.localeCompare(b.team,'zh-Hant'):0)||a.n-b.n||a.name.localeCompare(b.name,'zh-Hant')).map(i=>i.x)}
 function externalPlayerLabel(p){
@@ -459,10 +471,18 @@ function verifiedRoleSignature(d){
 }
 let verifiedAuthScope='';
 function forgetOldStateSnapshot(){try{if(stateCacheKey)localStorage.removeItem(stateCacheKey)}catch{}}
+// Migration: discard legacy personal-data caches, not account preferences or unrelated origin keys.
+function purgeLegacyPrivateStorage(){
+ const prefix='spartans-state:'+LIFF_ID+':';
+ const feePrefixes=['spartans-fee:feeAdmin:'+prefix,'spartans-fee:feeMine:'+prefix];
+ const choiceKeys=new Set(['類型','地點','訓練項目','提醒','類別'].map(x=>'spartans-choice:'+x));
+ try{const remove=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.startsWith(prefix)||feePrefixes.some(p=>k.startsWith(p))||choiceKeys.has(k)))remove.push(k)}for(const k of remove)localStorage.removeItem(k)}catch{}
+}
 function acceptVerifiedState(fresh){
  const signature=verifiedRoleSignature(fresh),next=stateCacheKey&&signature?stateCacheKey+'|'+signature:'';
  if(verifiedAuthScope&&verifiedAuthScope!==next){
-  roleRequestEpoch++;admin=null;adminLoading=null;adminLoadingScope='';adminAt=0;feeData=null;feeMemberData=null;feeFromCache=false;feeStale=true;feeReadEpoch++;
+  if(typeof feeCacheClear==='function')feeCacheClear();clearChoiceMemory();
+  roleRequestEpoch++;adminReadEpoch++;adminReadStamp=null;admin=null;adminLoading=null;adminLoadingScope='';adminAt=0;feeData=null;feeMemberData=null;feeFromCache=false;feeStale=true;feeReadEpoch++;feeMineAt=0;feeMineAtScope='';feeMineAtData=null;
  }
  verifiedAuthScope=next;forgetOldStateSnapshot();
 }
@@ -474,10 +494,10 @@ async function reloadState(){const fresh=await api('state');if(parentView()&&!fr
 // 第二十一批：跨日更新失敗（例如沒網路）就記回舊日期，下一次切回畫面或每分鐘檢查時再試
 function checkDayChange(){if(!dataDay||busy||document.hidden||dataDay===todayTaipei()||(data&&typeof regSaving==='function'&&regSaving()))return;const was=dataDay;dataDay=todayTaipei();setStale(true);refresh().catch(e=>{if(dataDay===todayTaipei())dataDay=was;setStale(false);msg('跨日更新資料沒有成功，稍後會自動再試：'+e.message,true)})}
 document.addEventListener('visibilitychange',checkDayChange);window.addEventListener('focus',checkDayChange);setInterval(checkDayChange,60000);
-async function refresh(){await reloadState();if(view==="admin"&&module==="角色與權限"&&typeof rolePageInvalidate==="function"){rolePageInvalidate();rolePageEnter()}setStale(false);render()}
+async function refresh(){invalidateReadCachesAfterWrite_();await reloadState();if(view==="admin"&&module==="角色與權限"&&typeof rolePageInvalidate==="function"){rolePageInvalidate();rolePageEnter()}setStale(false);render()}
 function dates(){return [...new Set(data.sessions.map(s=>s.date))].slice(0,4)}function currentRecord(id=slot,playerId=player){return data.roster[id]?.list.find(p=>p.id===playerId)}function current(){return data.sessions.find(s=>s.id===slot)}function select(){choice='';note=currentRecord()?.note||'';if(view==='register')restoreRegistrationDraft();render()}
 // 版本標記：每批改版時，這裡和 version.json 一起改成新的批次號（測試版用 test/version.json，正式版用 training/version.json）
-const TEST_BUILD='167';
+const TEST_BUILD='168';
 function newerAppBuild(next,current){const parse=x=>{const m=/^(\d+)(?:-qa)?$/.exec(String(x));return m?Number(m[1]):null};const a=parse(next),b=parse(current);return Number.isSafeInteger(a)&&Number.isSafeInteger(b)&&a>b}
 $('env-tag').hidden=!IS_TEST;if(IS_TEST)$('env-tag').textContent='測試版 '+TEST_BUILD;
 // LINE 內建瀏覽器會留舊頁面：打開或切回來時，看到有新版就自動換成新版（同一版只換一次）
@@ -573,6 +593,7 @@ function headerRoleControl(d=data){
 }
 function syncHeaderRole(){$('team-role').replaceChildren(headerRoleControl())}
 function showMemberPage(page,filter='') {
+ if(['fees','courses'].includes(page)&&view!==page)feeMemberEntryEpoch++;
  editOpenCancel();
  if(page!=='admin')annDraft=null;
  if(page==='events'&&typeof b52Reset==='function')b52Reset();
@@ -727,12 +748,17 @@ function openHomeAdmin(target) {
 }
 // 管理中心：按下去馬上切換畫面，有上次的資料先顯示，背景再更新
 let adminLoading=null,adminLoadingScope="";
+let adminReadEpoch=0,adminReadStamp=null;
+const ADMIN_READ_TTL_MS=20000;
+function noteAdminRead_(info){adminReadStamp={info,scope:roleRequestScope(),epoch:adminReadEpoch,verified:verifiedAuthScope,at:Date.now()}}
+function adminReadFresh_(){const x=adminReadStamp;return !!(admin&&x&&x.info===admin&&verifiedAuthScope&&x.verified===verifiedAuthScope&&x.scope===roleRequestScope()&&x.epoch===adminReadEpoch&&Date.now()-x.at<ADMIN_READ_TTL_MS)}
 // 第十一批：從宮格或功能按鈕進來只顯示那一個功能；按底部「管理中心」才看總覽
 let adminHub=true;
 // Fee management depends on feeAdmin data, not the unrelated full management roster.
 function directRoleModule(){return !adminHub&&module==='角色與權限'&&manageMode()&&data.superAdmin}
 function directFeeModule(){return !adminHub&&module==='收費管理'&&manageMode()&&realAdmin()&&hasPerm('收費管理')&&admin?.limited!==true}
 function openAdminCenter(target){
+ const wasManagement=['admin','train-admin','attendance-admin'].includes(view);
  // 第六十四批：管理中心的「場次管理」直接帶到訓練登記的管理頁，內容只放一處
  if(target==='場次管理'&&manageMode()&&hasPerm('場次管理')){showMemberPage('train-admin');return Promise.resolve(null)}
  if(target!==undefined&&target!==''){module=target;adminHub=false;if(target==='角色與權限')rolePageEnter()}else adminHub=true;
@@ -742,6 +768,7 @@ function openAdminCenter(target){
  if(directFeeModule()||directRoleModule())return Promise.resolve(null);
  const scope=roleRequestScope();
  if(adminLoading&&adminLoadingScope===scope)return adminLoading;
+ if(wasManagement&&adminReadFresh_())return Promise.resolve(admin);
  msg(admin?'管理資料更新中…':'');
  const request=api('admin').then(info=>{if(scope!==roleRequestScope())return;admin=info;adminAt=Date.now();if(view==='admin'){msg('');render()}return info})
   .catch(error=>{if(scope===roleRequestScope()&&view==='admin'&&error.name!=='RoleScopeChanged')msg(error.message,true)})
@@ -1628,7 +1655,7 @@ function dashboard(){
 async function reloadAdmin(){admin=await api('admin');render()}
 // 第十四批：發公告、下架、重新上架後，連一般畫面的公告也重讀，球隊公告頁和首頁才看得到新公告
 // 第四十八批：後台資料和首頁資料同時讀，不再排隊
-async function reloadAdminAndState(){if(lastMsg&&!lastMsg.err&&lastMsg.t)toast('✓ '+lastMsg.t,'ok');quietReload++;try{const [latest]=await Promise.all([api('admin'),reloadState()]);admin=latest;render()}finally{quietReload--}}
+async function reloadAdminAndState(){const scope=roleRequestScope();if(lastMsg&&!lastMsg.err&&lastMsg.t)toast('✓ '+lastMsg.t,'ok');quietReload++;try{const [latest]=await Promise.all([api('admin'),reloadState()]);if(scope!==roleRequestScope())return;admin=latest;render()}finally{quietReload--}}
 // 第五十四批：全站可以自己寫的選單一律「4＋1」：最常用的 4 個排前面（依實際用過的次數），最後一個「自訂（自己輸入）」；自己寫過的會記住
 function topChoices(fixed,values,max=4){
  const count=new Map(fixed.map(v=>[v,0]));
@@ -1641,8 +1668,11 @@ const CHOICE_CUSTOM='自訂（自己輸入）';
 // 第六十二批：出席統計從 2027/1/1 開始累積，這之前的點名是試用、不列入
 const STATS_FROM62='2027/01/01';
 function statsTrialNote62(){return todayTaipei()<STATS_FROM62?txt('出席統計從 2027/1/1 開始累積，這幾天的點名是試用，不列入。','muted'):null}
-function choiceMemory(name){try{const m=JSON.parse(localStorage.getItem('spartans-choice:'+name)||'{}');return m&&typeof m==='object'?m:{}}catch{return {}}}
-function choiceRemember(name,v){if(!v)return;try{const m=choiceMemory(name);m[v]=(Number(m[v])||0)+1;localStorage.setItem('spartans-choice:'+name,JSON.stringify(m))}catch{}}
+const choiceSessionMemory=new Map();let choiceSessionScope='';
+function clearChoiceMemory(){choiceSessionMemory.clear();choiceSessionScope=''}
+function choiceScope(){return stateCacheKey&&verifiedAuthScope.startsWith(stateCacheKey+'|')?roleRequestScope()+'|'+verifiedAuthScope:''}
+function choiceMemory(name){const scope=choiceScope();if(scope!==choiceSessionScope){clearChoiceMemory();choiceSessionScope=scope}return scope?choiceSessionMemory.get(name)||Object.create(null):Object.create(null)}
+function choiceRemember(name,v,expected=choiceScope()){if(!v||!expected||choiceScope()!==expected)return;const m=choiceMemory(name);m[v]=(Number(m[v])||0)+1;choiceSessionMemory.set(name,m)}
 // 提醒：沒寫提醒的場次也算一次「不用提醒」，常用的才會排前面
 function reminderChoices(sessions){return topChoices([DEFAULT_REMINDER,NO_REMINDER],sessions.map(s=>trainingContent(s).note.trim()).map(n=>n||NO_REMINDER).filter(n=>!n.includes('\n')&&n.length<=40),99)}
 // 本場收費：跟著類型即時顯示。App 只記訓練費（2026-12-25 起）。
@@ -1721,8 +1751,8 @@ function choiceWithOther(name,options,value,maxlength=12,multiline=false){
  // 不在常用 4 個裡的舊值：選「自訂」並把原本的字帶進去
  if(value&&!list.includes(value)){select.value='__other';other.value=value;other.hidden=false}else select.value=value||list[0];
  select.addEventListener('change',()=>{other.hidden=select.value!=='__other';if(!other.hidden)other.focus()});
- let kept='';
- return {node:el('label',{},name,select,other),get:()=>{if(select.value!=='__other')return select.value;const v=other.value.trim();if(v&&v!==kept){choiceRemember(name,v);kept=v}return v}};
+ let kept='';const scope=choiceScope();
+ return {node:el('label',{},name,select,other),get:()=>{if(select.value!=='__other')return select.value;const v=other.value.trim();if(v&&v!==kept){choiceRemember(name,v,scope);kept=v}return v}};
 }
 // 場次時間：選時段自動帶預設時間，點選才展開該時段的選項
 const SLOT_TIMES={早上:{from:'08:00',to:'12:00',start:'09:00',end:'12:00'},下午:{from:'13:00',to:'18:00',start:'14:00',end:'17:00'},晚上:{from:'18:00',to:'24:00',start:'19:00',end:'21:00'}};
@@ -1828,7 +1858,7 @@ function adminOverviewCards(){
 let adminAt=0;
 function ensureAdminData(){
  const scope=roleRequestScope();
- if((adminLoading&&adminLoadingScope===scope)||(admin&&Date.now()-adminAt<60000))return;
+ if((adminLoading&&adminLoadingScope===scope)||adminReadFresh_())return;
  const request=api('admin').then(info=>{if(scope!==roleRequestScope())return;admin=info;adminAt=Date.now();if(!editOpenPending&&['train-admin','admin'].includes(view))render();return info})
   .catch(e=>{if(scope===roleRequestScope()&&view==='train-admin'&&e.name!=='RoleScopeChanged')msg(e.message,true)})
   .finally(()=>{if(adminLoading===request){adminLoading=null;adminLoadingScope=''}});
@@ -1850,7 +1880,7 @@ async function afterTrainingWrite(success,panel,reload,done=()=>{}){
  }
  finally{quietReload--}
 }
-async function readTrainingAdmin(){const [latest]=await Promise.all([api('admin'),reloadState()]);admin=latest}
+async function readTrainingAdmin(){const scope=roleRequestScope();const [latest]=await Promise.all([api('admin'),reloadState()]);if(scope===roleRequestScope())admin=latest}
 // 訓練登記（管理模式）：＋新增場次、批次開場次，每一場旁邊有點名、修改、停練（停練的有「恢復開放」）
 function trainAdminPage(){
  if(!manageMode()||!hasPerm('場次管理'))return sec('近期訓練',txt('沒有場次管理權限。','muted'));
@@ -2455,6 +2485,7 @@ function isLineMobileTestRoute(search) {
 }
 window.addEventListener('beforeunload',e=>{if(typeof feePlanDirty!=='undefined'&&feePlanDirty){e.preventDefault();e.returnValue=''}});
 async function init(){
+ purgeLegacyPrivateStorage();
  const requestedLineTest=isLineMobileTestRoute(location.search);
  const publicRoute = new URLSearchParams(location.search).get('public');
  if (publicRoute==='home'||Object.hasOwn(publicViews,publicRoute)) {
@@ -2503,6 +2534,7 @@ async function init(){
     const url=new URL(location.pathname,location.origin);
     const route=new URLSearchParams(location.search).get('view');
     if(route)url.searchParams.set('view',route);
+    if(typeof feeCacheClear==='function')feeCacheClear();clearChoiceMemory();
     liff.logout();
     liff.login({redirectUri:url.href});
    },'primary'));

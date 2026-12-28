@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const read=n=>fs.readFileSync(path.join(__dirname,'../training',n),'utf8');
 const fee=read('fee-game.js'),receipt=read('fee-receipt.js'),period=read('fee-period-display.js');
 const jobs=[];let scope='fake-A';
-const c=vm.createContext({stateCacheKey:'fake-auth',roleRequestScope:()=>scope,roleScopeError:()=>Object.assign(Error('role changed'),{name:'RoleScopeChanged'}),api:(action,params)=>new Promise((resolve,reject)=>jobs.push({action,params,resolve,reject})),Date});
+const c=vm.createContext({stateCacheKey:'fake-auth',verifiedAuthScope:'fake-verified',roleRequestScope:()=>scope,roleScopeError:()=>Object.assign(Error('role changed'),{name:'RoleScopeChanged'}),api:(action,params)=>new Promise((resolve,reject)=>jobs.push({action,params,resolve,reject})),Date});
 vm.runInContext('let feeMemberData=null;'+fee.slice(fee.indexOf('let feeReadEpoch='),fee.indexOf('async function reloadAfterFeeWrite')),c);
 vm.runInContext(receipt.slice(receipt.indexOf('const receiptListCache='),receipt.indexOf('// Preserve deliberate receipt expansion')),c);
 vm.runInContext(period,c);
@@ -14,7 +14,7 @@ function pop(action){const i=jobs.findIndex(j=>j.action===action);assert.ok(i>=0
 (async()=>{
  let a=c.readFeeOnce('feeMine',{fresh:true}),b=c.readFeeOnce('feeMine',{fresh:true});
  assert.equal(a,b);assert.equal(jobs.length,1);pop('feeMine').resolve({charges:[]});await Promise.all([a,b]);
- vm.runInContext('feeMemberData={charges:[]}',c);
+ c.fresh=(await a);vm.runInContext('feeMemberData=fresh',c);
  await c.readFeeOnce('feeMine');assert.equal(jobs.length,0,'ordinary home navigation uses fresh cache');
  a=c.readFeeOnce('feeMine',{fresh:true});assert.equal(jobs.length,1,'explicit fee opening refreshes');
  scope='fake-B';pop('feeMine').resolve({charges:[{id:'fake-A-record'}]});await assert.rejects(a,{name:'RoleScopeChanged'});
