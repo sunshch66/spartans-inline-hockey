@@ -211,3 +211,14 @@ main .grid>button{height:100%}
 .camp-member-person-head strong{font-weight:700}
 .camp-member-person .game-reg{border-top:0;padding:3px 0}
 .camp-player-pending{font-size:13px;font-weight:600;color:var(--ui-accent-text)}
+
+/* LINE169: roster is an optional secondary action, with theme-neutral colors. */
+.camp-batch-toggle{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:9px;text-align:left;font-size:13px;font-weight:600;opacity:.9}
+.camp-batch-toggle::after{content:'⌄';margin-left:8px;font-size:16px}
+.camp-batch-toggle[aria-expanded="true"]::after{content:'⌃'}
+.camp-batch-content{padding:4px 10px 2px}
+.camp-batch-content[hidden]{display:none}
+.camp-batch-group{padding:6px 0}
+.camp-batch-group+ .camp-batch-group{border-top:1px solid currentColor}
+.camp-batch-group h4{font-size:13px;margin:2px 0 5px}
+.camp-batch-group p{font-size:13px;line-height:1.55;margin:0;overflow-wrap:anywhere}

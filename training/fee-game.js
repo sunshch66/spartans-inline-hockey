@@ -411,6 +411,7 @@ function externalProjectAdminCard(g){
  const term=r=>String(r.group||'').includes('高中')?'高中公開':String(r.group||'').includes('國中')?'國中':r.group;
  const pay=r=>r.feeStatus==='待確認報名'?btn('確認報名',()=>run(async()=>{if(!await askConfirm('確認「'+r.player+'」的本梯報名並核定費用？'))return;await api('feeCampApprove',{gameId:g.id,id:r.id});await gameReloadQuiet()}),'camp-pay'):['待確認收款','已核對'].includes(r.feeStatus)&&Number(r.amount)>0?btn('確認收款',()=>run(async()=>{if(!await askConfirm('已實際收到「'+r.player+'」'+feeMoney(r.amount)+' 的營隊費？'))return;await api('feeCampPay',{gameId:g.id,id:r.id,amount:r.amount,confirmReceived:true});await gameReloadQuiet()}),'camp-pay'):el('small',{class:'camp-state muted',text:r.amount==null&&r.feeStatus==='待核對'?'':r.feeStatus});
  return div('card game-card camp-project-card',div('fee-player-head',el('h3',{},txt(g.type||'課程','course-type'),g.name),feeStatusPill(g.status)),scheduleLines(g),g.note?el('p',{class:'game-note',text:g.note}):null,el('p',{class:'muted',text:'外部報名・專案費用'}),
+  campBatchRoster(g,null,{adminView:true}),
   btn('同步報名名單',()=>run(async()=>{const result=await api('feeCampSync',{gameId:g.id});msg('已新增 '+result.added+' 筆，共 '+result.total+' 筆');await gameReloadQuiet()}),'primary full'),
   div('camp-project-line camp-project-summary',el('span',{text:teams.reduce((n,t)=>n+t.people.length,0)+' 人／'+rows.length+' 筆'+(pending?'（'+pending+' 筆待核對）':'')}),el('b',{text:'已核計 '+feeMoney(amounts.reduce((n,r)=>n+Number(r.amount),0))})),
   ...teams.map(t=>div('camp-team',el('h4',{text:t.name+'（'+t.people.length+' 人）'}),...t.people.map(p=>div('camp-person',...p.rows.map((r,i)=>div('camp-person-reg',div('camp-person-line',el('strong',{class:'camp-name'},el('span',{class:'camp-jersey',text:i||!r.number?'':'#'+r.number}),el('span',{text:i?'':r.player+(r.role==='守門員'?'（守門員）':'')})),el('span',{class:'camp-term',text:term(r)}),campDetailAmount(r),pay(r)),r.holdReason||r.paidBy?el('small',{class:'muted',text:[r.holdReason,r.paidBy?'收款人 '+r.paidBy:''].filter(Boolean).join('｜')}):null)))))),campReportBox(g));
@@ -585,6 +586,71 @@ function campMemberRegistrationRows(players,eligible,liveRegs,g,regRow){
  }),...liveRegs.filter(r=>!ids.has(r.playerId)).map(r=>regRow(r))];
 }
 
+// LINE169: one narrowly scoped camp roster; names never enter member/fee data or storage.
+const CAMP_BATCH_GROUPS=Object.freeze({'國中':'國中菁英組','高中公開':'高中暨公開菁英組'});
+const campBatchLabel=x=>Object.values(CAMP_BATCH_GROUPS).includes(x)?x:CAMP_BATCH_GROUPS[x]||'';
+function campBatchCourse(g){
+ return typeof g?.id==='string'&&!!g.id&&g.mode==='外部報名'&&KIND_OF(g)==='課程'&&g.name==='斯巴達第二屆寒假菁英競技訓練營'&&g.type==='精英班特訓'&&!['已刪除','已取消','草稿'].includes(g.status);
+}
+function campBatchAllowed(g,d,adminView){
+ if(!campBatchCourse(g)||!stateCacheKey||!verifiedAuthScope.startsWith(stateCacheKey+'|')||previewAs())return null;
+ const groups=(g.groups||[]).filter(x=>x&&x.active===true&&Object.values(CAMP_BATCH_GROUPS).includes(x.name)&&typeof x.id==='string'&&x.id);
+ if(groups.length!==2||new Set(groups.map(x=>x.id)).size!==2||new Set(groups.map(x=>x.name)).size!==2)return null;
+ const realCourseAdmin=!parentView()&&!data?.parentView&&(data?.superAdmin===true||(data?.admin===true&&Array.isArray(data.roles)&&data.roles.includes('管理員')&&Array.isArray(data.perms)&&data.perms.includes('課程報名')));
+ if(realCourseAdmin)return new Map(groups.map(x=>[x.id,x.name]));
+ if(adminView)return null;
+ const bound=new Set((data?.bound||[]).filter(x=>x?.id&&x.active!==false).map(x=>x.id));
+ const labels=new Set((d?.regs||[]).filter(r=>r.gameId===g.id&&r.status==='已核准'&&bound.has(r.playerId)).map(r=>campBatchLabel(r.group)).filter(Boolean));
+ const allowed=new Map(groups.filter(x=>labels.has(x.name)).map(x=>[x.id,x.name]));
+ return allowed.size?allowed:null;
+}
+function campBatchResult(g,response,allowed){
+ if(response?.status!=='ok'||response.gameId!==g.id||!Array.isArray(response.groups)||response.groups.length<1||response.groups.length>allowed.size)return null;
+ const seen=new Set(),out=[];
+ for(const group of response.groups){
+  if(!group||seen.has(group.groupId)||allowed.get(group.groupId)!==group.label||!Array.isArray(group.names)||!Number.isSafeInteger(group.count)||group.count!==group.names.length||group.names.some(n=>typeof n!=='string'||!n.trim()))return null;
+  seen.add(group.groupId);out.push({label:group.label,count:group.count,names:group.names.slice()});
+ }
+ return out;
+}
+function campBatchRoster(g,d,{adminView=false}={}){
+ const allowed=campBatchAllowed(g,d,adminView);
+ if(!allowed)return null;
+ let identity;try{identity=stateKeyFor()}catch{return null}
+ if(!identity||identity!==stateCacheKey)return null;
+ const scope=feeReadScope(),auth=verifiedAuthScope,page=view,currentTab=adminView?courseFilter:courseZoneTab,groupScope=JSON.stringify([...allowed]);
+ const section=div('game-section camp-batch-roster');
+ const content=div('camp-batch-content');content.hidden=true;
+ let open=false,serial=0,watch=0,deadline=0;
+ const trigger=el('button',{type:'button',class:'camp-batch-toggle','aria-expanded':'false',text:'各梯次報名名單',click:toggle});
+ section.append(trigger,content);
+ const sameScope=()=>{try{return section.isConnected&&!document.hidden&&scope===feeReadScope()&&auth===verifiedAuthScope&&identity===stateKeyFor()&&view===page&&currentTab===(adminView?courseFilter:courseZoneTab)&&JSON.stringify([...(campBatchAllowed(g,d,adminView)||[])])===groupScope}catch{return false}};
+ const clearHidden=()=>{if(document.hidden)reset()},clearPage=()=>reset();
+ function reset(remove=false){
+  document.removeEventListener('visibilitychange',clearHidden);window.removeEventListener('pagehide',clearPage);
+  serial++;open=false;clearInterval(watch);watch=0;content.replaceChildren();content.hidden=true;
+  trigger.setAttribute('aria-expanded','false');if(remove)section.remove();
+ }
+ async function toggle(){
+  if(open){reset();return}
+  if(!sameScope()){reset(true);return}
+  open=true;content.hidden=false;trigger.setAttribute('aria-expanded','true');content.replaceChildren(el('small',{class:'muted',role:'status',text:'名單載入中…'}));
+  const request=++serial;deadline=Date.now()+30000;
+  document.addEventListener('visibilitychange',clearHidden);window.addEventListener('pagehide',clearPage);
+  watch=setInterval(()=>{if(!sameScope()){reset(true);return}if(Date.now()>=deadline)reset()},250);
+  try{
+   const raw=await api('courseBatchRoster',{gameId:g.id});
+   if(request!==serial||!open)return;
+   if(!sameScope()||Date.now()>=deadline){reset(true);return}
+   const currentAllowed=campBatchAllowed(g,d,adminView),rows=campBatchResult(g,raw,currentAllowed);
+   if(!rows){reset(true);return}
+   content.replaceChildren(...rows.map(row=>div('camp-batch-group',el('h4',{text:row.label+'（'+row.count+' 人）'}),row.names.length?el('p',{text:row.names.join('、')}):el('small',{class:'muted',text:'目前沒有已核准報名'}))));
+   deadline=Date.now()+60000;
+  }catch(_){if(request===serial){reset(true)}}
+ }
+ return section;
+}
+
 function gameMineBody(d){
  const out=[el('h2',{text:d.players.length?'報名專區':'課程資訊'})];
  const mine=d.players.filter(p=>p.canRegister);
@@ -615,6 +681,7 @@ function gameMineBody(d){
    scheduleLines(g),meta?el('p',{class:'muted',text:meta}):null,g.note?el('p',{class:'game-note',text:g.note}):null,
    isAct&&g.groups?.[0]?.fee?el('p',{class:'muted',text:'每人 '+feeMoney(g.groups[0].fee)}):null,
    regMine.length?div('game-section',el('h3',{text:'我的報名'}),...regMine):null,
+   external?campBatchRoster(g,d):null,
    external?(g.open&&externalURL?div('game-section',el('a',{class:'button-link external-course-link',href:externalURL,target:'_blank',rel:'noopener noreferrer',text:'前往線上報名'}),el('p',{class:'muted',text:'每位球員請分別填寫一份表單；已報名的同一梯次不必重複填寫。'})):el('p',{class:'muted',text:g.open?'報名連結暫不可用，請聯絡管理員。':'已截止報名，若需更改請聯絡管理員。'}))
    :g.teams&&!isAct?b49MemberTeams(g,can,ps,regs,reload)
    :g.mode==='管理員指定'&&!isAct?gameAssignedView(g)
