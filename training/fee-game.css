@@ -221,4 +221,5 @@ main .grid>button{height:100%}
 .camp-batch-group{padding:6px 0}
 .camp-batch-group+ .camp-batch-group{border-top:1px solid currentColor}
 .camp-batch-group h4{font-size:13px;margin:2px 0 5px}
-.camp-batch-group p{font-size:13px;line-height:1.55;margin:0;overflow-wrap:anywhere}
+.camp-batch-names{font-size:14px;line-height:1.6;margin:0;overflow-wrap:anywhere}
+.camp-batch-name{display:inline-block;vertical-align:top;max-width:100%;overflow-wrap:anywhere}
