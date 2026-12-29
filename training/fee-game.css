@@ -221,5 +221,9 @@ main .grid>button{height:100%}
 .camp-batch-group{padding:6px 0}
 .camp-batch-group+ .camp-batch-group{border-top:1px solid currentColor}
 .camp-batch-group h4{font-size:13px;margin:2px 0 5px}
-.camp-batch-names{font-size:14px;line-height:1.6;margin:0;overflow-wrap:anywhere}
-.camp-batch-name{display:inline-block;vertical-align:top;max-width:100%;overflow-wrap:anywhere}
+.camp-batch-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,4.5em),1fr));gap:3px 7px;font-size:14px;line-height:1.6;margin:0}
+.camp-batch-name{display:block;min-width:0;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.camp-batch-name::-webkit-scrollbar{display:none}
+.camp-batch-name-double{grid-column:span 2}
+.camp-batch-name-wide{grid-column:1/-1}
+@media(max-width:220px){.camp-batch-name-double{grid-column:1/-1}}

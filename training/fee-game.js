@@ -644,7 +644,7 @@ function campBatchRoster(g,d,{adminView=false}={}){
    if(!sameScope()||Date.now()>=deadline){reset(true);return}
    const currentAllowed=campBatchAllowed(g,d,adminView),rows=campBatchResult(g,raw,currentAllowed);
    if(!rows){reset(true);return}
-   content.replaceChildren(...rows.map(row=>div('camp-batch-group',el('h4',{text:row.label+'（'+row.count+' 人）'}),row.names.length?el('p',{class:'camp-batch-names'},...row.names.map((name,i)=>el('span',{class:'camp-batch-name',text:name+(i<row.names.length-1?'、':'')}))):el('small',{class:'muted',text:'目前沒有已核准報名'}))));
+   content.replaceChildren(...rows.map(row=>div('camp-batch-group',el('h4',{text:row.label+'（'+row.count+' 人）'}),row.names.length?el('p',{class:'camp-batch-names'},...row.names.map(name=>el('span',{class:'camp-batch-name'+(Array.from(name).length>9?' camp-batch-name-wide':Array.from(name).length>4?' camp-batch-name-double':''),text:name}))):el('small',{class:'muted',text:'目前沒有已核准報名'}))));
    deadline=Date.now()+60000;
   }catch(_){if(request===serial){reset(true)}}
  }
